@@ -64,8 +64,8 @@ services:
     cap_add:
       - NET_ADMIN
     volumes:
-      - ${CONFIG_ROOT}/pihole/etc-pihole:/etc/pihole
-      - ${CONFIG_ROOT}/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/pihole/etc-pihole:/etc/pihole
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
     restart: always
     logging: *default-logging
     healthcheck:
@@ -91,8 +91,8 @@ services:
       - "443:443"
       - "81:81"
     volumes:
-      - ${CONFIG_ROOT}/npm/data:/data
-      - ${CONFIG_ROOT}/npm/letsencrypt:/etc/letsencrypt
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/npm/data:/data
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/npm/letsencrypt:/etc/letsencrypt
     restart: always
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:81"]
@@ -115,8 +115,8 @@ services:
     devices:
       - /dev/net/tun:/dev/net/tun
     volumes:
-      - ${CONFIG_ROOT}/tailscale/state:/var/lib/tailscale
-      - ${CONFIG_ROOT}/tailscale/run:/var/run/tailscale
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/tailscale/state:/var/lib/tailscale
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/tailscale/run:/var/run/tailscale
     environment:
       - TS_STATE_DIR=/var/lib/tailscale
       - TS_USERSPACE=false
@@ -146,7 +146,7 @@ services:
       - proxy
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ${CONFIG_ROOT}/portainer:/data
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/portainer:/data
     restart: always
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:9000"]
@@ -202,7 +202,7 @@ services:
     networks:
       - proxy
     volumes:
-      - ${CONFIG_ROOT}/homepage:/app/config
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/homepage:/app/config
       - /var/run/docker.sock:/var/run/docker.sock:ro
     labels:
       - com.centurylinklabs.watchtower.enable=true
@@ -253,7 +253,7 @@ services:
       - "${SABNZBD_PORT}:${SABNZBD_PORT}"
       - "${FLARESOLVER_PORT}:${FLARESOLVER_PORT}"
     volumes:
-      - ${CONFIG_ROOT}/media/gluetun:/gluetun
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/gluetun:/gluetun
     restart: always
     logging: *default-logging
     healthcheck:
@@ -280,8 +280,8 @@ services:
       - TZ=${TZ}
       - WEBUI_PORT=${TORRENT_PORT}
     volumes:
-      - ${CONFIG_ROOT}/media/qbittorrent:/config
-      - ${MEDIA_ROOT}:/data
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/qbittorrent:/config
+      - ${HHD_VOLUME_ROOT}/${MEDIA_ROOT}:/data
     restart: always
     logging: *default-logging
     healthcheck:
@@ -303,8 +303,8 @@ services:
         condition: service_healthy
         restart: true
     volumes:
-      - ${CONFIG_ROOT}/media/sabnzbd:/config
-      - ${MEDIA_ROOT}:/data
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/sabnzbd:/config
+      - ${HHD_VOLUME_ROOT}/${MEDIA_ROOT}:/data
     restart: always
     logging: *default-logging
     healthcheck:
@@ -330,7 +330,7 @@ services:
       - PGID=${PGID}
       - TZ=${TZ}
     volumes:
-      - ${CONFIG_ROOT}/media/prowlarr:/config
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/prowlarr:/config
     restart: always
     logging: *default-logging
     healthcheck:
@@ -383,8 +383,8 @@ services:
       - PGID=${PGID}
       - TZ=${TZ}
     volumes:
-      - ${CONFIG_ROOT}/media/sonarr:/config
-      - ${MEDIA_ROOT}:/data
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/sonarr:/config
+      - ${HHD_VOLUME_ROOT}/${MEDIA_ROOT}:/data
     restart: always
     logging: *default-logging
     healthcheck:
@@ -406,8 +406,8 @@ services:
         condition: service_healthy
         restart: true
     volumes:
-      - ${CONFIG_ROOT}/media/radarr:/config
-      - ${MEDIA_ROOT}:/data
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/radarr:/config
+      - ${HHD_VOLUME_ROOT}/${MEDIA_ROOT}:/data
     restart: always
     logging: *default-logging
     healthcheck:
@@ -430,9 +430,9 @@ services:
     networks:
       - proxy
     volumes:
-      - ${CONFIG_ROOT}/media/jellyfin/config:/config
-      - ${CONFIG_ROOT}/media/jellyfin/cache:/cache
-      - ${MEDIA_ROOT}/media:/data/media:ro
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/jellyfin/config:/config
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/jellyfin/cache:/cache
+      - ${HHD_VOLUME_ROOT}/${MEDIA_ROOT}/media:/data/media:ro
     labels:
       - com.centurylinklabs.watchtower.enable=true
     restart: always
@@ -459,7 +459,7 @@ services:
     networks:
       - proxy
     volumes:
-      - ${CONFIG_ROOT}/media/seerr:/app/config
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/seerr:/app/config
     labels:
       - com.centurylinklabs.watchtower.enable=true
     restart: always
@@ -486,8 +486,8 @@ services:
     networks:
       - proxy
     volumes:
-      - ${CONFIG_ROOT}/media/bazarr:/config
-      - ${MEDIA_ROOT}/media:/data/media
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/bazarr:/config
+      - ${HHD_VOLUME_ROOT}/${MEDIA_ROOT}/media:/data/media
     labels:
       - com.centurylinklabs.watchtower.enable=true
     restart: always
@@ -508,7 +508,7 @@ services:
     networks:
       - proxy
     volumes:
-      - ${CONFIG_ROOT}/media/recyclarr:/config
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/recyclarr:/config
     labels:
       - com.centurylinklabs.watchtower.enable=true
     logging: *default-logging
@@ -537,7 +537,7 @@ services:
       POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD}
       POSTGRES_DB: ${IMMICH_DB_NAME}
     volumes:
-      - '${CONFIG_ROOT}/media/immich/postgres:/var/lib/postgresql/data'
+      - '${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/immich/postgres:/var/lib/postgresql/data'
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
       interval: 10s
@@ -555,7 +555,7 @@ services:
     networks:
       - internal
     volumes:
-      - ${CONFIG_ROOT}/media/immich/redis:/data
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/immich/redis:/data
     healthcheck:
       test: ["CMD-SHELL", "valkey-cli ping || exit 1"]
       interval: 10s
@@ -585,8 +585,8 @@ services:
       DB_DATABASE_NAME: '${IMMICH_DB_NAME}'
       REDIS_HOST: immich-redis
     volumes:
-      - ${CONFIG_ROOT}/media/immich/upload:/usr/src/app/upload
-      - ${PHOTOS_ROOT}:/photos
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/immich/upload:/usr/src/app/upload
+      - ${HHD_VOLUME_ROOT}/${PHOTOS_ROOT}:/photos
     restart: always
     logging: *default-logging
     healthcheck:
@@ -607,7 +607,7 @@ services:
     devices:
       - /dev/dri:/dev/dri
     volumes:
-      - ${CONFIG_ROOT}/media/immich/cache:/cache
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/media/immich/cache:/cache
     restart: always
     logging: *default-logging
 
@@ -623,7 +623,7 @@ services:
     container_name: homeassistant
     network_mode: host
     volumes:
-      - ${CONFIG_ROOT}/homeassistant:/config
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/homeassistant:/config
       - /etc/localtime:/etc/localtime:ro
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8123"]
@@ -668,9 +668,9 @@ services:
     ports:
       - "${DUPLICATI_PORT}:${DUPLICATI_PORT}"
     volumes:
-      - ${CONFIG_ROOT}/duplicati:/config
-      - ${BACKUP_ROOT}:/backups
-      - ${CONFIG_ROOT}:/source:ro
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/duplicati:/config
+      - ${HHD_VOLUME_ROOT}/${BACKUP_ROOT}:/backups
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}:/source:ro
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:${DUPLICATI_PORT}"]
       interval: 30s
@@ -691,7 +691,7 @@ services:
     ports:
       - "${UPTIME_KUMA_PORT}:${UPTIME_KUMA_PORT}"
     volumes:
-      - ${CONFIG_ROOT}/uptime-kuma:/app/data
+      - ${SSD_VOLUME_ROOT}/${CONFIG_ROOT}/uptime-kuma:/app/data
     labels:
       - com.centurylinklabs.watchtower.enable=true
     healthcheck:
