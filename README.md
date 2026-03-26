@@ -1,14 +1,12 @@
 # 🏠 UGREEN NAS Homelab
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Docker-Ready-blue?logo=docker">
-  <img src="https://img.shields.io/badge/Status-Production%20Ready-success">
-  <img src="https://img.shields.io/badge/Security-HTTPS%20%2B%20VPN-green">
-  <img src="https://img.shields.io/badge/Platform-UGREEN%20UGO-orange">
+  <img src="https://img.shields.io/badge/Status%20-%20Not%20Ready-8A2BE2">
+  <img src="https://img.shields.io/badge/Platform-UGREEN%20Ugreen OS-orange">
 </p>
 
 <p align="center">
-  <b>Step-by-step homelab setup guide for UGREEN NAS (UGO environment)</b>
+  <b>Step-by-step homelab setup guide for UGREEN NAS(Ugreen OS environment) Docker compose template</b>
 </p>
 
 ---
@@ -38,7 +36,7 @@
 
 ## 🚀 Overview
 
-This is a self-hosted homelab designed for UGREEN NAS running the UGO environment. It gives you:
+This is a self-hosted homelab designed for UGREEN NAS running the Ugreen OS environment. It gives you:
 
 - 🌐 **DNS-level ad blocking** via Pi-hole (on its own LAN IP via macvlan)
 - 🔒 **HTTPS reverse proxy** via Nginx Proxy Manager
@@ -78,7 +76,7 @@ Docker bridge networks (internal only):
 ```
 
 > **Why macvlan for Pi-hole?**
-> Port 53 (DNS) is already used by the UGREEN UGO OS and cannot be disabled.
+> Port 53 (DNS) is already used by the UGREEN Ugreen OS and cannot be disabled.
 > macvlan gives Pi-hole its own unique LAN IP so it can bind port 53 freely.
 > The `macvlan-host` bridge interface is what allows the NAS itself to still reach Pi-hole.
 > Pi-hole is also attached to the `proxy` bridge network so Docker containers reach it directly without going through the LAN.
@@ -89,7 +87,7 @@ Docker bridge networks (internal only):
 
 Before starting, make sure you have:
 
-- [ ] UGREEN NAS with UGO environment set up
+- [ ] UGREEN NAS with UGOS environment set up
 - [ ] At least 2 volumes: **volume1** (HDD — media storage) and **volume2** (SSD — config/docker)
 - [ ] Docker installed via UGREEN App Center
 - [ ] SSH enabled on the NAS (UGREEN Control Panel → System → SSH)
@@ -825,6 +823,6 @@ Make sure you started the `photo` profile — the machine learning container is 
 ---
 
 <p align="center">
-  Made for UGREEN NAS • UGO Environment • Docker Compose
+  Made for UGREEN NAS • UGOS Environment • Docker Compose
 </p>
 
