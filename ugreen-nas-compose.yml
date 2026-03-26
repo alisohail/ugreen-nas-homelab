@@ -216,6 +216,11 @@ services:
       - "${FLARESOLVER_PORT}:${FLARESOLVER_PORT}"
     volumes:
       - ${CONFIG_ROOT}/media/gluetun:/gluetun
+    healthcheck:
+      test: ["CMD", "dig", "@127.0.0.1", "google.com"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     restart: always
     logging: *default-logging
 
