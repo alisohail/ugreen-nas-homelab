@@ -244,15 +244,13 @@ services:
       - OPENVPN_USER=${VPN_USER}
       - OPENVPN_PASSWORD=${VPN_PWD}
       - DNS_ADDRESS=${PIHOLE_VIRTUAL_IP}
-      - FIREWALL_OUTBOUND_SUBNETS=${LAN_SUBNET},${PROXY_SUBNET}
+      - FIREWALL_INPUT_PORTS=${SONARR_PORT},${RADARR_PORT},${PROWLARR_PORT},${TORRENT_PORT}
       - DOT=off
     ports:
-      - "${SONARR_PORT}:${SONARR_PORT}"
-      - "${RADARR_PORT}:${RADARR_PORT}"
-      - "${PROWLARR_PORT}:${PROWLARR_PORT}"
-      - "${TORRENT_PORT}:${TORRENT_PORT}"
-      - "${SABNZBD_PORT}:${SABNZBD_PORT}"
-      - "${FLARESOLVER_PORT}:${FLARESOLVER_PORT}"
+      - "127.0.0.1:${SONARR_PORT}:${SONARR_PORT}"
+      - "127.0.0.1:${RADARR_PORT}:${RADARR_PORT}"
+      - "127.0.0.1:${PROWLARR_PORT}:${PROWLARR_PORT}"
+      - "127.0.0.1:${TORRENT_PORT}:${TORRENT_PORT}"
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/gluetun:/gluetun
     restart: always
