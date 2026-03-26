@@ -144,6 +144,8 @@ services:
     container_name: portainer
     networks:
       - proxy
+    ports:
+      - "9000:9000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/portainer:/data
@@ -571,6 +573,11 @@ services:
       - photo
     image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION}
     container_name: immich-server
+    depends_on:
+      immich-postgres:
+        condition: service_healthy
+      immich-redis:
+        condition: service_healthy
     networks:
       - proxy
       - internal
