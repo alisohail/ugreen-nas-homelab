@@ -68,6 +68,12 @@ services:
       - ${CONFIG_ROOT}/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
     restart: always
     logging: *default-logging
+    healthcheck:
+      test: ["CMD", "dig", "@127.0.0.1", "-p", "53", "google.com", "+short"]
+      interval: 30s
+      timeout: 10s
+      retries: 2
+      start_period: 30s
 
   # Nginx Proxy Manager
   npm:
@@ -88,6 +94,12 @@ services:
       - ${CONFIG_ROOT}/npm/data:/data
       - ${CONFIG_ROOT}/npm/letsencrypt:/etc/letsencrypt
     restart: always
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:81"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     logging: *default-logging
 
   # TailScale
@@ -116,6 +128,12 @@ services:
       --state=/var/lib/tailscale/tailscaled.state
       --socket=/var/run/tailscale/tailscaled.sock
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "tailscale", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     logging: *default-logging
 
   # Portainer
@@ -130,6 +148,12 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${CONFIG_ROOT}/portainer:/data
     restart: always
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9000"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     logging: *default-logging
 
   # Deunhealth
@@ -142,6 +166,12 @@ services:
       - TZ=${TZ}
     restart: always
     logging: *default-logging
+    healthcheck:
+      test: ["CMD", "/app", "healthcheck"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
 
   # Watchtower
   watchtower:
@@ -158,6 +188,8 @@ services:
       - WATCHTOWER_CLEANUP=true
       - WATCHTOWER_POLL_INTERVAL=36000
       - WATCHTOWER_LABEL_ENABLE=true
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     restart: always
     logging: *default-logging
 
@@ -174,6 +206,14 @@ services:
     volumes:
       - ${CONFIG_ROOT}/homepage:/app/config
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:${HOMEPAGE_PORT}"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     restart: always
     logging: *default-logging
 
@@ -223,6 +263,12 @@ services:
       retries: 3
     restart: always
     logging: *default-logging
+    healthcheck:
+      test: ["CMD", "/gluetun-entrypoint", "healthcheck"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 30s  # Give VPN time to establish connection
 
   # Qbittorrent
   qbittorrent:
@@ -245,6 +291,12 @@ services:
       - ${MEDIA_ROOT}:/data
     restart: always
     logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8085/ && wget -q --spider --timeout=5 http://www.google.com"]
+      interval: 2m
+      timeout: 15s
+      retries: 4
+      start_period: 60s
 
   # Sabnzbd
   sabnzbd:
@@ -262,6 +314,12 @@ services:
       - ${MEDIA_ROOT}:/data
     restart: always
     logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/ && wget -q --spider --timeout=5 http://www.google.com"]
+      interval: 3m
+      timeout: 15s
+      retries: 4
+      start_period: 60s
 
   # Prowlarr
   prowlarr:
@@ -282,6 +340,12 @@ services:
       - ${CONFIG_ROOT}/media/prowlarr:/config
     restart: always
     logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:${PROWLARR_PORT}/"]
+      interval: 2m
+      timeout: 15s
+      retries: 3
+      start_period: 60s
 
   # Flaresolverr
   flaresolverr:
@@ -296,8 +360,19 @@ services:
     environment:
       - LOG_LEVEL=info
       - TZ=${TZ}
+    labels:
+      - com.centurylinklabs.watchtower.enable=true 
     restart: always
     logging: *default-logging
+    healthcheck:
+      # Actually test Chrome by making a solve request (catches Chrome crashes)
+      test: ["CMD", "curl", "-sf", "-X", "POST", "-H", "Content-Type: application/json",
+             "-d", "{\"cmd\":\"request.get\",\"url\":\"http://localhost:8191/\",\"maxTimeout\":30000}",
+             "http://localhost:8191/v1"]
+      interval: 10m
+      timeout: 60s
+      retries: 2
+      start_period: 60s
 
   # Sonarr
   sonarr:
@@ -319,6 +394,12 @@ services:
       - ${MEDIA_ROOT}:/data
     restart: always
     logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:${SONARR_PORT}/"]
+      interval: 2m
+      timeout: 15s
+      retries: 3
+      start_period: 60s
 
   # Radarr
   radarr:
@@ -336,6 +417,12 @@ services:
       - ${MEDIA_ROOT}:/data
     restart: always
     logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:${RADARR_PORT}/"]
+      interval: 2m
+      timeout: 15s
+      retries: 3
+      start_period: 60s
 
   # Jellyfin
   jellyfin:
@@ -353,8 +440,16 @@ services:
       - ${CONFIG_ROOT}/media/jellyfin/config:/config
       - ${CONFIG_ROOT}/media/jellyfin/cache:/cache
       - ${MEDIA_ROOT}/media:/data/media:ro
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     restart: always
     logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${JELLYFIN_PORT}/health"]
+      interval: 1m
+      timeout: 30s
+      retries: 2
+      start_period: 30s
 
   # Seerr
   seerr:
@@ -372,8 +467,16 @@ services:
       - proxy
     volumes:
       - ${CONFIG_ROOT}/media/seerr:/app/config
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     restart: always
     logging: *default-logging
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:${SEERR_PORT}/api/v1/status"]
+      interval: 2m
+      timeout: 10s
+      retries: 3
+      start_period: 20s
 
   # Bazarr
   bazarr:
@@ -392,8 +495,16 @@ services:
     volumes:
       - ${CONFIG_ROOT}/media/bazarr:/config
       - ${MEDIA_ROOT}/media:/data/media
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     restart: always
     logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${BAZARR_PORT}/"]
+      interval: 3m
+      timeout: 10s
+      retries: 2
+      start_period: 60s
 
   # Recyclarr
   recyclarr:
@@ -405,8 +516,16 @@ services:
       - proxy
     volumes:
       - ${CONFIG_ROOT}/media/recyclarr:/config
-    restart: always
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     logging: *default-logging
+    healthcheck:
+      test: ["CMD", "recyclarr", "--version"]
+      interval: 1m30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: alway
 
   #########################
   # PHOTO PROFILE
@@ -426,6 +545,11 @@ services:
       POSTGRES_DB: ${IMMICH_DB_NAME}
     volumes:
       - '${CONFIG_ROOT}/media/immich/postgres:/var/lib/postgresql/data'
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: always
     logging: *default-logging
 
@@ -439,6 +563,13 @@ services:
       - internal
     volumes:
       - ${CONFIG_ROOT}/media/immich/redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # Recommended: Allow 20s for initial startup before checks begin
+      start_period: 20s 
     restart: always
     logging: *default-logging
 
@@ -465,6 +596,11 @@ services:
       - ${PHOTOS_ROOT}:/photos
     restart: always
     logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${IMMICH_SERVER_PORT}/api/server-info/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   # Immich Machine Learning
   immich-machine-learning:
@@ -496,6 +632,12 @@ services:
     volumes:
       - ${CONFIG_ROOT}/homeassistant:/config
       - /etc/localtime:/etc/localtime:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8123"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
     restart: always
     logging: *default-logging
 
@@ -511,6 +653,14 @@ services:
       - "${DOZZLE_PORT}:8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     restart: always
     logging: *default-logging
 
@@ -528,6 +678,12 @@ services:
       - ${CONFIG_ROOT}/duplicati:/config
       - ${BACKUP_ROOT}:/backups
       - ${CONFIG_ROOT}:/source:ro
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:${DUPLICATI_PORT}"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     restart: always
     logging: *default-logging
 
@@ -543,5 +699,13 @@ services:
       - "${UPTIME_KUMA_PORT}:${UPTIME_KUMA_PORT}"
     volumes:
       - ${CONFIG_ROOT}/uptime-kuma:/app/data
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:${UPTIME_KUMA_PORT}"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     restart: always
     logging: *default-logging
