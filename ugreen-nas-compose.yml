@@ -188,8 +188,6 @@ services:
       - WATCHTOWER_CLEANUP=true
       - WATCHTOWER_POLL_INTERVAL=36000
       - WATCHTOWER_LABEL_ENABLE=true
-    labels:
-      - com.centurylinklabs.watchtower.enable=true
     restart: always
     logging: *default-logging
 
@@ -244,8 +242,8 @@ services:
       - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
       - SERVER_COUNTRIES=${VPN_COUNTRIES}
       - TZ=${TZ}
-      - DNS_ADDRESS=${GLUETUN_DNS_ADDRESS}
-      - FIREWALL_OUTBOUND_SUBNETS=${FIREWALL_OUTBOUND_SUBNETS}
+      - DNS_ADDRESS=172.20.0.10
+      - FIREWALL_OUTBOUND_SUBNETS=192.168.68.0/24,172.20.0.0/24
       - DOT: 'off'
     ports:
       - "${SONARR_PORT}:${SONARR_PORT}"
@@ -256,11 +254,6 @@ services:
       - "${FLARESOLVER_PORT}:${FLARESOLVER_PORT}"
     volumes:
       - ${CONFIG_ROOT}/media/gluetun:/gluetun
-    healthcheck:
-      test: ["CMD", "dig", "@127.0.0.1", "google.com"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
     restart: always
     logging: *default-logging
     healthcheck:
@@ -525,7 +518,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
-    restart: alway
+    restart: always
 
   #########################
   # PHOTO PROFILE
