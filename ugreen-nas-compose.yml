@@ -30,6 +30,16 @@ networks:
       config:
         - subnet: ${VPN_SUBNET}
 
+  macvlan:
+    driver: macvlan
+    driver_opts:
+      parent: ${LAN_PARENT}
+    ipam:
+      config:
+        - subnet: ${MACVLAN_SUBNET}
+          gateway: ${MACVLAN_GATEWAY}
+          ip_range: ${MACVLAN_IP_RANGE}
+
 #########################
 # Services
 #########################
@@ -43,22 +53,19 @@ services:
   pihole:
     profiles:
       - core
+      - media
     image: pihole/pihole:latest
     container_name: pihole
     networks:
-      proxy:
-        ipv4_address: ${PIHOLE_VIRTUAL_IP}
-    ports:
-      - "53:53/tcp"
-      - "53:53/udp"
-      - "8081:80"
+      macvlan:
+        ipv4_address: ${PIHOLE_MACVLAN_IP}
+      proxy:    # also on proxy so containers reach Pi-hole without LAN hairpin
     environment:
       - TZ=${TZ}
       - PUID=${PUID}
       - PGID=${PGID}
       - WEBPASSWORD=${PIHOLE_PASSWORD}
-      - DNSMASQ_LISTENING=all
-      - FTLCONF_LOCAL_IPV4=${PIHOLE_VIRTUAL_IP}
+      - FTLCONF_LOCAL_IPV4=${PIHOLE_MACVLAN_IP}
       - FTLCONF_webserver_api_password=${PIHOLE_PASSWORD}
       - FTLCONF_dns_listeningMode=all
     cap_add:
@@ -144,8 +151,6 @@ services:
     container_name: portainer
     networks:
       - proxy
-    ports:
-      - "9000:9000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/portainer:/data
@@ -160,6 +165,8 @@ services:
 
   # Deunhealth
   deunhealth:
+    profiles:
+      - core
     image: qmcgaw/deunhealth:v0.3.0
     container_name: deunhealth
     volumes:
@@ -199,8 +206,6 @@ services:
       - core
     image: ghcr.io/gethomepage/homepage:latest
     container_name: homepage
-    ports:
-      - "${HOMEPAGE_PORT}:${HOMEPAGE_PORT}"
     networks:
       - proxy
     volumes:
@@ -243,7 +248,7 @@ services:
       - SERVER_COUNTRIES=${VPN_COUNTRIES}
       - OPENVPN_USER=${VPN_USER}
       - OPENVPN_PASSWORD=${VPN_PWD}
-      - DNS_ADDRESS=${PIHOLE_VIRTUAL_IP}
+      - DNS_ADDRESS=pihole
       - FIREWALL_INPUT_PORTS=${SONARR_PORT},${RADARR_PORT},${PROWLARR_PORT},${TORRENT_PORT}
       - FIREWALL_OUTBOUND_SUBNETS=${LAN_SUBNET},${PROXY_SUBNET}
       - DOT=off
@@ -285,7 +290,7 @@ services:
     restart: always
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8085/ && wget -q --spider --timeout=5 http://www.google.com"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8085/"]
       interval: 2m
       timeout: 15s
       retries: 4
@@ -308,7 +313,7 @@ services:
     restart: always
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/ && wget -q --spider --timeout=5 http://www.google.com"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/"]
       interval: 3m
       timeout: 15s
       retries: 4
@@ -454,8 +459,6 @@ services:
       gluetun:
         condition: service_healthy
         restart: true
-    ports:
-      - "${SEERR_PORT}:${SEERR_PORT}"
     networks:
       - proxy
     volumes:
@@ -481,8 +484,6 @@ services:
       gluetun:
         condition: service_healthy
         restart: true
-    ports:
-      - "${BAZARR_PORT}:${BAZARR_PORT}"
     networks:
       - proxy
     volumes:
@@ -595,7 +596,7 @@ services:
     restart: always
     logging: *default-logging
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:${IMMICH_SERVER_PORT}/api/server-info/ping"]
+      test: ["CMD", "curl", "-f", "http://localhost:${IMMICH_SERVER_PORT}/api/server/ping"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -609,6 +610,8 @@ services:
     extends:
       file: hwaccel.ml.yml
       service: openvino
+    networks:
+      - internal
     devices:
       - /dev/dri:/dev/dri
     volumes:
@@ -647,8 +650,6 @@ services:
     container_name: dozzle
     networks:
       - proxy
-    ports:
-      - "${DOZZLE_PORT}:8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     labels:
@@ -670,8 +671,6 @@ services:
     container_name: duplicati
     networks:
       - proxy
-    ports:
-      - "${DUPLICATI_PORT}:${DUPLICATI_PORT}"
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/duplicati:/config
       - ${HHD_VOLUME_ROOT}${BACKUP_ROOT}:/backups
@@ -693,8 +692,6 @@ services:
     container_name: uptime-kuma
     networks:
       - proxy
-    ports:
-      - "${UPTIME_KUMA_PORT}:${UPTIME_KUMA_PORT}"
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/uptime-kuma:/app/data
     labels:
