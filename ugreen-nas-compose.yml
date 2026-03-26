@@ -1,0 +1,765 @@
+#########################
+# Logging               #
+#########################
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+#########################
+# Networks              #
+#########################
+networks:
+  proxy:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24  #TODO: put this is env and update gluten FIREWALL_OUTBOUND_SUBNETS
+
+  internal:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.21.0.0/24  #TODO: env
+
+  vpn:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.22.0.0/24  #TODO: env
+
+  macvlan_lan:
+    driver: macvlan
+    driver_opts:
+      parent: eth1   #TODO: env
+    ipam:
+      config:
+        - subnet: 192.168.68.0/24  #TODO: env
+          gateway: 192.168.68.1  #TODO: env
+
+
+#########################
+# Services              #
+#########################
+services:
+  # ================= CORE Profile =================
+  #------------------------
+  # PiHole
+  #------------------------
+  pihole:
+    profiles:
+      - core
+    image: pihole/pihole:latest
+    container_name: pihole
+    networks:
+      macvlan_lan:
+        ipv4_address: '${PIHOLE_IP}'
+    environment:
+      - TZ=${TZ}
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - WEBPASSWORD=${PIHOLE_PASSWORD}  #TODO: env
+      - DNSMASQ_LISTENING=all
+      - FTLCONF_LOCAL_IPV4=${PIHOLE_IP}
+      - FTLCONF_webserver_api_password=${PIHOLE_UI_PASS}
+      - FTLCONF_dns_listeningMode=all
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ${CONFIG_ROOT}/pihole/etc-pihole:/etc/pihole
+      - ${CONFIG_ROOT}/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "dig", "@127.0.0.1", "-p", "53", "google.com", "+short"]
+      interval: 30s
+      timeout: 10s
+      retries: 2
+      start_period: 30s
+
+  #------------------------
+  # Nginx Proxy Manager
+  #------------------------
+  npm:
+    profiles:
+      - core
+    image: jc21/nginx-proxy-manager:latest
+    container_name: npm
+    depends_on:
+      - pihole
+    networks:
+      macvlan_lan:
+        ipv4_address: '${NPM_IP}'
+      proxy:
+    volumes:
+      - ${CONFIG_ROOT}/npm/data:/data
+      - ${CONFIG_ROOT}/npm/letsencrypt:/etc/letsencrypt
+    restart: always
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:81"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging: *default-logging
+
+  #------------------------
+  # TailScale
+  #------------------------
+  tailscale:
+    profiles:
+      - core
+    image: 'tailscale/tailscale:latest'
+    container_name: tailscale
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      # Persistent state directory (fixes auth loop)
+      - ${CONFIG_ROOT}/tailscale/state:/var/lib/tailscale
+      # Runtime directory (fixes socket issues)
+      - ${CONFIG_ROOT}/tailscale/run:/var/run/tailscale
+    environment:
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=false
+      - TS_ACCEPT_DNS=false
+      - TS_EXTRA_ARGS=--accept-routes=false
+      - TS_AUTHKEY=${TS_AUTHKEY}
+    command: >
+      tailscaled
+      --state=/var/lib/tailscale/tailscaled.state
+      --socket=/var/run/tailscale/tailscaled.sock
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "tailscale", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *default-logging
+
+  #------------------------
+  # Portainer
+  #------------------------
+  portainer:
+    profiles:
+      - core
+    image: 'portainer/portainer-ce:latest'
+    container_name: portainer
+    networks:
+      - proxy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${CONFIG_ROOT}/portainer:/data
+    restart: always
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9000"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *default-logging
+
+  #----------------------------------------------------
+  # Deunhealth - Auto Recovery on Failure for Gluetun   #TODO use proper label
+  #----------------------------------------------------
+  deunhealth:
+    image: qmcgaw/deunhealth:v0.3.0
+    container_name: deunhealth
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - TZ=${TZ}
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "/app", "healthcheck"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  #------------------------
+  # Watch tower
+  #------------------------
+  watchtower:
+    profiles:
+      - core
+    image: containrrr/watchtower:latest
+    container_name: watchtower
+    networks:
+      - proxy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: always
+    logging: *default-logging
+    environment:
+      - TZ=${TZ}
+      - WATCHTOWER_CLEANUP=true                                        
+      - WATCHTOWER_POLL_INTERVAL=36000 
+
+  #------------------------
+  # Homepage
+  #------------------------
+  homepage:
+    profiles:
+      - core
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    ports:
+      - "${HOMEPAGE_PORT}:${HOMEPAGE_PORT}"   # TODO:env  3000
+    networks:
+      - proxy
+    volumes:
+      - ${CONFIG_ROOT}/homepage:/app/config
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:${HOMEPAGE_PORT}"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: always
+    logging: *default-logging
+
+  # ================= Media Profile  =================
+  #------------------------
+  # Gluetun
+  #------------------------
+  gluetun:
+    profiles:
+      - media
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    depends_on:
+      pihole:
+        condition: service_healthy  # Wait for Pi-hole DNS before VPN connects
+    networks:
+      - vpn
+      - proxy
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - '/dev/net/tun:/dev/net/tun'
+    environment:
+      - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER}
+      - VPN_TYPE=${VPN_TYPE}
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
+      - SERVER_COUNTRIES=${VPN_COUNTRIES}
+      - TZ=${TZ}
+      - DNS_ADDRESS=${PIHOLE_IP}
+      - FIREWALL_OUTBOUND_SUBNETS=${LAN_SUBNET},172.20.0.0/24,10.8.1.0/24
+      - DOT: 'off'
+    ports:
+      # Ports for services using network_mode: "service:gluetun"
+      # TODO: Add these in env
+      - "${SONARR_PORT}:${SONARR_PORT}"   # Sonarr
+      - "${RADARR_PORT}:${RADARR_PORT}"   # Radarr
+      - "${PROWLARR_PORT}:${PROWLARR_PORT}"   # Prowlarr
+      - "${TORRENT_PORT}:${TORRENT_PORT}"   # qBittorrent
+      - "${SABNZBD_PORT}:${SABNZBD_PORT}"   # SABnzbd
+      - "${FLARESOLVER_PORT}:${FLARESOLVER_PORT}"   # FlareSolverr
+    volumes:
+      - ${CONFIG_ROOT}/media/gluetun:/gluetun
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "/gluetun-entrypoint", "healthcheck"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 30s  # Give VPN time to establish connection
+
+  #------------------------
+  # Qbittorrent
+  #------------------------
+  qbittorrent:
+    profiles:
+      - media
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    network_mode: 'service:gluetun'
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - WEBUI_PORT=${qbittorrentPort}
+      - DOCKER_MODS=ghcr.io/vuetorrent/vuetorrent-lsio-mod:latest
+    volumes:
+      - ${CONFIG_ROOT}/media/qbittorrent:/config
+      - ${MEDIA_ROOT}:/data
+    logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8085/ && wget -q --spider --timeout=5 http://www.google.com"]
+      interval: 2m
+      timeout: 15s
+      retries: 4
+      start_period: 60s
+
+  #------------------------
+  # Sabnzbd
+  #------------------------
+  sabnzbd:
+    profiles:
+      - media
+    image: lscr.io/linuxserver/sabnzbd:latest
+    container_name: sabnzbd
+    network_mode: 'service:gluetun'
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true   
+    volumes:
+      - ${CONFIG_ROOT}/media/sabnzbd:/config
+      - ${MEDIA_ROOT}:/data
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/ && wget -q --spider --timeout=5 http://www.google.com"]
+      interval: 3m
+      timeout: 15s
+      retries: 4
+      start_period: 60s
+
+  #------------------------
+  # Prowlarr
+  #------------------------
+  prowlarr:
+    profiles:
+      - media
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    network_mode: 'service:gluetun'
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${CONFIG_ROOT}/media/prowlarr:/config
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:${PROWLARR_PORT}/"]
+      interval: 2m
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+
+  #------------------------
+  # Flaresolverr
+  #------------------------
+  flaresolverr:
+    profiles:
+      - media
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    network_mode: 'service:gluetun'
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    environment:
+      - LOG_LEVEL=info
+      - TZ=${TZ}
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      # Actually test Chrome by making a solve request (catches Chrome crashes)
+      test: ["CMD", "curl", "-sf", "-X", "POST", "-H", "Content-Type: application/json",
+             "-d", "{\"cmd\":\"request.get\",\"url\":\"http://localhost:8191/\",\"maxTimeout\":30000}",
+             "http://localhost:8191/v1"]
+      interval: 10m
+      timeout: 60s
+      retries: 2
+      start_period: 60s
+
+  #------------------------
+  # Sonarr - TV Shows
+  #------------------------
+  sonarr:
+    profiles:
+      - media
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    network_mode: 'service:gluetun'
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${CONFIG_ROOT}/media/sonarr:/config
+      - ${MEDIA_ROOT}:/data
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:${SONARR_PORT}/"]
+      interval: 2m
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+
+  #------------------------
+  # Radarr - Movies
+  #------------------------
+  radarr:
+    profiles:
+      - media
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    network_mode: 'service:gluetun'
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    volumes:
+      - ${CONFIG_ROOT}/media/radarr:/config
+      - ${MEDIA_ROOT}:/data
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:${RADARR_PORT}/"]
+      interval: 2m
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+
+  #------------------------
+  # Jellyfin - Media Client
+  #------------------------
+  jellyfin:
+    profiles:
+      - media
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    ports:
+      - "${JELLYFIN_PORT}:${JELLYFIN_PORT}"     # Web UI #TODO Port
+      - "7359:7359/udp" # Client discovery (auto-detect on LAN), no need to put in env
+      - "1900:1900/udp" # DLNA, no need to put in env
+    group_add:
+      - "${RENDER_GROUP_ID:-0}"  # FOR TRANSCODING | cut -d: -f3  | TODO: add env
+    networks:
+      - proxy
+    volumes:
+      - ${CONFIG_ROOT}/media/jellyfin/config:/config
+      - ${CONFIG_ROOT}/media/jellyfin/cache:/cache
+      - ${MEDIA_ROOT}/media:/data/media:ro
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${JELLYFIN_PORT}/health"]
+      interval: 1m
+      timeout: 30s
+      retries: 2
+      start_period: 30s
+
+  #------------------------
+  # Seerr - Request Manager
+  #------------------------
+  seerr:
+    profiles:
+      - media
+    image: sctx/overseerr:latest
+    container_name: seerr
+    depends_on:
+      gluetun:
+        condition: service_healthy  # Needs gluetun to reach Sonarr/Radarr
+        restart: true
+    ports:
+      - "${SEERR_PORT}:${SEERR_PORT}" # TOOD port 5055 
+    environment:
+      - LOG_LEVEL=info
+      - TZ=${TZ}
+      - PORT=${SEERR_PORT}
+    networks:
+      - proxy
+    volumes:
+      - ${CONFIG_ROOT}/media/seerr:/app/config
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:${SEERR_PORT}/api/v1/status"]
+      interval: 2m
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  #------------------------
+  # Bazarr - Subtitles
+  #------------------------
+  bazarr:
+    profiles:
+      - media
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    depends_on:
+      gluetun:
+        condition: service_healthy  # Needs gluetun to reach Sonarr/Radarr
+        restart: true
+    ports:
+      - "${BAZARR_PORT}:${BAZARR_PORT}"  # TODO 6767 env
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    networks:
+      - proxy
+    volumes:
+      - ${CONFIG_ROOT}/media/bazarr:/config
+      - ${MEDIA_ROOT}/media:/data/media
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${BAZARR_PORT}/"]
+      interval: 3m
+      timeout: 10s
+      retries: 2
+      start_period: 60s
+
+  #----------------------------------------
+  # Recyclarr - Sonarr and Radarr Profiles
+  #----------------------------------------
+  recyclarr:
+    profiles:
+      - media
+    image: recyclarr/recyclarr:latest
+    container_name: recyclarr
+    networks:
+      - proxy
+    volumes:
+      - ${CONFIG_ROOT}/media/recyclarr:/config
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "recyclarr", "--version"]
+      interval: 1m30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: always
+
+  #------------------------------------------------------------
+  # immich - Postgres Database ( WRANING: Update carefully )
+  #------------------------------------------------------------
+  immich-postgres:
+    profiles:
+      - photo
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    container_name: immich-postgres
+    networks:
+      - internal
+    environment:
+      POSTGRES_USER: ${IMMICH_DB_USER}
+      POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD}
+      POSTGRES_DB: ${IMMICH_DB_NAME}
+    volumes:
+      - '${CONFIG_ROOT}/media/immich/postgres:/var/lib/postgresql/data'
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+    logging: *default-logging
+
+  #-------------------
+  # immich - Redis 
+  #-------------------
+  immich-redis:
+    profiles:
+      - photo
+    image: docker.io/valkey/valkey:9@sha256:3eeb09785cd61ec8e3be35f8804c8892080f3ca21934d628abc24ee4ed1698f6
+    container_name: immich-redis
+    networks:
+      - internal
+    volumes:
+      - ${CONFIG_ROOT}/media/immich/redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # Recommended: Allow 20s for initial startup before checks begin
+      start_period: 20s 
+    restart: always
+    logging: *default-logging
+
+  #-------------------
+  # immich - Server 
+  #-------------------
+  immich-server:
+    profiles:
+      - photo
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-release}  # TODO  use = v2
+    container_name: immich-server
+    networks:
+      - proxy
+      - internal
+    depends_on:
+      immich-postgres:
+        condition: service_healthy
+      immich-redis:
+        condition: service_healthy
+    ports:
+      - "${IMMICH_SERVER_PORT}:${IMMICH_SERVER_PORT}"  #TODO env 2283
+    environment:
+      DB_HOST: immich-postgres
+      DB_PORT: '${IMMICH_DB_PORT}'  #TODO env
+      DB_USERNAME: '${IMMICH_DB_USER}'
+      DB_PASSWORD: '${IMMICH_DB_PASSWORD}'
+      DB_DATABASE_NAME: '${IMMICH_DB_NAME}'
+      REDIS_HOST: immich-redis
+    volumes:
+      - ${CONFIG_ROOT}/media/immich/upload:/usr/src/app/upload
+      - ${PHOTOS_ROOT}:/photos
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${IMMICH_SERVER_PORT}/api/server-info/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  #---------------------------
+  # immich - Machine learning 
+  #---------------------------
+  immich-machine-learning:
+    profiles:
+      - photo
+    container_name: immich_machine_learning
+    # 1. Use the -openvino image tag for Intel hardware acceleration
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-release}-openvino
+    extends:
+      file: hwaccel.ml.yml
+      # 2. Change 'cpu' to 'openvino' to enable the iGPU backend
+      service: openvino
+    devices:
+      # 3. Pass the Intel GPU device to the container
+      - /dev/dri:/dev/dri
+    logging: *default-logging
+    volumes:
+      - ${CONFIG_ROOT}/media/immich/cache:/cache
+    restart: always
+
+  # ================= Utility Profile =================
+  #-------------------------
+  # Home Assistant - IOT
+  #-------------------------
+  homeassistant:
+    profiles:
+      - utility
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    stop_grace_period: 30s
+    # Run in host networking mode (required for mDNS, discovery, etc.) it uses port 8123 but we cant defined or customize it.
+    network_mode: host
+    volumes:
+      - ${CONFIG_ROOT}/homeassistant:/config
+      - /etc/localtime:/etc/localtime:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8123"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: always
+    logging: *default-logging
+
+  #-------------------------
+  # Dozzle - Logs Viewer
+  #-------------------------
+  dozzle:
+    profiles:
+      - utility
+    image: amir20/dozzle:latest
+    container_name: dozzle
+    networks:
+      - proxy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "${DOZZLE_PORT}:8080"  #TODO env 9999
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: always
+    logging: *default-logging
+
+  #-----------------------------
+  # Duplicati - Backup Utility
+  #-----------------------------
+  duplicati:
+    profiles:
+      - utility
+    image: lscr.io/linuxserver/duplicati:latest
+    container_name: duplicati
+    ports:
+      - "${DUPLICATI_PORT}:${DUPLICATI_PORT}"   #TODO env 8200
+    networks:
+      - proxy
+    volumes:
+      - ${CONFIG_ROOT}/duplicati:/config
+      - ${BACKUP_ROOT}:/backups
+      - ${CONFIG_ROOT}:/source:ro   # TODO: need to define ROOT ? since we have two volumes?
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:${DUPLICATI_PORT}"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20sd
+    restart: always
+    logging: *default-logging
+
+  #-------------------------------
+  # Uptime Kuma - Monitoring Tool
+  #-------------------------------
+  uptime-kuma:
+    profiles:
+      - utility
+    image: louislam/uptime-kuma:latest
+    container_name: uptime-kuma
+    ports:
+      - "${UPTIME_KUMA_PORT}:${UPTIME_KUMA_PORT}"   #TODO env 3001
+    networks:
+      - proxy
+    volumes:
+      - ${CONFIG_ROOT}/uptime-kuma:/app/data
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:${UPTIME_KUMA_PORT}"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: always
+    logging: *default-logging
