@@ -63,7 +63,7 @@ services:
       - WEBPASSWORD=${PIHOLE_PASSWORD}  #TODO: env
       - DNSMASQ_LISTENING=all
       - FTLCONF_LOCAL_IPV4=${PIHOLE_IP}
-      - FTLCONF_webserver_api_password=${PIHOLE_UI_PASS}
+      - FTLCONF_webserver_api_password=${PIHOLE_PASSWORD}
       - FTLCONF_dns_listeningMode=all
     cap_add:
       - NET_ADMIN
@@ -197,11 +197,14 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     restart: always
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     logging: *default-logging
     environment:
       - TZ=${TZ}
       - WATCHTOWER_CLEANUP=true                                        
       - WATCHTOWER_POLL_INTERVAL=36000 
+      - WATCHTOWER_LABEL_ENABLE=true
 
   #------------------------
   # Homepage
@@ -218,6 +221,8 @@ services:
     volumes:
       - ${CONFIG_ROOT}/homepage:/app/config
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:${HOMEPAGE_PORT}"]
       interval: 30s
@@ -383,6 +388,8 @@ services:
       - TZ=${TZ}
     labels:
       - deunhealth.restart.on.unhealthy=true
+    labels:
+      - com.centurylinklabs.watchtower.enable=true 
     restart: always
     logging: *default-logging
     healthcheck:
@@ -473,6 +480,8 @@ services:
       - ${CONFIG_ROOT}/media/jellyfin/config:/config
       - ${CONFIG_ROOT}/media/jellyfin/cache:/cache
       - ${MEDIA_ROOT}/media:/data/media:ro
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     restart: always
     logging: *default-logging
     healthcheck:
@@ -504,6 +513,8 @@ services:
       - proxy
     volumes:
       - ${CONFIG_ROOT}/media/seerr:/app/config
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     restart: always
     logging: *default-logging
     healthcheck:
@@ -536,6 +547,8 @@ services:
     volumes:
       - ${CONFIG_ROOT}/media/bazarr:/config
       - ${MEDIA_ROOT}/media:/data/media
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     restart: always
     logging: *default-logging
     healthcheck:
@@ -557,6 +570,8 @@ services:
       - proxy
     volumes:
       - ${CONFIG_ROOT}/media/recyclarr:/config
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     logging: *default-logging
     healthcheck:
       test: ["CMD", "recyclarr", "--version"]
@@ -707,6 +722,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     ports:
       - "${DOZZLE_PORT}:8080"  #TODO env 9999
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080"]
       interval: 30s
@@ -737,7 +754,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 5
-      start_period: 20sd
+      start_period: 20s
     restart: always
     logging: *default-logging
 
@@ -755,6 +772,8 @@ services:
       - proxy
     volumes:
       - ${CONFIG_ROOT}/uptime-kuma:/app/data
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:${UPTIME_KUMA_PORT}"]
       interval: 30s
