@@ -35,11 +35,12 @@ networks:
   macvlan:
     driver: macvlan
     driver_opts:
-      parent: ${LAN_PARENT}
+      parent: eth0
     ipam:
       config:
-        - subnet: ${LAN_SUBNET}
-          gateway: ${LAN_GATEWAY}
+        - subnet: ${MACVLAN_SUBNET}
+          gateway: ${MACVLAN_GATEWAY}
+          ip_range: ${MACVLAN_IP_RANGE}
 
 #########################
 # Services
@@ -47,28 +48,28 @@ networks:
 services:
 
   #########################
-  # PIHOLE (MACVLAN)
+  # Pi-hole (MACVLAN)
   #########################
   pihole:
     image: pihole/pihole:latest
     container_name: pihole
     networks:
       macvlan:
-        ipv4_address: ${PIHOLE_LAN_IP}
+        ipv4_address: ${PIHOLE_MACVLAN_IP}
     environment:
       - TZ=${TZ}
       - WEBPASSWORD=${PIHOLE_PASSWORD}
-      - FTLCONF_LOCAL_IPV4=${PIHOLE_LAN_IP}
-    cap_add:
-      - NET_ADMIN
+      - DNSMASQ_LISTENING=all
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/pihole/etc-pihole:/etc/pihole
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
     restart: always
+    cap_add:
+      - NET_ADMIN
     logging: *default-logging
 
   #########################
-  # NGINX PROXY MANAGER
+  # Nginx Proxy Manager
   #########################
   npm:
     image: jc21/nginx-proxy-manager:latest
@@ -87,7 +88,7 @@ services:
     logging: *default-logging
 
   #########################
-  # TAILSCALE
+  # Tailscale
   #########################
   tailscale:
     image: tailscale/tailscale:latest
@@ -98,58 +99,64 @@ services:
       - NET_RAW
     devices:
       - /dev/net/tun:/dev/net/tun
-    volumes:
-      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/tailscale:/var/lib/tailscale
     environment:
       - TS_AUTHKEY=${TS_AUTHKEY}
       - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=false
+      - TS_ACCEPT_DNS=false
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/tailscale/state:/var/lib/tailscale
     restart: unless-stopped
+    logging: *default-logging
 
   #########################
-  # GLUETUN (LOCKED DOWN)
+  # Gluetun (VPN Gateway)
   #########################
   gluetun:
     image: qmcgaw/gluetun:latest
     container_name: gluetun
-    networks:
-      - vpn
-      - proxy
     cap_add:
       - NET_ADMIN
     devices:
       - /dev/net/tun:/dev/net/tun
+    networks:
+      - vpn
+      - proxy
     environment:
       - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER}
       - VPN_TYPE=${VPN_TYPE}
       - SERVER_COUNTRIES=${VPN_COUNTRIES}
       - OPENVPN_USER=${VPN_USER}
       - OPENVPN_PASSWORD=${VPN_PWD}
-      - FIREWALL_INPUT_PORTS=${SONARR_PORT},${RADARR_PORT},${PROWLARR_PORT},${TORRENT_PORT}
-    ports:
-      - "127.0.0.1:${SONARR_PORT}:${SONARR_PORT}"
-      - "127.0.0.1:${RADARR_PORT}:${RADARR_PORT}"
-      - "127.0.0.1:${PROWLARR_PORT}:${PROWLARR_PORT}"
-      - "127.0.0.1:${TORRENT_PORT}:${TORRENT_PORT}"
-    volumes:
-      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/gluetun:/gluetun
+      - DNS_ADDRESS=${PIHOLE_MACVLAN_IP}
+      - FIREWALL_OUTBOUND_SUBNETS=${LAN_SUBNET}
     restart: always
     logging: *default-logging
 
   #########################
-  # VPN APPS
+  # Sonarr (via VPN)
   #########################
   sonarr:
     image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
     network_mode: service:gluetun
     depends_on:
       - gluetun
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/sonarr:/config
       - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
     restart: always
 
+  #########################
+  # Radarr (via VPN)
+  #########################
   radarr:
     image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
     network_mode: service:gluetun
     depends_on:
       - gluetun
@@ -158,8 +165,12 @@ services:
       - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
     restart: always
 
+  #########################
+  # qBittorrent (via VPN)
+  #########################
   qbittorrent:
     image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
     network_mode: service:gluetun
     depends_on:
       - gluetun
@@ -171,7 +182,7 @@ services:
     restart: always
 
   #########################
-  # MEDIA (DIRECT)
+  # Jellyfin
   #########################
   jellyfin:
     image: jellyfin/jellyfin:latest
@@ -181,6 +192,34 @@ services:
     ports:
       - "${JELLYFIN_PORT}:${JELLYFIN_PORT}"
     volumes:
-      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/jellyfin:/config
-      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}/media:/data/media
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/jellyfin/config:/config
+      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}/media:/data/media:ro
+    restart: always
+
+  #########################
+  # Homepage
+  #########################
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    networks:
+      - proxy
+    ports:
+      - "${HOMEPAGE_PORT}:${HOMEPAGE_PORT}"
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/homepage:/app/config
+    restart: always
+
+  #########################
+  # Uptime Kuma
+  #########################
+  uptime-kuma:
+    image: louislam/uptime-kuma:latest
+    container_name: uptime-kuma
+    networks:
+      - proxy
+    ports:
+      - "${UPTIME_KUMA_PORT}:${UPTIME_KUMA_PORT}"
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/uptime-kuma:/app/data
     restart: always
