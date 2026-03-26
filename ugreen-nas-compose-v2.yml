@@ -1,0 +1,186 @@
+version: "3.9"
+
+#########################
+# Logging
+#########################
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+#########################
+# Networks
+#########################
+networks:
+  proxy:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${PROXY_SUBNET}
+
+  internal:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: ${INTERNAL_SUBNET}
+
+  vpn:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${VPN_SUBNET}
+
+  macvlan:
+    driver: macvlan
+    driver_opts:
+      parent: ${LAN_PARENT}
+    ipam:
+      config:
+        - subnet: ${LAN_SUBNET}
+          gateway: ${LAN_GATEWAY}
+
+#########################
+# Services
+#########################
+services:
+
+  #########################
+  # PIHOLE (MACVLAN)
+  #########################
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole
+    networks:
+      macvlan:
+        ipv4_address: ${PIHOLE_LAN_IP}
+    environment:
+      - TZ=${TZ}
+      - WEBPASSWORD=${PIHOLE_PASSWORD}
+      - FTLCONF_LOCAL_IPV4=${PIHOLE_LAN_IP}
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/pihole/etc-pihole:/etc/pihole
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
+    restart: always
+    logging: *default-logging
+
+  #########################
+  # NGINX PROXY MANAGER
+  #########################
+  npm:
+    image: jc21/nginx-proxy-manager:latest
+    container_name: npm
+    networks:
+      proxy:
+        ipv4_address: ${NPM_VIRTUAL_IP}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "81:81"
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/npm/data:/data
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/npm/letsencrypt:/etc/letsencrypt
+    restart: always
+    logging: *default-logging
+
+  #########################
+  # TAILSCALE
+  #########################
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: tailscale
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/tailscale:/var/lib/tailscale
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY}
+      - TS_STATE_DIR=/var/lib/tailscale
+    restart: unless-stopped
+
+  #########################
+  # GLUETUN (LOCKED DOWN)
+  #########################
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    networks:
+      - vpn
+      - proxy
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER}
+      - VPN_TYPE=${VPN_TYPE}
+      - SERVER_COUNTRIES=${VPN_COUNTRIES}
+      - OPENVPN_USER=${VPN_USER}
+      - OPENVPN_PASSWORD=${VPN_PWD}
+      - FIREWALL_INPUT_PORTS=${SONARR_PORT},${RADARR_PORT},${PROWLARR_PORT},${TORRENT_PORT}
+    ports:
+      - "127.0.0.1:${SONARR_PORT}:${SONARR_PORT}"
+      - "127.0.0.1:${RADARR_PORT}:${RADARR_PORT}"
+      - "127.0.0.1:${PROWLARR_PORT}:${PROWLARR_PORT}"
+      - "127.0.0.1:${TORRENT_PORT}:${TORRENT_PORT}"
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/gluetun:/gluetun
+    restart: always
+    logging: *default-logging
+
+  #########################
+  # VPN APPS
+  #########################
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    network_mode: service:gluetun
+    depends_on:
+      - gluetun
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/sonarr:/config
+      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
+    restart: always
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    network_mode: service:gluetun
+    depends_on:
+      - gluetun
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/radarr:/config
+      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
+    restart: always
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    network_mode: service:gluetun
+    depends_on:
+      - gluetun
+    environment:
+      - WEBUI_PORT=${TORRENT_PORT}
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/qbittorrent:/config
+      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
+    restart: always
+
+  #########################
+  # MEDIA (DIRECT)
+  #########################
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    networks:
+      - proxy
+    ports:
+      - "${JELLYFIN_PORT}:${JELLYFIN_PORT}"
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/jellyfin:/config
+      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}/media:/data/media
+    restart: always
