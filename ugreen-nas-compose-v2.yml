@@ -1,5 +1,3 @@
-version: "3.9"
-
 #########################
 # Logging
 #########################
@@ -35,12 +33,11 @@ networks:
   macvlan:
     driver: macvlan
     driver_opts:
-      parent: eth0
+      parent: ${LAN_PARENT}
     ipam:
       config:
-        - subnet: ${MACVLAN_SUBNET}
-          gateway: ${MACVLAN_GATEWAY}
-          ip_range: ${MACVLAN_IP_RANGE}
+        - subnet: ${LAN_SUBNET}
+          gateway: ${LAN_GATEWAY}
 
 #########################
 # Services
@@ -48,32 +45,49 @@ networks:
 services:
 
   #########################
-  # Pi-hole (MACVLAN)
+  # CORE PROFILE
   #########################
+
+  # PiHole (moved to macvlan)
   pihole:
+    profiles:
+      - core
     image: pihole/pihole:latest
     container_name: pihole
     networks:
       macvlan:
-        ipv4_address: ${PIHOLE_MACVLAN_IP}
+        ipv4_address: ${PIHOLE_LAN_IP}
     environment:
       - TZ=${TZ}
+      - PUID=${PUID}
+      - PGID=${PGID}
       - WEBPASSWORD=${PIHOLE_PASSWORD}
       - DNSMASQ_LISTENING=all
+      - FTLCONF_LOCAL_IPV4=${PIHOLE_LAN_IP}
+      - FTLCONF_webserver_api_password=${PIHOLE_PASSWORD}
+      - FTLCONF_dns_listeningMode=all
+    cap_add:
+      - NET_ADMIN
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/pihole/etc-pihole:/etc/pihole
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
     restart: always
-    cap_add:
-      - NET_ADMIN
     logging: *default-logging
+    healthcheck:
+      test: ["CMD", "dig", "@127.0.0.1", "-p", "53", "google.com", "+short"]
+      interval: 30s
+      timeout: 10s
+      retries: 2
+      start_period: 30s
 
-  #########################
   # Nginx Proxy Manager
-  #########################
   npm:
+    profiles:
+      - core
     image: jc21/nginx-proxy-manager:latest
     container_name: npm
+    depends_on:
+      - pihole
     networks:
       proxy:
         ipv4_address: ${NPM_VIRTUAL_IP}
@@ -85,13 +99,19 @@ services:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/npm/data:/data
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/npm/letsencrypt:/etc/letsencrypt
     restart: always
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:81"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     logging: *default-logging
 
-  #########################
-  # Tailscale
-  #########################
+  # TailScale
   tailscale:
-    image: tailscale/tailscale:latest
+    profiles:
+      - core
+    image: 'tailscale/tailscale:latest'
     container_name: tailscale
     network_mode: host
     cap_add:
@@ -99,127 +119,145 @@ services:
       - NET_RAW
     devices:
       - /dev/net/tun:/dev/net/tun
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/tailscale/state:/var/lib/tailscale
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/tailscale/run:/var/run/tailscale
     environment:
-      - TS_AUTHKEY=${TS_AUTHKEY}
       - TS_STATE_DIR=/var/lib/tailscale
       - TS_USERSPACE=false
       - TS_ACCEPT_DNS=false
-    volumes:
-      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/tailscale/state:/var/lib/tailscale
+      - TS_EXTRA_ARGS=--accept-routes=false
+      - TS_AUTHKEY=${TS_AUTHKEY}
+    command: >
+      tailscaled
+      --state=/var/lib/tailscale/tailscaled.state
+      --socket=/var/run/tailscale/tailscaled.sock
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "tailscale", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *default-logging
+
+  # Portainer
+  portainer:
+    profiles:
+      - core
+    image: 'portainer/portainer-ce:latest'
+    container_name: portainer
+    networks:
+      - proxy
+    ports:
+      - "9000:9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/portainer:/data
+    restart: always
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9000"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *default-logging
+
+  # Deunhealth
+  deunhealth:
+    image: qmcgaw/deunhealth:v0.3.0
+    container_name: deunhealth
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - TZ=${TZ}
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "/app", "healthcheck"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Watchtower
+  watchtower:
+    profiles:
+      - core
+    image: containrrr/watchtower:latest
+    container_name: watchtower
+    networks:
+      - proxy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - TZ=${TZ}
+      - WATCHTOWER_CLEANUP=true
+      - WATCHTOWER_POLL_INTERVAL=36000
+      - WATCHTOWER_LABEL_ENABLE=true
+    restart: always
+    logging: *default-logging
+
+  # Homepage
+  homepage:
+    profiles:
+      - core
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    ports:
+      - "${HOMEPAGE_PORT}:${HOMEPAGE_PORT}"
+    networks:
+      - proxy
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/homepage:/app/config
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:${HOMEPAGE_PORT}"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: always
     logging: *default-logging
 
   #########################
-  # Gluetun (VPN Gateway)
+  # MEDIA PROFILE
   #########################
+
+  # Gluetun (ports removed)
   gluetun:
+    profiles:
+      - media
     image: qmcgaw/gluetun:latest
     container_name: gluetun
-    cap_add:
-      - NET_ADMIN
-    devices:
-      - /dev/net/tun:/dev/net/tun
+    depends_on:
+      pihole:
+        condition: service_healthy
     networks:
       - vpn
       - proxy
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - '/dev/net/tun:/dev/net/tun'
     environment:
       - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER}
       - VPN_TYPE=${VPN_TYPE}
       - SERVER_COUNTRIES=${VPN_COUNTRIES}
       - OPENVPN_USER=${VPN_USER}
       - OPENVPN_PASSWORD=${VPN_PWD}
-      - DNS_ADDRESS=${PIHOLE_MACVLAN_IP}
-      - FIREWALL_OUTBOUND_SUBNETS=${LAN_SUBNET}
+      - DNS_ADDRESS=${PIHOLE_LAN_IP}
+      - FIREWALL_INPUT_PORTS=${SONARR_PORT},${RADARR_PORT},${PROWLARR_PORT},${TORRENT_PORT}
+      - DOT=off
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/gluetun:/gluetun
     restart: always
     logging: *default-logging
-
-  #########################
-  # Sonarr (via VPN)
-  #########################
-  sonarr:
-    image: lscr.io/linuxserver/sonarr:latest
-    container_name: sonarr
-    network_mode: service:gluetun
-    depends_on:
-      - gluetun
-    environment:
-      - PUID=${PUID}
-      - PGID=${PGID}
-      - TZ=${TZ}
-    volumes:
-      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/sonarr:/config
-      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
-    restart: always
-
-  #########################
-  # Radarr (via VPN)
-  #########################
-  radarr:
-    image: lscr.io/linuxserver/radarr:latest
-    container_name: radarr
-    network_mode: service:gluetun
-    depends_on:
-      - gluetun
-    volumes:
-      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/radarr:/config
-      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
-    restart: always
-
-  #########################
-  # qBittorrent (via VPN)
-  #########################
-  qbittorrent:
-    image: lscr.io/linuxserver/qbittorrent:latest
-    container_name: qbittorrent
-    network_mode: service:gluetun
-    depends_on:
-      - gluetun
-    environment:
-      - WEBUI_PORT=${TORRENT_PORT}
-    volumes:
-      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/qbittorrent:/config
-      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
-    restart: always
-
-  #########################
-  # Jellyfin
-  #########################
-  jellyfin:
-    image: jellyfin/jellyfin:latest
-    container_name: jellyfin
-    networks:
-      - proxy
-    ports:
-      - "${JELLYFIN_PORT}:${JELLYFIN_PORT}"
-    volumes:
-      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/jellyfin/config:/config
-      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}/media:/data/media:ro
-    restart: always
-
-  #########################
-  # Homepage
-  #########################
-  homepage:
-    image: ghcr.io/gethomepage/homepage:latest
-    container_name: homepage
-    networks:
-      - proxy
-    ports:
-      - "${HOMEPAGE_PORT}:${HOMEPAGE_PORT}"
-    volumes:
-      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/homepage:/app/config
-    restart: always
-
-  #########################
-  # Uptime Kuma
-  #########################
-  uptime-kuma:
-    image: louislam/uptime-kuma:latest
-    container_name: uptime-kuma
-    networks:
-      - proxy
-    ports:
-      - "${UPTIME_KUMA_PORT}:${UPTIME_KUMA_PORT}"
-    volumes:
-      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/uptime-kuma:/app/data
-    restart: always
+    healthcheck:
+      test: ["CMD", "/gluetun-entrypoint", "healthcheck"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 30s
