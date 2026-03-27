@@ -396,12 +396,12 @@ Home Assistant runs in host mode. In NPM, forward Home Assistant to NAS_IP:8123,
 
 ### Homepage
 
-1. Access: `http://NAS_IP:HOMEPAGE_PORT` (from `.env`, default `http://NAS_IP:3000`) or via your proxy host.
+1. Access through NPM proxy host (container internal port is `3000`; direct host port is not published in this stack by default).
 2. Edit config files under your homepage config volume to add links/widgets.
 
 ### Portainer
 
-1. Access: `http://NAS_IP:9000` (fixed in compose for this stack).
+1. Access through NPM proxy host (container internal port is `9000`; direct host port is not published).
 2. Create admin user and connect local Docker endpoint.
 
 ### Dozzle
@@ -411,7 +411,7 @@ Home Assistant runs in host mode. In NPM, forward Home Assistant to NAS_IP:8123,
 
 ### Duplicati
 
-1. Access through NPM proxy host or directly at `http://NAS_IP:DUPLICATI_PORT` (from `.env`, default `http://NAS_IP:8200`).
+1. Access through NPM proxy host (container internal port is `8200`; direct host port is not published).
 2. Create backup job:
    - Source: config root mount (/source in container)
    - Destination: /backups or remote target
@@ -419,7 +419,7 @@ Home Assistant runs in host mode. In NPM, forward Home Assistant to NAS_IP:8123,
 
 ### Uptime Kuma
 
-1. Access through NPM proxy host or directly at `http://NAS_IP:UPTIME_KUMA_PORT` (from `.env`, default `http://NAS_IP:3001`).
+1. Access through NPM proxy host (container internal port is `3001`; direct host port is not published).
 2. Add HTTP/DNS/TCP monitors for core services.
 3. Add notifications (Discord, Telegram, email, etc.).
 

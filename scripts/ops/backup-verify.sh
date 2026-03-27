@@ -88,6 +88,13 @@ set -a
 source "$ENV_FILE"
 set +a
 
+for var in SSD_VOLUME_ROOT HHD_VOLUME_ROOT CONFIG_ROOT BACKUP_ROOT PHOTOS_ROOT MEDIA_ROOT; do
+  if [ -z "${!var:-}" ]; then
+    echo "FAIL: required variable $var is not set in $ENV_FILE"
+    exit 1
+  fi
+done
+
 CONFIG_BASE="${SSD_VOLUME_ROOT}${CONFIG_ROOT}"
 BACKUP_BASE="${HHD_VOLUME_ROOT}${BACKUP_ROOT}"
 PHOTOS_BASE="${HHD_VOLUME_ROOT}${PHOTOS_ROOT}"

@@ -34,8 +34,9 @@ services:
   # Gluetun — VPN gateway container.
   # All *arr apps and downloaders share this container's network namespace
   # via network_mode: service:gluetun, so their traffic exits through the VPN.
-  # Ports for tunnelled services are punched through the firewall here and
-  # exposed on the host so NPM can reach them via 127.0.0.1.
+  # Ports for tunnelled services are punched through the firewall here.
+  # They are bound to 127.0.0.1 for host-only access; NPM and other containers
+  # on the proxy network reach them via gluetun:<port> (shared network namespace).
   # ---------------------------------------------------------------------------
   gluetun:
     image: qmcgaw/gluetun:${GLUETUN_IMAGE_TAG:-latest}
