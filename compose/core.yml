@@ -204,7 +204,7 @@ services:
       - com.centurylinklabs.watchtower.enable=true
       - deunhealth.restart.on.unhealthy=true
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:${HOMEPAGE_PORT}"]
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]
       interval: 30s
       timeout: 5s
       retries: 5
