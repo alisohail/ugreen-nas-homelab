@@ -132,7 +132,7 @@ Why localhost for some services: qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr,
 
 ## 6. qBittorrent
 
-1. Access: via the NPM proxied hostname (recommended, e.g. `https://qbittorrent.yourdomain.example`). If NPM is not yet configured, use SSH port-forwarding from your workstation: `ssh -L 8085:127.0.0.1:8085 user@NAS_IP` then open `http://localhost:8085`. Direct LAN access (`http://NAS_IP:TORRENT_PORT`) is **not** available — the port is bound to `127.0.0.1` on the NAS.
+1. Access: via the NPM proxied hostname (recommended, e.g. `https://qbittorrent.yourdomain.example`). If NPM is not yet configured, use SSH port-forwarding from your workstation: `ssh -L <TORRENT_PORT>:127.0.0.1:<TORRENT_PORT> YOUR_SSH_USER@NAS_IP` then open `http://localhost:<TORRENT_PORT>` (replace `<TORRENT_PORT>` with the value from your `.env`, default `8085`). Direct LAN access (`http://NAS_IP:TORRENT_PORT`) is **not** available — the port is bound to `127.0.0.1` on the NAS.
 2. Get temporary password:
 
 ```bash
@@ -155,7 +155,7 @@ bash scripts/ops/vpn-leak-test.sh
 
 ## 7. SABnzbd (optional)
 
-1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L 8080:127.0.0.1:8080 user@NAS_IP` then open `http://localhost:8080`. Direct LAN access is **not** available — port is bound to `127.0.0.1`.
+1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L <SABNZBD_PORT>:127.0.0.1:<SABNZBD_PORT> YOUR_SSH_USER@NAS_IP` then open `http://localhost:<SABNZBD_PORT>` (replace `<SABNZBD_PORT>` with the value from your `.env`, default `8080`). Direct LAN access is **not** available — port is bound to `127.0.0.1`.
 2. Run setup wizard with your provider credentials.
 3. Set absolute folders:
    - Temporary Download Folder -> /data/usenet/incomplete
@@ -166,7 +166,7 @@ Do not use relative paths in SABnzbd folders.
 
 ## 8. Sonarr
 
-1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L 8989:127.0.0.1:8989 user@NAS_IP` then open `http://localhost:8989`. Direct LAN access is **not** available — port is bound to `127.0.0.1`.
+1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L <SONARR_PORT>:127.0.0.1:<SONARR_PORT> YOUR_SSH_USER@NAS_IP` then open `http://localhost:<SONARR_PORT>` (replace `<SONARR_PORT>` with the value from your `.env`, default `8989`). Direct LAN access is **not** available — port is bound to `127.0.0.1`.
 2. Create admin user if prompted.
 3. Add Root Folder:
    - /data/media/tv
@@ -179,7 +179,7 @@ Do not use relative paths in SABnzbd folders.
 
 ## 9. Radarr
 
-1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L 7878:127.0.0.1:7878 user@NAS_IP` then open `http://localhost:7878`. Direct LAN access is **not** available — port is bound to `127.0.0.1`.
+1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L <RADARR_PORT>:127.0.0.1:<RADARR_PORT> YOUR_SSH_USER@NAS_IP` then open `http://localhost:<RADARR_PORT>` (replace `<RADARR_PORT>` with the value from your `.env`, default `7878`). Direct LAN access is **not** available — port is bound to `127.0.0.1`.
 2. Create admin user if prompted.
 3. Add Root Folder:
    - /data/media/movies
@@ -192,7 +192,7 @@ Do not use relative paths in SABnzbd folders.
 
 ## 10. Prowlarr
 
-1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L 9696:127.0.0.1:9696 user@NAS_IP` then open `http://localhost:9696`. Direct LAN access is **not** available — port is bound to `127.0.0.1`.
+1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L <PROWLARR_PORT>:127.0.0.1:<PROWLARR_PORT> YOUR_SSH_USER@NAS_IP` then open `http://localhost:<PROWLARR_PORT>` (replace `<PROWLARR_PORT>` with the value from your `.env`, default `9696`). Direct LAN access is **not** available — port is bound to `127.0.0.1`.
 2. Add indexers (torrent and optional usenet).
 3. Add FlareSolverr:
    - URL: http://localhost:8191
