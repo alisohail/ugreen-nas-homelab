@@ -1,0 +1,75 @@
+#!/bin/bash
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="$SCRIPT_DIR/.env"
+SECRETS_FILE="$SCRIPT_DIR/.secrets.env"
+COMPOSE_DIR="$SCRIPT_DIR/compose"
+
+require_command() {
+  local command_name="$1"
+  if ! command -v "$command_name" >/dev/null 2>&1; then
+    echo "ERROR: required command '$command_name' is not available in PATH"
+    exit 1
+  fi
+}
+
+validate_file() {
+  local path="$1"
+  if [ ! -e "$path" ]; then
+    echo "ERROR: required path not found: $path"
+    exit 1
+  fi
+}
+
+run_config_check() {
+  local label="$1"
+  shift
+
+  echo "=== Validating: $label ==="
+  docker compose --project-name nas --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "$@" config >/dev/null
+  echo "OK: $label"
+  echo ""
+}
+
+require_command docker
+require_command chmod
+
+validate_file "$ENV_FILE"
+validate_file "$SECRETS_FILE"
+validate_file "$COMPOSE_DIR/base.yml"
+validate_file "$COMPOSE_DIR/core.yml"
+validate_file "$COMPOSE_DIR/media.yml"
+validate_file "$COMPOSE_DIR/photo.yml"
+validate_file "$COMPOSE_DIR/utility.yml"
+
+chmod 600 "$SECRETS_FILE"
+
+run_config_check "core only" \
+  -f "$COMPOSE_DIR/base.yml" \
+  -f "$COMPOSE_DIR/core.yml"
+
+run_config_check "arr stack" \
+  -f "$COMPOSE_DIR/base.yml" \
+  -f "$COMPOSE_DIR/core.yml" \
+  -f "$COMPOSE_DIR/media.yml"
+
+run_config_check "photo stack" \
+  -f "$COMPOSE_DIR/base.yml" \
+  -f "$COMPOSE_DIR/core.yml" \
+  -f "$COMPOSE_DIR/photo.yml"
+
+run_config_check "utility stack" \
+  -f "$COMPOSE_DIR/base.yml" \
+  -f "$COMPOSE_DIR/core.yml" \
+  -f "$COMPOSE_DIR/utility.yml"
+
+run_config_check "all stacks" \
+  -f "$COMPOSE_DIR/base.yml" \
+  -f "$COMPOSE_DIR/core.yml" \
+  -f "$COMPOSE_DIR/media.yml" \
+  -f "$COMPOSE_DIR/photo.yml" \
+  -f "$COMPOSE_DIR/utility.yml"
+
+echo "Compose validation completed successfully."
