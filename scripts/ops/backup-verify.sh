@@ -56,10 +56,9 @@ check_recent_backup() {
 check_container_health() {
   local container_name="$1"
   local label="$2"
-  local exists state health
+  local state health
 
-  exists="$(docker inspect "$container_name" >/dev/null 2>&1; echo $?)"
-  if [ "$exists" -ne 0 ]; then
+  if ! docker inspect "$container_name" >/dev/null 2>&1; then
     warn "$label container '$container_name' is not present"
     return
   fi

@@ -54,7 +54,9 @@ require_running_container qbittorrent
 qbit_network_mode="$(docker inspect --format '{{.HostConfig.NetworkMode}}' qbittorrent)"
 gluetun_health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' gluetun)"
 qbit_health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' qbittorrent)"
-firewall_subnets="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' gluetun | grep '^FIREWALL_OUTBOUND_SUBNETS=' || true)"
+firewall_subnets="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' gluetun \
+  | awk -F'=' '$1=="FIREWALL_OUTBOUND_SUBNETS" {print $2}' \
+  | tr -d '[:space:]')"
 
 host_ip="$(get_host_ip | tr -d '[:space:]')"
 gluetun_ip="$(container_exec_ip gluetun | tr -d '[:space:]')"

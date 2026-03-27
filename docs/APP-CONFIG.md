@@ -301,7 +301,7 @@ If your NAS uses DHCP and IP changes, Pi-hole and local DNS will become unreliab
 2. Change default admin credentials immediately.
 3. Configure Let's Encrypt first (recommended), then add proxy hosts.
 
-### 11A) Let's Encrypt certificate setup (with your domain)
+### 15A) Let's Encrypt certificate setup (with your domain)
 
 Use this section if you own a domain and want trusted HTTPS.
 
@@ -330,7 +330,7 @@ If issuance fails:
 - Confirm you selected DNS challenge and correct DNS provider.
 - If wildcard issuance fails, ensure provider token can edit TXT records.
 
-### 11B) Add proxy hosts
+### 15B) Add proxy hosts
 
 1. Go to Hosts -> Proxy Hosts -> Add Proxy Host.
 2. For each app, set Domain Names, Scheme, Forward Hostname/IP, and Forward Port.
@@ -344,7 +344,7 @@ Important HTTPS note:
 - NPM terminates TLS at the proxy using your Let's Encrypt certificate.
 - Only use `https` as Forward Scheme if the backend container itself is configured for HTTPS.
 
-### 11C) Real domain proxy hosts table (for this stack)
+### 15C) Real domain proxy hosts table (for this stack)
 
 Use these values when creating NPM proxy hosts.
 
