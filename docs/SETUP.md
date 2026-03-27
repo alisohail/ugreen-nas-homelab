@@ -201,7 +201,7 @@ grep -E '^(TZ|LAN_PARENT|MACVLAN_SUBNET|MACVLAN_GATEWAY|MACVLAN_IP_RANGE|PIHOLE_
 grep -E '^(PIHOLE_PASSWORD|TS_AUTHKEY|VPN_USER|VPN_PWD|IMMICH_DB_PASSWORD)=' /volume2/docker/.secrets.env | sed 's/=.*$/=***set***/'
 ```
 
-If you plan to run the photo stack, keep [compose/helper/hwaccel.ml.yml](../compose/helper/hwaccel.ml.yml) in place. It is required by `compose/photo.yml`. If the file is absent, `scripts/compose.validate.sh` will skip the photo-stack and all-stacks checks rather than blocking validation for the other stacks.
+Keep [compose/helper/hwaccel.ml.yml](../compose/helper/hwaccel.ml.yml) in place even if you don't plan to run the photo stack. The validation script (`scripts/compose.validate.sh`) expects this file to exist, and it is also required by `compose/photo.yml` if you enable the photo stack.
 
 ## 6. Step 5 - Install The Macvlan Bridge
 
