@@ -39,15 +39,13 @@ run_step "Compose validation" bash "$PROJECT_DIR/scripts/compose.validate.sh"
 
 if has_running_container "gluetun" "qbittorrent"; then
   run_step "VPN leak test" bash "$PROJECT_DIR/scripts/ops/vpn-leak-test.sh"
-  run_step "Backup verification" bash "$PROJECT_DIR/scripts/ops/backup-verify.sh"
 else
   echo ""
   echo "=== VPN leak test ==="
   echo "SKIP: media stack containers (gluetun/qbittorrent) are not running."
-  echo ""
-  echo "=== Backup verification ==="
-  echo "SKIP: media stack containers (gluetun/qbittorrent) are not running."
 fi
+
+run_step "Backup verification" bash "$PROJECT_DIR/scripts/ops/backup-verify.sh"
 
 echo ""
 echo "PASS: full preflight completed successfully"

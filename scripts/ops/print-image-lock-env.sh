@@ -49,16 +49,18 @@ echo "# Paste the lines below into .env after you validate a known-good deployme
 echo "# This freezes the repo to the image tags currently running on your NAS"
 echo ""
 
-for container_name in "${!IMAGE_VAR_BY_CONTAINER[@]}"; do
-  if docker inspect "$container_name" >/dev/null 2>&1; then
-    image_ref="$(docker inspect --format '{{.Config.Image}}' "$container_name")"
-    tag_value="$(extract_tag "$image_ref")"
-    echo "${IMAGE_VAR_BY_CONTAINER[$container_name]}=$tag_value"
-  fi
-done | sort
+{
+  for container_name in "${!IMAGE_VAR_BY_CONTAINER[@]}"; do
+    if docker inspect "$container_name" >/dev/null 2>&1; then
+      image_ref="$(docker inspect --format '{{.Config.Image}}' "$container_name")"
+      tag_value="$(extract_tag "$image_ref")"
+      echo "${IMAGE_VAR_BY_CONTAINER[$container_name]}=$tag_value"
+    fi
+  done
 
-if docker inspect immich-server >/dev/null 2>&1; then
-  immich_image="$(docker inspect --format '{{.Config.Image}}' immich-server)"
-  immich_tag="$(extract_tag "$immich_image")"
-  echo "IMMICH_VERSION=$immich_tag"
-fi
+  if docker inspect immich-server >/dev/null 2>&1; then
+    immich_image="$(docker inspect --format '{{.Config.Image}}' immich-server)"
+    immich_tag="$(extract_tag "$immich_image")"
+    echo "IMMICH_VERSION=$immich_tag"
+  fi
+} | sort
