@@ -4,7 +4,7 @@ Return to [README](../README.md).
 
 This is the full beginner path for getting the homelab online.
 
-## Step 0 - Before You Begin
+## Step 1 - Before You Begin
 
 Check these off first:
 
@@ -23,7 +23,7 @@ Recommended storage split:
 | `/volume1` | media library, photos, backups |
 | `/volume2` | Docker config and this repo |
 
-## Step 10 - Copy Files To The NAS
+## Step 2 - Copy Files To The NAS
 
 Put this repo at:
 
@@ -57,7 +57,7 @@ cd /volume2/docker
 chmod +x ./scripts/*.sh ./scripts/ops/*.sh
 ```
 
-## Step 20 - Create Local Env Files
+## Step 3 - Create Local Env Files
 
 ```bash
 cd /volume2/docker
@@ -66,7 +66,7 @@ cp .secrets.env.example .secrets.env
 chmod 600 .secrets.env
 ```
 
-## Step 30 - Fill In Your Settings
+## Step 4 - Fill In Your Settings
 
 Edit both files:
 
@@ -103,7 +103,7 @@ IMMICH_DB_PASSWORD=change-this-too
 
 If you plan to run the photo stack, leave [compose/helper/hwaccel.ml.yml](../compose/helper/hwaccel.ml.yml) in place. That file is the bundled Immich OpenVINO helper used by `compose/photo.yml`.
 
-## Step 40 - Install The Macvlan Bridge
+## Step 5 - Install The Macvlan Bridge
 
 ```bash
 cd /volume2/docker
@@ -124,7 +124,7 @@ Expected:
 - it has the host bridge IP from `.env`
 - the route covers your `MACVLAN_IP_RANGE`
 
-## Step 50 - Validate The Compose Config
+## Step 6 - Validate The Compose Config
 
 ```bash
 cd /volume2/docker
@@ -135,7 +135,7 @@ Do not continue until this passes.
 
 This validation also checks that the Immich ML helper file exists before you try to start the photo stack.
 
-## Step 60 - Start The Stack
+## Step 7 - Start The Stack
 
 ```bash
 cd /volume2/docker
@@ -154,7 +154,7 @@ Check status:
 docker ps --format "table {{.Names}}\t{{.Status}}"
 ```
 
-## Step 70 - Configure Each App
+## Step 8 - Configure Each App
 
 Use the dedicated app guide:
 
@@ -175,9 +175,9 @@ Recommended order:
 11. Nginx Proxy Manager
 12. Utility apps
 
-## Step 80 - Configure DNS, HTTPS, and Remote Access
+## Step 9 - Configure DNS, HTTPS, and Remote Access
 
-### 80A. Pi-hole
+### 9A. Pi-hole
 
 Access:
 
@@ -205,7 +205,7 @@ Example records:
 | `immich.domain.com` | NAS IP |
 | `pihole.domain.com` | Pi-hole macvlan IP |
 
-### 80B. Nginx Proxy Manager
+### 9B. Nginx Proxy Manager
 
 Access:
 
@@ -233,7 +233,7 @@ Important forwarding rules:
 | Immich | `immich-server` | `2283` |
 | Home Assistant | `NAS_IP` | `8123` |
 
-### 80C. Tailscale
+### 9C. Tailscale
 
 Verify:
 
@@ -243,9 +243,9 @@ docker exec tailscale tailscale status
 
 For remote hostname resolution, add Pi-hole as nameserver in Tailscale admin.
 
-## Step 90 - Turn On Monitoring, Safety Checks, and Backups
+## Step 10 - Turn On Monitoring, Safety Checks, and Backups
 
-### 90A. Verify VPN kill switch
+### 10A. Verify VPN kill switch
 
 ```bash
 cd /volume2/docker
@@ -254,7 +254,7 @@ bash scripts/ops/vpn-leak-test.sh
 
 Pass means qBittorrent is using Gluetun and not your host public IP.
 
-### 90B. Add Uptime Kuma monitors
+### 10B. Add Uptime Kuma monitors
 
 Suggested monitors:
 
@@ -267,14 +267,14 @@ Suggested monitors:
 | NPM 80 | TCP | `npm:80` |
 | NPM 443 | TCP | `npm:443` |
 
-### 90C. Verify backup readiness
+### 10C. Verify backup readiness
 
 ```bash
 cd /volume2/docker
 bash scripts/ops/backup-verify.sh
 ```
 
-### 90D. Configure Duplicati
+### 10D. Configure Duplicati
 
 Recommended jobs:
 
@@ -284,7 +284,7 @@ Recommended jobs:
 | `photos-library` | `your PHOTOS_ROOT path, for example /volume1/photos` |
 | `media-library` | `your media library path under MEDIA_ROOT, for example /volume1/docker-media/data/media` |
 
-## Step 100 - Final Acceptance Checklist
+## Step 11 - Final Acceptance Checklist
 
 You are done when all of these are true:
 

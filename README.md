@@ -40,7 +40,7 @@ chmod 600 ./.secrets.env
 
 | Document | Purpose |
 | --- | --- |
-| [docs/SETUP.md](docs/SETUP.md) | Full Step 0 to Step 100 setup guide |
+| [docs/SETUP.md](docs/SETUP.md) | Full Step 1 to Step 11 setup guide |
 | [docs/APP-CONFIG.md](docs/APP-CONFIG.md) | App-by-app configuration walkthrough |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | Daily operations, restarts, validation, and troubleshooting |
 | [docs/BACKUP.md](docs/BACKUP.md) | Backup, restore, and recovery workflow |
