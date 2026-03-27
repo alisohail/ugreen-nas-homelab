@@ -1,0 +1,129 @@
+###############################################################################
+# photo.yml — Immich self-hosted photo library stack.
+#
+# Includes: immich-server, immich-machine-learning, immich-postgres (pgvecto),
+#           immich-redis (valkey)
+#
+# Requires core.yml.
+# Combine with base.yml + core.yml:
+#   docker compose --env-file .env \
+#     -f compose/base.yml \
+#     -f compose/core.yml \
+#     -f compose/photo.yml \
+#     up -d
+#
+# Database and Redis are on the isolated `internal` network only.
+# immich-server bridges `proxy` and `internal` so NPM can reach it while
+# keeping the database unreachable from other stacks.
+#
+# NOTE: immich-machine-learning uses OpenVINO hardware acceleration.
+#   The hardware acceleration config is in compose/helper/hwaccel.ml.yml.
+#   Get the file from the Immich documentation if you need to update it:
+#   https://immich.app/docs/installation/docker-compose
+###############################################################################
+
+# NOTE: YAML anchors are per-file. This anchor is local to photo.yml.
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Immich Postgres — Uses the immich-optimised pgvecto build.
+  # Isolated to the `internal` network — not reachable from proxy.
+  # ---------------------------------------------------------------------------
+  immich-postgres:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0
+    container_name: immich-postgres
+    networks:
+      - internal
+    environment:
+      POSTGRES_USER: ${IMMICH_DB_USER}
+      POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD}
+      POSTGRES_DB: ${IMMICH_DB_NAME}
+    volumes:
+      - '${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/immich/postgres:/var/lib/postgresql/data'
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Immich Redis (Valkey) — Job queue backend.
+  # Isolated to the `internal` network.
+  # ---------------------------------------------------------------------------
+  immich-redis:
+    image: docker.io/valkey/valkey:9
+    container_name: immich-redis
+    networks:
+      - internal
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/immich/redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: always
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Immich Server — Main API + web UI.
+  # Bridges proxy (for NPM) and internal (for database/redis).
+  # ---------------------------------------------------------------------------
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION}
+    container_name: immich-server
+    depends_on:
+      immich-postgres:
+        condition: service_healthy
+      immich-redis:
+        condition: service_healthy
+    networks:
+      - proxy
+      - internal
+    ports:
+      - "${IMMICH_SERVER_PORT}:${IMMICH_SERVER_PORT}"
+    environment:
+      DB_HOST: immich-postgres
+      DB_PORT: '${IMMICH_DB_PORT}'
+      DB_USERNAME: '${IMMICH_DB_USER}'
+      DB_PASSWORD: '${IMMICH_DB_PASSWORD}'
+      DB_DATABASE_NAME: '${IMMICH_DB_NAME}'
+      REDIS_HOST: immich-redis
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/immich/upload:/usr/src/app/upload
+      - ${HHD_VOLUME_ROOT}${PHOTOS_ROOT}:/photos
+    restart: always
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${IMMICH_SERVER_PORT}/api/server/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s  # DB migrations on first start can take 1-2 minutes
+
+  # ---------------------------------------------------------------------------
+  # Immich Machine Learning — OpenVINO-accelerated face/object recognition.
+  # Requires hwaccel.ml.yml in the project root (../hwaccel.ml.yml).
+  # Isolated to the `internal` network — communicates only with immich-server.
+  # ---------------------------------------------------------------------------
+  immich-machine-learning:
+    container_name: immich_machine_learning
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION}-openvino
+    extends:
+      file: helper/hwaccel.ml.yml
+      service: openvino
+    networks:
+      - internal
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/immich/cache:/cache
+    restart: always
+    logging: *default-logging

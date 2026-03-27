@@ -1,0 +1,112 @@
+###############################################################################
+# utility.yml — Monitoring, backup, and home automation services.
+#
+# Includes: Home Assistant, Dozzle, Duplicati, Uptime Kuma
+#
+# Requires core.yml.
+# Combine with base.yml + core.yml:
+#   docker compose --env-file .env \
+#     -f compose/base.yml \
+#     -f compose/core.yml \
+#     -f compose/utility.yml \
+#     up -d
+#
+# To add a new utility service: append it to the services block below
+# and attach it to the proxy network unless it needs host networking.
+###############################################################################
+
+# NOTE: YAML anchors are per-file. This anchor is local to utility.yml.
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Home Assistant — Home automation hub.
+  # Runs in host network mode so it can discover devices via mDNS/Zeroconf
+  # and communicate directly with LAN devices without Docker NAT.
+  # Access via http://<NAS-IP>:8123 (not via container name).
+  # In NPM, use the NAS LAN IP as the forward host, not the container name.
+  # ---------------------------------------------------------------------------
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    network_mode: host
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/homeassistant:/config
+      - /etc/localtime:/etc/localtime:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8123"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: always
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Dozzle — Real-time Docker log viewer (browser UI).
+  # ---------------------------------------------------------------------------
+  dozzle:
+    image: amir20/dozzle:latest
+    container_name: dozzle
+    networks:
+      - proxy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: always
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Duplicati — Encrypted cloud backup for config directories.
+  # Source is mounted read-only so Duplicati can't accidentally modify configs.
+  # ---------------------------------------------------------------------------
+  duplicati:
+    image: lscr.io/linuxserver/duplicati:latest
+    container_name: duplicati
+    networks:
+      - proxy
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/duplicati:/config
+      - ${HHD_VOLUME_ROOT}${BACKUP_ROOT}:/backups
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}:/source:ro
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:${DUPLICATI_PORT}"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: always
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Uptime Kuma — Service monitoring dashboard with alerting.
+  # ---------------------------------------------------------------------------
+  uptime-kuma:
+    image: louislam/uptime-kuma:latest
+    container_name: uptime-kuma
+    networks:
+      - proxy
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/uptime-kuma:/app/data
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:${UPTIME_KUMA_PORT}"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: always
+    logging: *default-logging
