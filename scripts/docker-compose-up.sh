@@ -42,6 +42,17 @@ ensure_owned_dir() {
   fi
 }
 
+validate_ipv4() {
+  local ip="$1"
+  local a b c d
+  IFS=. read -r a b c d <<< "$ip"
+  if [[ ! "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+     [ "$a" -gt 255 ] || [ "$b" -gt 255 ] || [ "$c" -gt 255 ] || [ "$d" -gt 255 ]; then
+    echo "ERROR: invalid IPv4 address '$ip' in $ENV_FILE"
+    exit 1
+  fi
+}
+
 ip_to_int() {
   local ip="$1"
   local a b c d
@@ -57,6 +68,7 @@ cidr_bounds() {
     echo "ERROR: invalid CIDR '$cidr' in $ENV_FILE"
     exit 1
   fi
+  validate_ipv4 "$ip"
 
   host_int=$(ip_to_int "$ip")
   if [ "$prefix" -eq 0 ]; then
