@@ -83,7 +83,6 @@ assert_no_overlap() {
 run_preflight_checks() {
   require_command docker
   require_command chmod
-  require_command ip
 
   set -a
   # shellcheck source=/dev/null
