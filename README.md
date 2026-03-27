@@ -12,6 +12,17 @@ A Docker Compose homelab stack for UGREEN NAS focused on:
 - Jellyfin, Immich, Home Assistant, and utility apps
 - Healthchecks, deunhealth, backup checks, and VPN leak checks
 
+## Table of Contents
+
+1. [Quick Start](#quick-start)
+2. [Documentation Map](#documentation-map)
+3. [Stack Overview](#stack-overview)
+4. [Included Helper Scripts](#included-helper-scripts)
+5. [Why The Docs Are Split](#why-the-docs-are-split)
+6. [Update Safety](#update-safety)
+7. [Important Safety Checks](#important-safety-checks)
+8. [Related Files](#related-files)
+
 ## Quick Start
 
 If you are starting from zero:

@@ -2,6 +2,17 @@
 
 Return to [README](../README.md).
 
+## Table of Contents
+
+1. [What to back up](#what-to-back-up)
+2. [Recommended backup layout](#recommended-backup-layout)
+3. [Manual archive example](#manual-archive-example)
+4. [Duplicati recommendations](#duplicati-recommendations)
+5. [Immich note](#immich-note)
+6. [Backup verification](#backup-verification)
+7. [Restore order](#restore-order)
+8. [Restore checklist](#restore-checklist)
+
 ## What to back up
 
 Back up these at minimum:

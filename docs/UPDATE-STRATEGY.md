@@ -4,6 +4,16 @@ Return to [README](../README.md).
 
 This repo now supports controlled image updates without breaking first-time installs.
 
+## Table of Contents
+
+1. [The problem with `latest`](#the-problem-with-latest)
+2. [How this repo handles it now](#how-this-repo-handles-it-now)
+3. [Recommended workflow](#recommended-workflow)
+4. [Suggested update order](#suggested-update-order)
+5. [What not to do](#what-not-to-do)
+6. [Watchtower guidance](#watchtower-guidance)
+7. [Minimum safe update checklist](#minimum-safe-update-checklist)
+
 ## The problem with `latest`
 
 Using floating tags is easy at the start, but it increases surprise-break risk:

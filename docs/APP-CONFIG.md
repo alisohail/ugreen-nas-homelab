@@ -4,6 +4,27 @@ Return to [README](../README.md).
 
 Your stack is running. This guide walks through configuring each app so everything connects correctly with your compose layout.
 
+## Table of Contents
+
+1. [Before You Start (Beginner Notes)](#before-you-start-beginner-notes)
+2. [Configuration order](#configuration-order)
+3. [Path model used by this stack](#path-model-used-by-this-stack)
+4. [Connection map (important)](#connection-map-important)
+5. [1) Jellyfin](#1-jellyfin)
+6. [2) qBittorrent](#2-qbittorrent)
+7. [3) SABnzbd (optional)](#3-sabnzbd-optional)
+8. [4) Sonarr](#4-sonarr)
+9. [5) Radarr](#5-radarr)
+10. [6) Prowlarr](#6-prowlarr)
+11. [7) Overseerr](#7-overseerr)
+12. [8) Bazarr](#8-bazarr)
+13. [9) Immich](#9-immich)
+14. [10) Pi-hole](#10-pi-hole)
+15. [11) Nginx Proxy Manager](#11-nginx-proxy-manager)
+16. [12) Utility apps](#12-utility-apps)
+17. [Troubleshooting quick checks](#troubleshooting-quick-checks)
+18. [Optional next docs](#optional-next-docs)
+
 ## Before You Start (Beginner Notes)
 
 If you are non-technical, keep this simple rule:
@@ -22,6 +43,30 @@ Quick lookup table:
 | Sonarr API key | Sonarr -> Settings -> General -> Security -> API Key |
 | Radarr API key | Radarr -> Settings -> General -> Security -> API Key |
 | SABnzbd API key | SABnzbd -> Config -> General -> API Key |
+
+Env variable references used in this guide:
+
+| Purpose | Env variable |
+| --- | --- |
+| NAS web access IP | not in `.env` (check NAS network UI or `ip -4 addr`) |
+| Pi-hole admin IP | `PIHOLE_MACVLAN_IP` |
+| Sonarr port | `SONARR_PORT` |
+| Radarr port | `RADARR_PORT` |
+| Prowlarr port | `PROWLARR_PORT` |
+| qBittorrent port | `TORRENT_PORT` |
+| SABnzbd port | `SABNZBD_PORT` |
+| Bazarr port | `BAZARR_PORT` |
+| Jellyfin port | `JELLYFIN_PORT` |
+| Overseerr port | `SEERR_PORT` |
+| Immich port | `IMMICH_SERVER_PORT` |
+| Duplicati port | `DUPLICATI_PORT` |
+| Uptime Kuma port | `UPTIME_KUMA_PORT` |
+
+Quick command to print current values:
+
+```bash
+grep -E '^(PIHOLE_MACVLAN_IP|SONARR_PORT|RADARR_PORT|PROWLARR_PORT|TORRENT_PORT|SABNZBD_PORT|BAZARR_PORT|JELLYFIN_PORT|SEERR_PORT|IMMICH_SERVER_PORT|DUPLICATI_PORT|UPTIME_KUMA_PORT)=' /volume2/docker/.env
+```
 
 Tip:
 
@@ -58,22 +103,26 @@ This is hardlink-friendly and matches TRaSH guidance.
 
 Use these hostnames inside app settings:
 
-- Sonarr or Radarr to qBittorrent: localhost:8085
-- Sonarr or Radarr to SABnzbd: localhost:8080
-- Prowlarr to Sonarr: localhost:8989
-- Prowlarr to Radarr: localhost:7878
-- Prowlarr to FlareSolverr: http://localhost:8191
-- Overseerr to Jellyfin: jellyfin:8096
-- Overseerr to Sonarr: gluetun:8989
-- Overseerr to Radarr: gluetun:7878
-- Bazarr to Sonarr: gluetun:8989
-- Bazarr to Radarr: gluetun:7878
+| From app | To app | Host/URL to enter | Port | Notes |
+| --- | --- | --- | --- | --- |
+| Sonarr | qBittorrent | `localhost` | `8085` | Same network namespace via Gluetun |
+| Radarr | qBittorrent | `localhost` | `8085` | Same network namespace via Gluetun |
+| Sonarr | SABnzbd | `localhost` | `8080` | Optional usenet |
+| Radarr | SABnzbd | `localhost` | `8080` | Optional usenet |
+| Prowlarr | Sonarr | `localhost` | `8989` |  |
+| Prowlarr | Radarr | `localhost` | `7878` |  |
+| Prowlarr | FlareSolverr | `http://localhost` | `8191` | URL form in Prowlarr |
+| Overseerr | Jellyfin | `jellyfin` | `8096` | Container-to-container |
+| Overseerr | Sonarr | `gluetun` | `8989` | Sonarr lives behind Gluetun |
+| Overseerr | Radarr | `gluetun` | `7878` | Radarr lives behind Gluetun |
+| Bazarr | Sonarr | `gluetun` | `8989` |  |
+| Bazarr | Radarr | `gluetun` | `7878` |  |
 
 Why localhost for some services: qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr, and FlareSolverr all share gluetun network namespace.
 
 ## 1) Jellyfin
 
-1. Access: http://NAS_IP:8096
+1. Access: `http://NAS_IP:JELLYFIN_PORT` (from `.env`, default `http://NAS_IP:8096`).
 2. Complete the first-run wizard and create an admin account.
 3. Add libraries:
    - Movies -> /data/media/movies
@@ -83,7 +132,7 @@ Why localhost for some services: qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr,
 
 ## 2) qBittorrent
 
-1. Access: http://NAS_IP:8085
+1. Access: `http://NAS_IP:TORRENT_PORT` (from `.env`, default `http://NAS_IP:8085`).
 2. Get temporary password:
 
 ```bash
@@ -106,7 +155,7 @@ bash scripts/ops/vpn-leak-test.sh
 
 ## 3) SABnzbd (optional)
 
-1. Access: http://NAS_IP:8080
+1. Access: `http://NAS_IP:SABNZBD_PORT` (from `.env`, default `http://NAS_IP:8080`).
 2. Run setup wizard with your provider credentials.
 3. Set absolute folders:
    - Temporary Download Folder -> /data/usenet/incomplete
@@ -117,7 +166,7 @@ Do not use relative paths in SABnzbd folders.
 
 ## 4) Sonarr
 
-1. Access: http://NAS_IP:8989
+1. Access: `http://NAS_IP:SONARR_PORT` (from `.env`, default `http://NAS_IP:8989`).
 2. Create admin user if prompted.
 3. Add Root Folder:
    - /data/media/tv
@@ -130,7 +179,7 @@ Do not use relative paths in SABnzbd folders.
 
 ## 5) Radarr
 
-1. Access: http://NAS_IP:7878
+1. Access: `http://NAS_IP:RADARR_PORT` (from `.env`, default `http://NAS_IP:7878`).
 2. Create admin user if prompted.
 3. Add Root Folder:
    - /data/media/movies
@@ -143,7 +192,7 @@ Do not use relative paths in SABnzbd folders.
 
 ## 6) Prowlarr
 
-1. Access: http://NAS_IP:9696
+1. Access: `http://NAS_IP:PROWLARR_PORT` (from `.env`, default `http://NAS_IP:9696`).
 2. Add indexers (torrent and optional usenet).
 3. Add FlareSolverr:
    - URL: http://localhost:8191
@@ -155,7 +204,7 @@ Do not use relative paths in SABnzbd folders.
 
 ## 7) Overseerr
 
-1. Access: http://NAS_IP:5055
+1. Access: `http://NAS_IP:SEERR_PORT` (from `.env`, default `http://NAS_IP:5055`).
 2. Sign in with Jellyfin.
 3. Jellyfin server URL:
    - http://jellyfin:8096
@@ -169,7 +218,7 @@ If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/R
 
 ## 8) Bazarr
 
-1. Access: http://NAS_IP:6767
+1. Access: `http://NAS_IP:BAZARR_PORT` (from `.env`, default `http://NAS_IP:6767`).
 2. Enable authentication.
 3. Add Sonarr:
    - URL: http://gluetun:8989
@@ -180,7 +229,7 @@ If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/R
 
 ## 9) Immich
 
-1. Access: http://NAS_IP:2283
+1. Access: `http://NAS_IP:IMMICH_SERVER_PORT` (from `.env`, default `http://NAS_IP:2283`).
 2. Create admin account.
 3. Confirm storage is healthy and machine learning service is connected.
 4. This repo already includes the OpenVINO helper used by Immich ML in [compose/helper/hwaccel.ml.yml](../compose/helper/hwaccel.ml.yml). Leave it as-is unless you are intentionally changing hardware backend.
@@ -192,7 +241,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
 ## 10) Pi-hole
 
-1. Access: http://PIHOLE_MACVLAN_IP/admin
+1. Access: `http://PIHOLE_MACVLAN_IP/admin` (`PIHOLE_MACVLAN_IP` from `.env`).
 2. Login with PIHOLE_PASSWORD from your secrets file.
 3. Set upstream DNS providers.
 4. Add Local DNS records for your service domains.
@@ -248,7 +297,7 @@ If your NAS uses DHCP and IP changes, Pi-hole and local DNS will become unreliab
 
 ## 11) Nginx Proxy Manager
 
-1. Access: http://NAS_IP:81
+1. Access: `http://NAS_IP:81` (NPM admin port is fixed to `81` in this stack).
 2. Change default admin credentials immediately.
 3. Configure Let's Encrypt first (recommended), then add proxy hosts.
 
@@ -347,22 +396,22 @@ Home Assistant runs in host mode. In NPM, forward Home Assistant to NAS_IP:8123,
 
 ### Homepage
 
-1. Access: http://NAS_IP:3000 (or via your proxy host).
+1. Access: `http://NAS_IP:HOMEPAGE_PORT` (from `.env`, default `http://NAS_IP:3000`) or via your proxy host.
 2. Edit config files under your homepage config volume to add links/widgets.
 
 ### Portainer
 
-1. Access: http://NAS_IP:9000
+1. Access: `http://NAS_IP:9000` (fixed in compose for this stack).
 2. Create admin user and connect local Docker endpoint.
 
 ### Dozzle
 
-1. Access through NPM proxy host (container internal port is 8080).
+1. Access through NPM proxy host (container internal port is `8080`; direct host port is not published).
 2. Use it for quick live log inspection.
 
 ### Duplicati
 
-1. Access through NPM proxy host or directly at NAS_IP:8200.
+1. Access through NPM proxy host or directly at `http://NAS_IP:DUPLICATI_PORT` (from `.env`, default `http://NAS_IP:8200`).
 2. Create backup job:
    - Source: config root mount (/source in container)
    - Destination: /backups or remote target
@@ -370,13 +419,13 @@ Home Assistant runs in host mode. In NPM, forward Home Assistant to NAS_IP:8123,
 
 ### Uptime Kuma
 
-1. Access through NPM proxy host or directly at NAS_IP:3001.
+1. Access through NPM proxy host or directly at `http://NAS_IP:UPTIME_KUMA_PORT` (from `.env`, default `http://NAS_IP:3001`).
 2. Add HTTP/DNS/TCP monitors for core services.
 3. Add notifications (Discord, Telegram, email, etc.).
 
 ### Home Assistant
 
-1. Access: http://NAS_IP:8123
+1. Access: `http://NAS_IP:8123` (host-network service; fixed port in this stack).
 2. Complete onboarding and create user.
 3. If behind NPM, configure trusted proxies in Home Assistant settings.
 

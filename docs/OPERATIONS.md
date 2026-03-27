@@ -4,6 +4,15 @@ Return to [README](../README.md).
 
 Use this guide after the initial setup is done.
 
+## Table of Contents
+
+1. [For Non-Technical Users](#for-non-technical-users)
+2. [Daily commands](#daily-commands)
+3. [After changing config](#after-changing-config)
+4. [Health and safety checks](#health-and-safety-checks)
+5. [Uptime Kuma recommendations](#uptime-kuma-recommendations)
+6. [Troubleshooting shortcuts](#troubleshooting-shortcuts)
+
 ## For Non-Technical Users
 
 Use this simple schedule:

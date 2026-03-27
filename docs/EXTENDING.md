@@ -6,6 +6,17 @@ Use this checklist whenever you add a new service or a brand new stack file.
 
 The goal is simple: do not add a container in one place and forget the scripts, docs, backup checks, or image-lock workflow.
 
+## Table of Contents
+
+1. [If you add a service to an existing stack](#if-you-add-a-service-to-an-existing-stack)
+2. [Decide update policy for the new service](#2-decide-update-policy-for-the-new-service)
+3. [Decide if the service needs backup coverage](#3-decide-if-the-service-needs-backup-coverage)
+4. [Decide if the service needs docs changes](#4-decide-if-the-service-needs-docs-changes)
+5. [If it is a VPN-sidecar service](#5-if-it-is-a-vpn-sidecar-service)
+6. [Validate after adding the service](#6-validate-after-adding-the-service)
+7. [If you add a brand new stack file](#if-you-add-a-brand-new-stack-file)
+8. [Minimum future-addition checklist](#minimum-future-addition-checklist)
+
 ## If you add a service to an existing stack
 
 ### 1. Add the service to the correct compose file

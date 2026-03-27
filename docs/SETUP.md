@@ -6,6 +6,21 @@ This is the complete Step 1 to Step 11 setup path, written for first-time and no
 
 If a value feels confusing (especially networking), use the "Where do I find this?" notes in each step.
 
+## Table of Contents
+
+1. [Before Step 1 - Quick Glossary (Plain English)](#before-step-1---quick-glossary-plain-english)
+2. [Step 1 - Before You Begin](#step-1---before-you-begin)
+3. [Step 2 - Copy Files To The NAS](#step-2---copy-files-to-the-nas)
+4. [Step 3 - Create Local Env Files](#step-3---create-local-env-files)
+5. [Step 4 - Fill In Your Settings (Most Important Step)](#step-4---fill-in-your-settings-most-important-step)
+6. [Step 5 - Install The Macvlan Bridge](#step-5---install-the-macvlan-bridge)
+7. [Step 6 - Validate The Compose Config](#step-6---validate-the-compose-config)
+8. [Step 7 - Start The Stack](#step-7---start-the-stack)
+9. [Step 8 - Configure Each App](#step-8---configure-each-app)
+10. [Step 9 - Configure DNS, HTTPS, and Remote Access](#step-9---configure-dns-https-and-remote-access)
+11. [Step 10 - Turn On Monitoring, Safety Checks, and Backups](#step-10---turn-on-monitoring-safety-checks-and-backups)
+12. [Step 11 - Final Acceptance Checklist](#step-11---final-acceptance-checklist)
+
 ## Before Step 1 - Quick Glossary (Plain English)
 
 - NAS IP: your NAS address on your home network (example: `192.168.68.10`)
@@ -38,6 +53,19 @@ Where do I find this?
 - NAS IP: NAS web UI, or run `ip -4 addr` in SSH
 - Router IP + DHCP range: router web UI (often under LAN, DHCP, or Network)
 - VPN credentials: your VPN provider dashboard/account page
+
+Useful commands to collect network values quickly:
+
+```bash
+# Show active interfaces and IPv4 addresses (helps pick LAN_PARENT and NAS IP)
+ip -br -4 addr
+
+# Show default gateway (MACVLAN_GATEWAY is usually this router IP)
+ip route | awk '/default/ {print $3}'
+
+# Show connected route/subnet from NAS side (helps verify LAN_SUBNET/MACVLAN_SUBNET)
+ip route | awk '$1 ~ /\// {print $1}'
+```
 
 ## Step 2 - Copy Files To The NAS
 
@@ -109,16 +137,16 @@ nano /volume2/docker/.secrets.env
 
 ### 4B) Values you must verify
 
-| Variable | What it means | How to find it | Example |
-| --- | --- | --- | --- |
-| `TZ` | Time zone for all containers | Search "tz database city" and choose your city format | `America/Toronto` |
-| `LAN_PARENT` | NAS network interface | SSH: `ip -br addr` and pick interface with your NAS LAN IP (often `eth0`) | `eth0` |
-| `MACVLAN_SUBNET` | Your home network block | Usually based on router + subnet mask | `192.168.68.0/24` |
-| `MACVLAN_GATEWAY` | Router IP | Router admin page, or SSH: `ip route` and read `default via ...` | `192.168.68.1` |
-| `LAN_SUBNET` | LAN range Gluetun should allow | Same as your home subnet | `192.168.68.0/24` |
-| `MACVLAN_IP_RANGE` | Reserved block for macvlan IPs | Pick small range outside DHCP pool | `192.168.68.240/28` |
-| `PIHOLE_MACVLAN_IP` | Pi-hole fixed IP | Any free IP inside `MACVLAN_IP_RANGE` | `192.168.68.241` |
-| `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP in same range (different from Pi-hole) | `192.168.68.239` |
+| Variable | What it means | How to find it | Command example | Example |
+| --- | --- | --- | --- | --- |
+| `TZ` | Time zone for all containers | Search "tz database city" and choose your city format | `timedatectl 2>/dev/null | grep "Time zone"` | `America/Toronto` |
+| `LAN_PARENT` | NAS network interface | Pick interface with NAS LAN IP (often `eth0`) | `ip -br -4 addr` | `eth0` |
+| `MACVLAN_SUBNET` | Your home network block | Usually based on router + subnet mask | `ip route | awk '$1 ~ /\// {print $1}'` | `192.168.68.0/24` |
+| `MACVLAN_GATEWAY` | Router IP | Usually the default gateway | `ip route | awk '/default/ {print $3}'` | `192.168.68.1` |
+| `LAN_SUBNET` | LAN range Gluetun should allow | Same as your home subnet | `ip route | awk '$1 ~ /\// {print $1}'` | `192.168.68.0/24` |
+| `MACVLAN_IP_RANGE` | Reserved block for macvlan IPs | Pick small range outside DHCP pool | Router UI DHCP page (manual choice) | `192.168.68.240/28` |
+| `PIHOLE_MACVLAN_IP` | Pi-hole fixed IP | Any free IP inside `MACVLAN_IP_RANGE` | `ping -c 1 192.168.68.241` (should not reply) | `192.168.68.241` |
+| `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP on LAN (not used by other devices) | `ping -c 1 192.168.68.239` (should not reply) | `192.168.68.239` |
 
 ### 4C) How to choose macvlan values without conflicts
 
@@ -147,6 +175,31 @@ Where do I find these?
 - `TS_AUTHKEY`: Tailscale admin -> Settings -> Keys
 - `VPN_USER` and `VPN_PWD`: VPN account dashboard
 - `PIHOLE_PASSWORD` and `IMMICH_DB_PASSWORD`: create strong passwords yourself
+
+TS_AUTHKEY settings (important to avoid auth loops):
+
+1. In Tailscale admin, create an auth key for this NAS stack.
+2. Enable `Reusable` (so recreating the container does not break auth).
+3. Set a long expiry or no-expiry if your policy allows it.
+4. Prefer a scoped key with least-privilege tags instead of full admin key.
+5. Do not use an ephemeral key for this persistent NAS deployment.
+6. Paste it into `.secrets.env` as `TS_AUTHKEY=...`.
+
+If Tailscale keeps asking to re-authenticate, common causes are:
+
+- non-reusable key used for container redeploys
+- expired key
+- key removed/revoked in Tailscale admin
+
+Quick check commands:
+
+```bash
+# Show required values from .env
+grep -E '^(TZ|LAN_PARENT|MACVLAN_SUBNET|MACVLAN_GATEWAY|MACVLAN_IP_RANGE|PIHOLE_MACVLAN_IP|HOST_MACVLAN_IP|LAN_SUBNET)=' /volume2/docker/.env
+
+# Confirm required secret keys exist without printing secret values
+grep -E '^(PIHOLE_PASSWORD|TS_AUTHKEY|VPN_USER|VPN_PWD|IMMICH_DB_PASSWORD)=' /volume2/docker/.secrets.env | sed 's/=.*$/=***set***/'
+```
 
 If you plan to run the photo stack, keep [compose/helper/hwaccel.ml.yml](../compose/helper/hwaccel.ml.yml) in place. It is required by `compose/photo.yml`.
 
