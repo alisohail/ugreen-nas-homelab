@@ -14,9 +14,9 @@ require_command() {
 
 get_host_ip() {
   if command -v curl >/dev/null 2>&1; then
-    curl -fsSL "$IP_CHECK_URL"
+    curl -fsSL --connect-timeout 5 --max-time 10 "$IP_CHECK_URL"
   elif command -v wget >/dev/null 2>&1; then
-    wget -qO- "$IP_CHECK_URL"
+    wget -qO- --timeout=10 "$IP_CHECK_URL"
   else
     echo ""
     return 1
@@ -27,9 +27,9 @@ container_exec_ip() {
   local container_name="$1"
   docker exec "$container_name" sh -c '
     if command -v curl >/dev/null 2>&1; then
-      curl -fsSL "$1"
+      curl -fsSL --connect-timeout 5 --max-time 10 "$1"
     elif command -v wget >/dev/null 2>&1; then
-      wget -qO- "$1"
+      wget -qO- --timeout=10 "$1"
     else
       exit 1
     fi
