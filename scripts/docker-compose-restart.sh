@@ -21,14 +21,7 @@ validate_ipv4() {
   local a b c d
   IFS=. read -r a b c d <<< "$ip"
   if [[ ! "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
-     [ -z "$a" ] || [ -z "$b" ] || [ -z "$c" ] || [ -z "$d" ]; then
-    echo "ERROR: invalid IPv4 address '$ip' in $ENV_FILE"
-    exit 1
-  fi
-  # Normalize to base-10 to avoid bash treating octets like 08/09 as invalid octal
-  local na nb nc nd
-  na=$((10#$a)); nb=$((10#$b)); nc=$((10#$c)); nd=$((10#$d))
-  if [ "$na" -gt 255 ] || [ "$nb" -gt 255 ] || [ "$nc" -gt 255 ] || [ "$nd" -gt 255 ]; then
+     [ "$a" -gt 255 ] || [ "$b" -gt 255 ] || [ "$c" -gt 255 ] || [ "$d" -gt 255 ]; then
     echo "ERROR: invalid IPv4 address '$ip' in $ENV_FILE"
     exit 1
   fi
@@ -38,23 +31,15 @@ ip_to_int() {
   local ip="$1"
   local a b c d
   IFS=. read -r a b c d <<< "$ip"
-  echo $(( (10#$a << 24) + (10#$b << 16) + (10#$c << 8) + 10#$d ))
+  echo $(( (a << 24) + (b << 16) + (c << 8) + d ))
 }
 
 cidr_bounds() {
   local cidr="$1"
   local ip prefix mask network broadcast host_int
   IFS=/ read -r ip prefix <<< "$cidr"
-  if [ -z "$ip" ] || [ -z "$prefix" ]; then
-    echo "ERROR: invalid CIDR '$cidr' in $ENV_FILE (missing IP or prefix)"
-    exit 1
-  fi
-  if [[ ! "$prefix" =~ ^[0-9]+$ ]]; then
-    echo "ERROR: invalid CIDR '$cidr' in $ENV_FILE (prefix must be numeric)"
-    exit 1
-  fi
-  if [ "$prefix" -lt 0 ] || [ "$prefix" -gt 32 ]; then
-    echo "ERROR: invalid CIDR '$cidr' in $ENV_FILE (prefix must be between 0 and 32)"
+  if [ -z "$ip" ] || [ -z "$prefix" ] || [ "$prefix" -lt 0 ] || [ "$prefix" -gt 32 ]; then
+    echo "ERROR: invalid CIDR '$cidr' in $ENV_FILE"
     exit 1
   fi
   validate_ipv4 "$ip"
@@ -89,6 +74,7 @@ assert_no_overlap() {
 run_preflight_checks() {
   require_command docker
   require_command chmod
+  require_command ip
 
   set -a
   # shellcheck source=/dev/null
@@ -143,7 +129,7 @@ ALL_FILES=(
   -f "$COMPOSE_DIR/utility.yml"
 )
 
-BASE_CMD=(docker compose --project-name "${COMPOSE_PROJECT_NAME:-nas}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE")
+BASE_CMD=(docker compose --project-name nas --env-file "$ENV_FILE" --env-file "$SECRETS_FILE")
 
 if [ $# -gt 0 ]; then
   CONTAINERS=("$@")
@@ -152,12 +138,7 @@ if [ $# -gt 0 ]; then
   echo ""
   echo "=== Status ==="
   for c in "${CONTAINERS[@]}"; do
-    CONTAINER_ID="$("${BASE_CMD[@]}" "${ALL_FILES[@]}" ps -q "$c" 2>/dev/null || true)"
-    if [ -n "$CONTAINER_ID" ]; then
-      docker inspect --format '{{.Name}}  status={{.State.Status}}  health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$CONTAINER_ID" 2>/dev/null || echo "$c: not found"
-    else
-      echo "$c: not found"
-    fi
+    docker inspect --format '{{.Name}}  status={{.State.Status}}  health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$c" 2>/dev/null || echo "$c: not found"
   done
   exit 0
 fi
