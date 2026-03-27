@@ -82,7 +82,7 @@ services:
   # Bridges proxy (for NPM) and internal (for database/redis).
   # ---------------------------------------------------------------------------
   immich-server:
-    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION}
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-release}
     container_name: immich-server
     depends_on:
       immich-postgres:
@@ -122,7 +122,7 @@ services:
   # ---------------------------------------------------------------------------
   immich-machine-learning:
     container_name: immich-machine-learning
-    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION}-openvino
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-release}-openvino
     extends:
       file: helper/hwaccel.ml.yml
       service: openvino

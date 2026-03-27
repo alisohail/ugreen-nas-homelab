@@ -21,8 +21,14 @@ validate_ipv4() {
   local a b c d
   IFS=. read -r a b c d <<< "$ip"
   if [[ ! "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
-     [ -z "$a" ] || [ -z "$b" ] || [ -z "$c" ] || [ -z "$d" ] ||
-     [ "$a" -gt 255 ] || [ "$b" -gt 255 ] || [ "$c" -gt 255 ] || [ "$d" -gt 255 ]; then
+     [ -z "$a" ] || [ -z "$b" ] || [ -z "$c" ] || [ -z "$d" ]; then
+    echo "ERROR: invalid IPv4 address '$ip' in $ENV_FILE"
+    exit 1
+  fi
+  # Normalize to base-10 to avoid bash treating octets like 08/09 as invalid octal
+  local na nb nc nd
+  na=$((10#$a)); nb=$((10#$b)); nc=$((10#$c)); nd=$((10#$d))
+  if [ "$na" -gt 255 ] || [ "$nb" -gt 255 ] || [ "$nc" -gt 255 ] || [ "$nd" -gt 255 ]; then
     echo "ERROR: invalid IPv4 address '$ip' in $ENV_FILE"
     exit 1
   fi
