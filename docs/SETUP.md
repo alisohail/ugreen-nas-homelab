@@ -8,18 +8,18 @@ If a value feels confusing (especially networking), use the "Where do I find thi
 
 ## Table of Contents
 
-1. [1. Before Step 1 - Quick Glossary (Plain English)](#1-before-step-1---quick-glossary-plain-english)
-2. [2. Step 1 - Before You Begin](#2-step-1---before-you-begin)
-3. [3. Step 2 - Copy Files To The NAS](#3-step-2---copy-files-to-the-nas)
-4. [4. Step 3 - Create Local Env Files](#4-step-3---create-local-env-files)
-5. [5. Step 4 - Fill In Your Settings (Most Important Step)](#5-step-4---fill-in-your-settings-most-important-step)
-6. [6. Step 5 - Install The Macvlan Bridge](#6-step-5---install-the-macvlan-bridge)
-7. [7. Step 6 - Validate The Compose Config](#7-step-6---validate-the-compose-config)
-8. [8. Step 7 - Start The Stack](#8-step-7---start-the-stack)
-9. [9. Step 8 - Configure Each App](#9-step-8---configure-each-app)
-10. [10. Step 9 - Configure DNS, HTTPS, and Remote Access](#10-step-9---configure-dns-https-and-remote-access)
-11. [11. Step 10 - Turn On Monitoring, Safety Checks, and Backups](#11-step-10---turn-on-monitoring-safety-checks-and-backups)
-12. [12. Step 11 - Final Acceptance Checklist](#12-step-11---final-acceptance-checklist)
+1. [1. Before Step 1 - Quick Glossary (Plain English)](#1-before-step-1-quick-glossary-plain-english)
+2. [2. Step 1 - Before You Begin](#2-step-1-before-you-begin)
+3. [3. Step 2 - Copy Files To The NAS](#3-step-2-copy-files-to-the-nas)
+4. [4. Step 3 - Create Local Env Files](#4-step-3-create-local-env-files)
+5. [5. Step 4 - Fill In Your Settings (Most Important Step)](#5-step-4-fill-in-your-settings-most-important-step)
+6. [6. Step 5 - Install The Macvlan Bridge](#6-step-5-install-the-macvlan-bridge)
+7. [7. Step 6 - Validate The Compose Config](#7-step-6-validate-the-compose-config)
+8. [8. Step 7 - Start The Stack](#8-step-7-start-the-stack)
+9. [9. Step 8 - Configure Each App](#9-step-8-configure-each-app)
+10. [10. Step 9 - Configure DNS, HTTPS, and Remote Access](#10-step-9-configure-dns-https-and-remote-access)
+11. [11. Step 10 - Turn On Monitoring, Safety Checks, and Backups](#11-step-10-turn-on-monitoring-safety-checks-and-backups)
+12. [12. Step 11 - Final Acceptance Checklist](#12-step-11-final-acceptance-checklist)
 
 ## 1. Before Step 1 - Quick Glossary (Plain English)
 
