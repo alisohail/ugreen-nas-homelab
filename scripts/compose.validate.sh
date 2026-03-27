@@ -43,7 +43,6 @@ validate_file "$COMPOSE_DIR/base.yml"
 validate_file "$COMPOSE_DIR/core.yml"
 validate_file "$COMPOSE_DIR/media.yml"
 validate_file "$COMPOSE_DIR/photo.yml"
-validate_file "$COMPOSE_DIR/helper/hwaccel.ml.yml"
 validate_file "$COMPOSE_DIR/utility.yml"
 
 chmod 600 "$SECRETS_FILE"
@@ -57,21 +56,31 @@ run_config_check "arr stack" \
   -f "$COMPOSE_DIR/core.yml" \
   -f "$COMPOSE_DIR/media.yml"
 
-run_config_check "photo stack" \
-  -f "$COMPOSE_DIR/base.yml" \
-  -f "$COMPOSE_DIR/core.yml" \
-  -f "$COMPOSE_DIR/photo.yml"
+if [ -e "$COMPOSE_DIR/helper/hwaccel.ml.yml" ]; then
+  run_config_check "photo stack" \
+    -f "$COMPOSE_DIR/base.yml" \
+    -f "$COMPOSE_DIR/core.yml" \
+    -f "$COMPOSE_DIR/photo.yml"
+else
+  echo "SKIP: photo stack (compose/helper/hwaccel.ml.yml not found)"
+  echo ""
+fi
 
 run_config_check "utility stack" \
   -f "$COMPOSE_DIR/base.yml" \
   -f "$COMPOSE_DIR/core.yml" \
   -f "$COMPOSE_DIR/utility.yml"
 
-run_config_check "all stacks" \
-  -f "$COMPOSE_DIR/base.yml" \
-  -f "$COMPOSE_DIR/core.yml" \
-  -f "$COMPOSE_DIR/media.yml" \
-  -f "$COMPOSE_DIR/photo.yml" \
-  -f "$COMPOSE_DIR/utility.yml"
+if [ -e "$COMPOSE_DIR/helper/hwaccel.ml.yml" ]; then
+  run_config_check "all stacks" \
+    -f "$COMPOSE_DIR/base.yml" \
+    -f "$COMPOSE_DIR/core.yml" \
+    -f "$COMPOSE_DIR/media.yml" \
+    -f "$COMPOSE_DIR/photo.yml" \
+    -f "$COMPOSE_DIR/utility.yml"
+else
+  echo "SKIP: all stacks (compose/helper/hwaccel.ml.yml not found; photo stack skipped)"
+  echo ""
+fi
 
 echo "Compose validation completed successfully."

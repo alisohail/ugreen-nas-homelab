@@ -366,7 +366,7 @@ Use these values when creating NPM proxy hosts.
 | `uptime.yourdomain.com` | `http` | `uptime-kuma` | `3001` |  |
 | `ha.yourdomain.com` | `http` | `NAS_IP` | `8123` | Home Assistant host mode |
 
-### 11D) Forward targets quick list
+### 15D) Forward targets quick list
 
 - For VPN-routed app UIs, forward to gluetun on the correct port:
    - Sonarr 8989

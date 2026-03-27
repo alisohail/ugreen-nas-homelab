@@ -58,9 +58,9 @@ firewall_subnets="$(docker inspect --format '{{range .Config.Env}}{{println .}}{
   | awk -F'=' '$1=="FIREWALL_OUTBOUND_SUBNETS" {print $2}' \
   | tr -d '[:space:]')"
 
-host_ip="$(get_host_ip | tr -d '[:space:]')"
-gluetun_ip="$(container_exec_ip gluetun | tr -d '[:space:]')"
-qbit_ip="$(container_exec_ip qbittorrent | tr -d '[:space:]')"
+host_ip="$(get_host_ip | tr -d '[:space:]' || true)"
+gluetun_ip="$(container_exec_ip gluetun | tr -d '[:space:]' || true)"
+qbit_ip="$(container_exec_ip qbittorrent | tr -d '[:space:]' || true)"
 
 echo "=== VPN Leak Test ==="
 echo "Host public IP      : ${host_ip:-unavailable}"
