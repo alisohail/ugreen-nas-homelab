@@ -146,7 +146,12 @@ if [ $# -gt 0 ]; then
   echo ""
   echo "=== Status ==="
   for c in "${CONTAINERS[@]}"; do
-    docker inspect --format '{{.Name}}  status={{.State.Status}}  health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$c" 2>/dev/null || echo "$c: not found"
+    CONTAINER_ID="$("${BASE_CMD[@]}" "${ALL_FILES[@]}" ps -q "$c" 2>/dev/null || true)"
+    if [ -n "$CONTAINER_ID" ]; then
+      docker inspect --format '{{.Name}}  status={{.State.Status}}  health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$CONTAINER_ID" 2>/dev/null || echo "$c: not found"
+    else
+      echo "$c: not found"
+    fi
   done
   exit 0
 fi
