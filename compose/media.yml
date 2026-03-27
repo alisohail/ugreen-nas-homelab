@@ -104,7 +104,7 @@ services:
     labels:
       - deunhealth.restart.on.unhealthy=true
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:${WEBUI_PORT}/"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8085/"]
       interval: 2m
       timeout: 15s
       retries: 4
