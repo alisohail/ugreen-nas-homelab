@@ -6,26 +6,26 @@ Your stack is running. This guide walks through configuring each app so everythi
 
 ## Table of Contents
 
-1. [Before You Start (Beginner Notes)](#before-you-start-beginner-notes)
-2. [Configuration order](#configuration-order)
-3. [Path model used by this stack](#path-model-used-by-this-stack)
-4. [Connection map (important)](#connection-map-important)
-5. [1) Jellyfin](#1-jellyfin)
-6. [2) qBittorrent](#2-qbittorrent)
-7. [3) SABnzbd (optional)](#3-sabnzbd-optional)
-8. [4) Sonarr](#4-sonarr)
-9. [5) Radarr](#5-radarr)
-10. [6) Prowlarr](#6-prowlarr)
-11. [7) Overseerr](#7-overseerr)
-12. [8) Bazarr](#8-bazarr)
-13. [9) Immich](#9-immich)
-14. [10) Pi-hole](#10-pi-hole)
-15. [11) Nginx Proxy Manager](#11-nginx-proxy-manager)
-16. [12) Utility apps](#12-utility-apps)
-17. [Troubleshooting quick checks](#troubleshooting-quick-checks)
-18. [Optional next docs](#optional-next-docs)
+1. [1. Before You Start (Beginner Notes)](#1-before-you-start-beginner-notes)
+2. [2. Configuration order](#2-configuration-order)
+3. [3. Path model used by this stack](#3-path-model-used-by-this-stack)
+4. [4. Connection map (important)](#4-connection-map-important)
+5. [5. Jellyfin](#5-jellyfin)
+6. [6. qBittorrent](#6-qbittorrent)
+7. [7. SABnzbd (optional)](#7-sabnzbd-optional)
+8. [8. Sonarr](#8-sonarr)
+9. [9. Radarr](#9-radarr)
+10. [10. Prowlarr](#10-prowlarr)
+11. [11. Overseerr](#11-overseerr)
+12. [12. Bazarr](#12-bazarr)
+13. [13. Immich](#13-immich)
+14. [14. Pi-hole](#14-pi-hole)
+15. [15. Nginx Proxy Manager](#15-nginx-proxy-manager)
+16. [16. Utility apps](#16-utility-apps)
+17. [17. Troubleshooting quick checks](#17-troubleshooting-quick-checks)
+18. [18. Optional next docs](#18-optional-next-docs)
 
-## Before You Start (Beginner Notes)
+## 1. Before You Start (Beginner Notes)
 
 If you are non-technical, keep this simple rule:
 
@@ -72,7 +72,7 @@ Tip:
 
 - If one app cannot connect to another, confirm both host and port are exactly as listed in this guide.
 
-## Configuration order
+## 2. Configuration order
 
 Follow this order to avoid circular setup issues:
 
@@ -89,7 +89,7 @@ Follow this order to avoid circular setup issues:
 11. Nginx Proxy Manager (reverse proxy)
 12. Utility apps (Homepage, Portainer, Dozzle, Duplicati, Uptime Kuma, Home Assistant)
 
-## Path model used by this stack
+## 3. Path model used by this stack
 
 Your media stack uses one shared container mount root for downloader and ARR apps:
 
@@ -99,7 +99,7 @@ Your media stack uses one shared container mount root for downloader and ARR app
 
 This is hardlink-friendly and matches TRaSH guidance.
 
-## Connection map (important)
+## 4. Connection map (important)
 
 Use these hostnames inside app settings:
 
@@ -120,7 +120,7 @@ Use these hostnames inside app settings:
 
 Why localhost for some services: qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr, and FlareSolverr all share gluetun network namespace.
 
-## 1) Jellyfin
+## 5. Jellyfin
 
 1. Access: `http://NAS_IP:JELLYFIN_PORT` (from `.env`, default `http://NAS_IP:8096`).
 2. Complete the first-run wizard and create an admin account.
@@ -130,7 +130,7 @@ Why localhost for some services: qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr,
 4. In Dashboard -> Libraries, enable automatic library scan on changes.
 5. If you use remote playback, consider enabling hardware transcoding in Jellyfin settings.
 
-## 2) qBittorrent
+## 6. qBittorrent
 
 1. Access: `http://NAS_IP:TORRENT_PORT` (from `.env`, default `http://NAS_IP:8085`).
 2. Get temporary password:
@@ -153,7 +153,7 @@ After qBittorrent is configured, verify it is still behind the VPN:
 bash scripts/ops/vpn-leak-test.sh
 ```
 
-## 3) SABnzbd (optional)
+## 7. SABnzbd (optional)
 
 1. Access: `http://NAS_IP:SABNZBD_PORT` (from `.env`, default `http://NAS_IP:8080`).
 2. Run setup wizard with your provider credentials.
@@ -164,7 +164,7 @@ bash scripts/ops/vpn-leak-test.sh
 
 Do not use relative paths in SABnzbd folders.
 
-## 4) Sonarr
+## 8. Sonarr
 
 1. Access: `http://NAS_IP:SONARR_PORT` (from `.env`, default `http://NAS_IP:8989`).
 2. Create admin user if prompted.
@@ -177,7 +177,7 @@ Do not use relative paths in SABnzbd folders.
 6. Enable rename episodes and configure naming profile of your preference.
 7. Optional but recommended: enable NFO metadata in Metadata settings.
 
-## 5) Radarr
+## 9. Radarr
 
 1. Access: `http://NAS_IP:RADARR_PORT` (from `.env`, default `http://NAS_IP:7878`).
 2. Create admin user if prompted.
@@ -190,7 +190,7 @@ Do not use relative paths in SABnzbd folders.
 6. Enable rename movies and configure naming profile.
 7. Optional but recommended: enable NFO metadata.
 
-## 6) Prowlarr
+## 10. Prowlarr
 
 1. Access: `http://NAS_IP:PROWLARR_PORT` (from `.env`, default `http://NAS_IP:9696`).
 2. Add indexers (torrent and optional usenet).
@@ -202,7 +202,7 @@ Do not use relative paths in SABnzbd folders.
 5. Use each app API key from Sonarr and Radarr (Settings -> General -> Security).
 6. Run Sync App Indexers.
 
-## 7) Overseerr
+## 11. Overseerr
 
 1. Access: `http://NAS_IP:SEERR_PORT` (from `.env`, default `http://NAS_IP:5055`).
 2. Sign in with Jellyfin.
@@ -216,7 +216,7 @@ Do not use relative paths in SABnzbd folders.
 
 If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/Radarr matching metadata.
 
-## 8) Bazarr
+## 12. Bazarr
 
 1. Access: `http://NAS_IP:BAZARR_PORT` (from `.env`, default `http://NAS_IP:6767`).
 2. Enable authentication.
@@ -227,7 +227,7 @@ If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/R
 5. Add subtitle providers and test credentials.
 6. Optionally enable subtitle synchronization.
 
-## 9) Immich
+## 13. Immich
 
 1. Access: `http://NAS_IP:IMMICH_SERVER_PORT` (from `.env`, default `http://NAS_IP:2283`).
 2. Create admin account.
@@ -239,7 +239,7 @@ If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/R
 
 Compose already wires Immich to Postgres and Redis on internal network.
 
-## 10) Pi-hole
+## 14. Pi-hole
 
 1. Access: `http://PIHOLE_MACVLAN_IP/admin` (`PIHOLE_MACVLAN_IP` from `.env`).
 2. Login with PIHOLE_PASSWORD from your secrets file.
@@ -295,7 +295,7 @@ Tip:
 
 If your NAS uses DHCP and IP changes, Pi-hole and local DNS will become unreliable. Prefer static/reserved NAS IP.
 
-## 11) Nginx Proxy Manager
+## 15. Nginx Proxy Manager
 
 1. Access: `http://NAS_IP:81` (NPM admin port is fixed to `81` in this stack).
 2. Change default admin credentials immediately.
@@ -392,7 +392,7 @@ Tip:
 
 Home Assistant runs in host mode. In NPM, forward Home Assistant to NAS_IP:8123, not container name.
 
-## 12) Utility apps
+## 16. Utility apps
 
 ### Homepage
 
@@ -429,7 +429,7 @@ Home Assistant runs in host mode. In NPM, forward Home Assistant to NAS_IP:8123,
 2. Complete onboarding and create user.
 3. If behind NPM, configure trusted proxies in Home Assistant settings.
 
-## Troubleshooting quick checks
+## 17. Troubleshooting quick checks
 
 1. ARR import fails or copies instead of hardlink:
    - Verify Sonarr/Radarr root folders use /data/media
@@ -443,7 +443,7 @@ Home Assistant runs in host mode. In NPM, forward Home Assistant to NAS_IP:8123,
 5. Home Assistant unreachable via NPM:
    - Forward to NAS_IP:8123 (host networking)
 
-## Optional next docs
+## 18. Optional next docs
 
 - Main setup and operations: [README](../README.md)
 - Stack template for new files: [compose/_stack-template.yml.example](../compose/_stack-template.yml.example)

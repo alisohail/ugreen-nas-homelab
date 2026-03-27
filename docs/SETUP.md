@@ -8,20 +8,20 @@ If a value feels confusing (especially networking), use the "Where do I find thi
 
 ## Table of Contents
 
-1. [Before Step 1 - Quick Glossary (Plain English)](#before-step-1---quick-glossary-plain-english)
-2. [Step 1 - Before You Begin](#step-1---before-you-begin)
-3. [Step 2 - Copy Files To The NAS](#step-2---copy-files-to-the-nas)
-4. [Step 3 - Create Local Env Files](#step-3---create-local-env-files)
-5. [Step 4 - Fill In Your Settings (Most Important Step)](#step-4---fill-in-your-settings-most-important-step)
-6. [Step 5 - Install The Macvlan Bridge](#step-5---install-the-macvlan-bridge)
-7. [Step 6 - Validate The Compose Config](#step-6---validate-the-compose-config)
-8. [Step 7 - Start The Stack](#step-7---start-the-stack)
-9. [Step 8 - Configure Each App](#step-8---configure-each-app)
-10. [Step 9 - Configure DNS, HTTPS, and Remote Access](#step-9---configure-dns-https-and-remote-access)
-11. [Step 10 - Turn On Monitoring, Safety Checks, and Backups](#step-10---turn-on-monitoring-safety-checks-and-backups)
-12. [Step 11 - Final Acceptance Checklist](#step-11---final-acceptance-checklist)
+1. [1. Before Step 1 - Quick Glossary (Plain English)](#1-before-step-1---quick-glossary-plain-english)
+2. [2. Step 1 - Before You Begin](#2-step-1---before-you-begin)
+3. [3. Step 2 - Copy Files To The NAS](#3-step-2---copy-files-to-the-nas)
+4. [4. Step 3 - Create Local Env Files](#4-step-3---create-local-env-files)
+5. [5. Step 4 - Fill In Your Settings (Most Important Step)](#5-step-4---fill-in-your-settings-most-important-step)
+6. [6. Step 5 - Install The Macvlan Bridge](#6-step-5---install-the-macvlan-bridge)
+7. [7. Step 6 - Validate The Compose Config](#7-step-6---validate-the-compose-config)
+8. [8. Step 7 - Start The Stack](#8-step-7---start-the-stack)
+9. [9. Step 8 - Configure Each App](#9-step-8---configure-each-app)
+10. [10. Step 9 - Configure DNS, HTTPS, and Remote Access](#10-step-9---configure-dns-https-and-remote-access)
+11. [11. Step 10 - Turn On Monitoring, Safety Checks, and Backups](#11-step-10---turn-on-monitoring-safety-checks-and-backups)
+12. [12. Step 11 - Final Acceptance Checklist](#12-step-11---final-acceptance-checklist)
 
-## Before Step 1 - Quick Glossary (Plain English)
+## 1. Before Step 1 - Quick Glossary (Plain English)
 
 - NAS IP: your NAS address on your home network (example: `192.168.68.10`)
 - Router/Gateway IP: your router address (example: `192.168.68.1`)
@@ -30,7 +30,7 @@ If a value feels confusing (especially networking), use the "Where do I find thi
 - macvlan IP range: a small reserved IP block outside DHCP, used by Pi-hole in this stack
 - Interface (`LAN_PARENT`): the NAS network adapter Docker should use (usually `eth0`)
 
-## Step 1 - Before You Begin
+## 2. Step 1 - Before You Begin
 
 Check these off first:
 
@@ -67,7 +67,7 @@ ip route | awk '/default/ {print $3}'
 ip route | awk '$1 ~ /\// {print $1}'
 ```
 
-## Step 2 - Copy Files To The NAS
+## 3. Step 2 - Copy Files To The NAS
 
 Put this repo at:
 
@@ -105,7 +105,7 @@ Tip:
 
 - If `ssh root@YOUR_NAS_IP` fails, enable SSH in NAS settings first.
 
-## Step 3 - Create Local Env Files
+## 4. Step 3 - Create Local Env Files
 
 Create real config files from templates:
 
@@ -121,7 +121,7 @@ Why this matters:
 - `.env` holds normal settings (paths, ports, network values).
 - `.secrets.env` holds passwords and keys.
 
-## Step 4 - Fill In Your Settings (Most Important Step)
+## 5. Step 4 - Fill In Your Settings (Most Important Step)
 
 Edit both files:
 
@@ -139,12 +139,12 @@ nano /volume2/docker/.secrets.env
 
 | Variable | What it means | How to find it | Command example | Example |
 | --- | --- | --- | --- | --- |
-| `TZ` | Time zone for all containers | Search "tz database city" and choose your city format | `timedatectl 2>/dev/null | grep "Time zone"` | `America/Toronto` |
-| `LAN_PARENT` | NAS network interface | Pick interface with NAS LAN IP (often `eth0`) | `ip -br -4 addr` | `eth0` |
-| `MACVLAN_SUBNET` | Your home network block | Usually based on router + subnet mask | `ip route | awk '$1 ~ /\// {print $1}'` | `192.168.68.0/24` |
-| `MACVLAN_GATEWAY` | Router IP | Usually the default gateway | `ip route | awk '/default/ {print $3}'` | `192.168.68.1` |
-| `LAN_SUBNET` | LAN range Gluetun should allow | Same as your home subnet | `ip route | awk '$1 ~ /\// {print $1}'` | `192.168.68.0/24` |
-| `MACVLAN_IP_RANGE` | Reserved block for macvlan IPs | Pick small range outside DHCP pool | Router UI DHCP page (manual choice) | `192.168.68.240/28` |
+| `TZ` | Time zone for all containers | Match your city format from IANA TZ database | `cat /etc/timezone 2>/dev/null || timedatectl 2>/dev/null | awk -F': ' '/Time zone/ {print $2}' | awk '{print $1}'` | `America/Toronto` |
+| `LAN_PARENT` | NAS network interface | Interface used by default route (often `eth0`) | `ip -4 route show default | awk '{print $5; exit}'` | `eth0` |
+| `MACVLAN_SUBNET` | Your home network block | LAN subnet on default-route interface | `dev=$(ip -4 route show default | awk '{print $5; exit}'); ip -4 route show dev "$dev" | awk '$1 ~ /^[0-9]+\./ {print $1; exit}'` | `192.168.68.0/24` |
+| `MACVLAN_GATEWAY` | Router IP | Usually the default gateway | `ip -4 route show default | awk '{print $3; exit}'` | `192.168.68.1` |
+| `LAN_SUBNET` | LAN range Gluetun should allow | Usually same as `MACVLAN_SUBNET` in this stack | `grep '^LAN_SUBNET=' /volume2/docker/.env | cut -d= -f2` | `192.168.68.0/24` |
+| `MACVLAN_IP_RANGE` | Reserved block for macvlan IPs | Pick small range outside DHCP pool, then confirm saved value | `grep '^MACVLAN_IP_RANGE=' /volume2/docker/.env | cut -d= -f2` | `192.168.68.240/28` |
 | `PIHOLE_MACVLAN_IP` | Pi-hole fixed IP | Any free IP inside `MACVLAN_IP_RANGE` | `ping -c 1 192.168.68.241` (should not reply) | `192.168.68.241` |
 | `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP on LAN (not used by other devices) | `ping -c 1 192.168.68.239` (should not reply) | `192.168.68.239` |
 
@@ -203,7 +203,7 @@ grep -E '^(PIHOLE_PASSWORD|TS_AUTHKEY|VPN_USER|VPN_PWD|IMMICH_DB_PASSWORD)=' /vo
 
 If you plan to run the photo stack, keep [compose/helper/hwaccel.ml.yml](../compose/helper/hwaccel.ml.yml) in place. It is required by `compose/photo.yml`.
 
-## Step 5 - Install The Macvlan Bridge
+## 6. Step 5 - Install The Macvlan Bridge
 
 Run:
 
@@ -231,7 +231,7 @@ If this fails:
 - Re-check `LAN_PARENT` and all macvlan IP values in `.env`
 - Confirm those IPs are not already in use by another device
 
-## Step 6 - Validate The Compose Config
+## 7. Step 6 - Validate The Compose Config
 
 Run:
 
@@ -248,7 +248,7 @@ What this catches:
 - missing or invalid env values
 - missing Immich helper file for photo stack
 
-## Step 7 - Start The Stack
+## 8. Step 7 - Start The Stack
 
 Run:
 
@@ -273,7 +273,7 @@ Tip:
 
 - First startup may take a few minutes while images download.
 
-## Step 8 - Configure Each App
+## 9. Step 8 - Configure Each App
 
 Use the dedicated guide:
 
@@ -298,7 +298,7 @@ Why this order:
 
 - Downloaders first, then media managers, then DNS/proxy and utilities.
 
-## Step 9 - Configure DNS, HTTPS, and Remote Access
+## 10. Step 9 - Configure DNS, HTTPS, and Remote Access
 
 ### 9A) Pi-hole DNS
 
@@ -374,7 +374,7 @@ docker exec tailscale tailscale status
 
 For remote DNS, add Pi-hole as nameserver in Tailscale admin.
 
-## Step 10 - Turn On Monitoring, Safety Checks, and Backups
+## 11. Step 10 - Turn On Monitoring, Safety Checks, and Backups
 
 ### 10A) Verify VPN kill switch
 
@@ -419,7 +419,7 @@ Recommended jobs:
 | `photos-library` | your `PHOTOS_ROOT`, example: `/volume1/photos` |
 | `media-library` | your media path under `MEDIA_ROOT`, example: `/volume1/docker-media/data/media` |
 
-## Step 11 - Final Acceptance Checklist
+## 12. Step 11 - Final Acceptance Checklist
 
 You are done when all checks below are true:
 

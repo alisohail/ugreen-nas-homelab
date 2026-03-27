@@ -14,16 +14,16 @@ A Docker Compose homelab stack for UGREEN NAS focused on:
 
 ## Table of Contents
 
-1. [Quick Start](#quick-start)
-2. [Documentation Map](#documentation-map)
-3. [Stack Overview](#stack-overview)
-4. [Included Helper Scripts](#included-helper-scripts)
-5. [Why The Docs Are Split](#why-the-docs-are-split)
-6. [Update Safety](#update-safety)
-7. [Important Safety Checks](#important-safety-checks)
-8. [Related Files](#related-files)
+1. [1. Quick Start](#1-quick-start)
+2. [2. Documentation Map](#2-documentation-map)
+3. [3. Stack Overview](#3-stack-overview)
+4. [4. Included Helper Scripts](#4-included-helper-scripts)
+5. [5. Why The Docs Are Split](#5-why-the-docs-are-split)
+6. [6. Update Safety](#6-update-safety)
+7. [7. Important Safety Checks](#7-important-safety-checks)
+8. [8. Related Files](#8-related-files)
 
-## Quick Start
+## 1. Quick Start
 
 If you are starting from zero:
 
@@ -47,7 +47,7 @@ chmod +x ./scripts/*.sh ./scripts/ops/*.sh
 chmod 600 ./.secrets.env
 ```
 
-## Documentation Map
+## 2. Documentation Map
 
 | Document | Purpose |
 | --- | --- |
@@ -58,7 +58,7 @@ chmod 600 ./.secrets.env
 | [docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) | Image pinning and controlled update policy |
 | [docs/EXTENDING.md](docs/EXTENDING.md) | Checklist for adding future services and stack files safely |
 
-## Stack Overview
+## 3. Stack Overview
 
 | Stack file | Purpose | Main services |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ chmod 600 ./.secrets.env
 | `compose/photo.yml` | Photo stack | Immich server, machine learning, Postgres, Redis |
 | `compose/utility.yml` | Utility stack | Home Assistant, Dozzle, Duplicati, Uptime Kuma |
 
-## Included Helper Scripts
+## 4. Included Helper Scripts
 
 | File | Purpose |
 | --- | --- |
@@ -81,7 +81,7 @@ chmod 600 ./.secrets.env
 | `scripts/ops/print-image-lock-env.sh` | Print env vars that freeze the currently running image tags |
 | `scripts/ops/preflight-full.sh` | Run compose validation, VPN leak test, and backup verification in one command |
 
-## Why The Docs Are Split
+## 5. Why The Docs Are Split
 
 Yes, splitting the old giant README is the right move here.
 
@@ -96,7 +96,7 @@ The `docs/` folder should hold the detailed manuals.
 
 If you add future services, use [docs/EXTENDING.md](docs/EXTENDING.md) so you do not miss script, backup, or image-lock updates.
 
-## Update Safety
+## 6. Update Safety
 
 This repo now supports controlled image pinning.
 
@@ -113,7 +113,7 @@ Full workflow:
 
 - [docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md)
 
-## Important Safety Checks
+## 7. Important Safety Checks
 
 ### Validate config
 
@@ -143,7 +143,7 @@ cd /volume2/docker
 bash scripts/ops/backup-verify.sh
 ```
 
-## Related Files
+## 8. Related Files
 
 - [compose/_stack-template.yml.example](compose/_stack-template.yml.example)
 - [scripts/docker-compose-up.sh](scripts/docker-compose-up.sh)

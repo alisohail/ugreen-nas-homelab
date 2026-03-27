@@ -6,15 +6,15 @@ This repo now supports controlled image updates without breaking first-time inst
 
 ## Table of Contents
 
-1. [The problem with `latest`](#the-problem-with-latest)
-2. [How this repo handles it now](#how-this-repo-handles-it-now)
-3. [Recommended workflow](#recommended-workflow)
-4. [Suggested update order](#suggested-update-order)
-5. [What not to do](#what-not-to-do)
-6. [Watchtower guidance](#watchtower-guidance)
-7. [Minimum safe update checklist](#minimum-safe-update-checklist)
+1. [1. The problem with `latest`](#1-the-problem-with-latest)
+2. [2. How this repo handles it now](#2-how-this-repo-handles-it-now)
+3. [3. Recommended workflow](#3-recommended-workflow)
+4. [4. Suggested update order](#4-suggested-update-order)
+5. [5. What not to do](#5-what-not-to-do)
+6. [6. Watchtower guidance](#6-watchtower-guidance)
+7. [7. Minimum safe update checklist](#7-minimum-safe-update-checklist)
 
-## The problem with `latest`
+## 1. The problem with `latest`
 
 Using floating tags is easy at the start, but it increases surprise-break risk:
 
@@ -22,7 +22,7 @@ Using floating tags is easy at the start, but it increases surprise-break risk:
 - multiple services may update at once
 - when something breaks, rollback is harder
 
-## How this repo handles it now
+## 2. How this repo handles it now
 
 All compose image references now support env-controlled tag overrides.
 
@@ -38,7 +38,7 @@ Examples:
 
 If these variables are unset, the compose files fall back to the current default tag behavior.
 
-## Recommended workflow
+## 3. Recommended workflow
 
 ### 1. First install
 
@@ -101,7 +101,7 @@ bash scripts/ops/vpn-leak-test.sh
 bash scripts/ops/backup-verify.sh
 ```
 
-## Suggested update order
+## 4. Suggested update order
 
 Use this order so the blast radius stays small:
 
@@ -112,7 +112,7 @@ Use this order so the blast radius stays small:
 5. ARR apps and downloaders
 6. Gluetun last, and test VPN egress immediately after
 
-## What not to do
+## 5. What not to do
 
 Avoid these patterns:
 
@@ -121,7 +121,7 @@ Avoid these patterns:
 - changing Gluetun and qBittorrent together without rerunning the leak test
 - relying only on Watchtower for critical service upgrades
 
-## Watchtower guidance
+## 6. Watchtower guidance
 
 Watchtower is useful, but for a stack like this it should not be your main change-control mechanism for critical apps.
 
@@ -131,7 +131,7 @@ Best practice:
 - keep ARR, Gluetun, Pi-hole, NPM, and Home Assistant on manual updates
 - treat VPN and DNS changes like infrastructure changes, not casual app updates
 
-## Minimum safe update checklist
+## 7. Minimum safe update checklist
 
 Before update:
 

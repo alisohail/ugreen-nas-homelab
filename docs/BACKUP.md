@@ -4,16 +4,16 @@ Return to [README](../README.md).
 
 ## Table of Contents
 
-1. [What to back up](#what-to-back-up)
-2. [Recommended backup layout](#recommended-backup-layout)
-3. [Manual archive example](#manual-archive-example)
-4. [Duplicati recommendations](#duplicati-recommendations)
-5. [Immich note](#immich-note)
-6. [Backup verification](#backup-verification)
-7. [Restore order](#restore-order)
-8. [Restore checklist](#restore-checklist)
+1. [1. What to back up](#1-what-to-back-up)
+2. [2. Recommended backup layout](#2-recommended-backup-layout)
+3. [3. Manual archive example](#3-manual-archive-example)
+4. [4. Duplicati recommendations](#4-duplicati-recommendations)
+5. [5. Immich note](#5-immich-note)
+6. [6. Backup verification](#6-backup-verification)
+7. [7. Restore order](#7-restore-order)
+8. [8. Restore checklist](#8-restore-checklist)
 
-## What to back up
+## 1. What to back up
 
 Back up these at minimum:
 
@@ -25,7 +25,7 @@ Back up these at minimum:
 - `the path from PHOTOS_ROOT` if using Immich photo storage, for example `/volume1/photos/`
 - `the media library under HHD_VOLUME_ROOT + MEDIA_ROOT` if you want the actual media files backed up too, for example `/volume1/docker-media/data/media/`
 
-## Recommended backup layout
+## 2. Recommended backup layout
 
 Use more than one backup job:
 
@@ -37,7 +37,7 @@ Use more than one backup job:
 
 > Do not keep your only backup on the same NAS.
 
-## Manual archive example
+## 3. Manual archive example
 
 ```bash
 tar -czf /volume1/app-backups/docker-config-$(date +%F).tar.gz \
@@ -47,7 +47,7 @@ tar -czf /volume1/app-backups/docker-config-$(date +%F).tar.gz \
   /volume2/docker/config
 ```
 
-## Duplicati recommendations
+## 4. Duplicati recommendations
 
 Recommended settings:
 
@@ -57,7 +57,7 @@ Recommended settings:
 - periodic remote verification
 - destination on another disk, another NAS, or cloud storage
 
-## Immich note
+## 5. Immich note
 
 For the safest Immich backup, create a Postgres dump as well:
 
@@ -67,7 +67,7 @@ docker exec immich-postgres pg_dump -U immich -d immich > /volume1/app-backups/i
 
 You still need the media files and upload files. The database dump alone is not enough.
 
-## Backup verification
+## 6. Backup verification
 
 Run:
 
@@ -84,7 +84,7 @@ This checks:
 - recent backup artifact exists
 - backup-related containers are healthy enough to trust
 
-## Restore order
+## 7. Restore order
 
 1. Restore `/volume2/docker/`
 2. Restore `/volume2/docker/config/`
@@ -104,7 +104,7 @@ bash scripts/compose.validate.sh
 sudo bash scripts/docker-compose-up.sh
 ```
 
-## Restore checklist
+## 8. Restore checklist
 
 After restore, verify:
 

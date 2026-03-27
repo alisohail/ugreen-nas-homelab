@@ -6,14 +6,14 @@ Use this guide after the initial setup is done.
 
 ## Table of Contents
 
-1. [For Non-Technical Users](#for-non-technical-users)
-2. [Daily commands](#daily-commands)
-3. [After changing config](#after-changing-config)
-4. [Health and safety checks](#health-and-safety-checks)
-5. [Uptime Kuma recommendations](#uptime-kuma-recommendations)
-6. [Troubleshooting shortcuts](#troubleshooting-shortcuts)
+1. [1. For Non-Technical Users](#1-for-non-technical-users)
+2. [2. Daily commands](#2-daily-commands)
+3. [3. After changing config](#3-after-changing-config)
+4. [4. Health and safety checks](#4-health-and-safety-checks)
+5. [5. Uptime Kuma recommendations](#5-uptime-kuma-recommendations)
+6. [6. Troubleshooting shortcuts](#6-troubleshooting-shortcuts)
 
-## For Non-Technical Users
+## 1. For Non-Technical Users
 
 Use this simple schedule:
 
@@ -26,7 +26,7 @@ How to read pass/fail quickly:
 - Good: command exits cleanly and prints success text
 - Needs attention: command prints `ERROR`, `FAIL`, or containers show restart loops in `docker ps`
 
-## Daily commands
+## 2. Daily commands
 
 ### Validate before changes
 
@@ -70,7 +70,7 @@ docker logs -f pihole
 docker ps --format "table {{.Names}}\t{{.Status}}"
 ```
 
-## After changing config
+## 3. After changing config
 
 ### `.env` or `.secrets.env`
 
@@ -98,7 +98,7 @@ Reinstall the bridge service:
 sudo bash /volume2/docker/scripts/docker-macvlan-init.sh --install
 ```
 
-## Health and safety checks
+## 4. Health and safety checks
 
 ### Full preflight in one command
 
@@ -148,7 +148,7 @@ Recommended use:
 - after env changes
 - before calling the stack healthy again
 
-## Uptime Kuma recommendations
+## 5. Uptime Kuma recommendations
 
 Suggested monitors:
 
@@ -162,7 +162,7 @@ Suggested monitors:
 | NPM HTTPS | TCP | `npm:443` |
 | Home Assistant | HTTP | `http://NAS_IP:8123` |
 
-## Troubleshooting shortcuts
+## 6. Troubleshooting shortcuts
 
 ### Pi-hole unreachable
 
