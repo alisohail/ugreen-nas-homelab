@@ -1,0 +1,173 @@
+# Operations Guide
+
+Return to [README](../README.md).
+
+Use this guide after the initial setup is done.
+
+## Daily commands
+
+### Validate before changes
+
+```bash
+cd /volume2/docker
+bash scripts/compose.validate.sh
+```
+
+### First-run or redeploy
+
+```bash
+cd /volume2/docker
+sudo bash scripts/docker-compose-up.sh
+```
+
+### Restart one or more containers
+
+```bash
+cd /volume2/docker
+bash scripts/docker-compose-restart.sh sonarr radarr prowlarr
+```
+
+### Restart an entire stack
+
+```bash
+cd /volume2/docker
+bash scripts/docker-compose-restart.sh
+```
+
+### Watch logs
+
+```bash
+docker logs -f gluetun
+docker logs -f qbittorrent
+docker logs -f pihole
+```
+
+### Check running state
+
+```bash
+docker ps --format "table {{.Names}}\t{{.Status}}"
+```
+
+## After changing config
+
+### `.env` or `.secrets.env`
+
+```bash
+nano /volume2/docker/.env
+nano /volume2/docker/.secrets.env
+bash scripts/compose.validate.sh
+bash scripts/docker-compose-restart.sh
+```
+
+### macvlan-related values
+
+If you change any of these:
+
+- `LAN_PARENT`
+- `HOST_MACVLAN_IP`
+- `PIHOLE_MACVLAN_IP`
+- `MACVLAN_IP_RANGE`
+- `MACVLAN_SUBNET`
+- `MACVLAN_GATEWAY`
+
+Reinstall the bridge service:
+
+```bash
+sudo bash /volume2/docker/scripts/docker-macvlan-init.sh --install
+```
+
+## Health and safety checks
+
+### Full preflight in one command
+
+```bash
+cd /volume2/docker
+bash scripts/ops/preflight-full.sh
+```
+
+This runs, in order:
+
+- `scripts/compose.validate.sh`
+- `scripts/ops/vpn-leak-test.sh`
+- `scripts/ops/backup-verify.sh`
+
+### VPN leak test
+
+```bash
+cd /volume2/docker
+bash scripts/ops/vpn-leak-test.sh
+```
+
+What it checks:
+
+- qBittorrent is using `container:gluetun`
+- qBittorrent public IP matches Gluetun public IP
+- qBittorrent public IP does not match your host public IP
+
+### Backup readiness check
+
+```bash
+cd /volume2/docker
+bash scripts/ops/backup-verify.sh
+```
+
+What it checks:
+
+- required backup paths exist
+- backup root is writable
+- backup root has free space
+- recent backup artifact exists
+- key backup-related containers are healthy enough to trust
+
+Recommended use:
+
+- after compose changes
+- after image updates
+- after env changes
+- before calling the stack healthy again
+
+## Uptime Kuma recommendations
+
+Suggested monitors:
+
+| Monitor | Type | Target |
+| --- | --- | --- |
+| Pi-hole DNS | DNS | `PIHOLE_MACVLAN_IP:53` |
+| Gluetun | HTTP | `http://gluetun:8000/v1/vpn/status` |
+| Jellyfin | HTTP | `http://jellyfin:8096/health` |
+| Immich | HTTP | `http://immich-server:2283/api/server/ping` |
+| NPM HTTP | TCP | `npm:80` |
+| NPM HTTPS | TCP | `npm:443` |
+| Home Assistant | HTTP | `http://NAS_IP:8123` |
+
+## Troubleshooting shortcuts
+
+### Pi-hole unreachable
+
+```bash
+ip addr show macvlan-host
+ip route show dev macvlan-host
+sudo systemctl restart docker-macvlan-init
+cat /volume2/docker/macvlan-status.log
+```
+
+### VPN not connecting
+
+```bash
+docker logs gluetun
+```
+
+Check:
+
+- `VPN_SERVICE_PROVIDER`
+- `VPN_TYPE`
+- `VPN_COUNTRIES`
+- `VPN_USER`
+- `VPN_PWD`
+
+### A container keeps restarting
+
+```bash
+docker logs <container-name>
+docker logs deunhealth
+```

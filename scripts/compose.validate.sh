@@ -3,9 +3,10 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ENV_FILE="$SCRIPT_DIR/.env"
-SECRETS_FILE="$SCRIPT_DIR/.secrets.env"
-COMPOSE_DIR="$SCRIPT_DIR/compose"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+ENV_FILE="$PROJECT_DIR/.env"
+SECRETS_FILE="$PROJECT_DIR/.secrets.env"
+COMPOSE_DIR="$PROJECT_DIR/compose"
 
 require_command() {
   local command_name="$1"
@@ -42,6 +43,7 @@ validate_file "$COMPOSE_DIR/base.yml"
 validate_file "$COMPOSE_DIR/core.yml"
 validate_file "$COMPOSE_DIR/media.yml"
 validate_file "$COMPOSE_DIR/photo.yml"
+validate_file "$COMPOSE_DIR/helper/hwaccel.ml.yml"
 validate_file "$COMPOSE_DIR/utility.yml"
 
 chmod 600 "$SECRETS_FILE"

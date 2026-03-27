@@ -1,0 +1,107 @@
+# Backup and Restore Guide
+
+Return to [README](../README.md).
+
+## What to back up
+
+Back up these at minimum:
+
+- `/volume2/docker/.env`
+- `/volume2/docker/.secrets.env`
+- `/volume2/docker/compose/`
+- `/volume2/docker/config/`
+- `/volume1/app-backups/`
+- `the path from PHOTOS_ROOT` if using Immich photo storage, for example `/volume1/photos/`
+- `the media library under HHD_VOLUME_ROOT + MEDIA_ROOT` if you want the actual media files backed up too, for example `/volume1/docker-media/data/media/`
+
+## Recommended backup layout
+
+Use more than one backup job:
+
+| Job | Source |
+| --- | --- |
+| `docker-configs` | `/volume2/docker/config`, `/volume2/docker/compose`, `/volume2/docker/.env` |
+| `photos-library` | `your PHOTOS_ROOT path, for example /volume1/photos` |
+| `media-library` | `your media library path under MEDIA_ROOT, for example /volume1/docker-media/data/media` |
+
+> Do not keep your only backup on the same NAS.
+
+## Manual archive example
+
+```bash
+tar -czf /volume1/app-backups/docker-config-$(date +%F).tar.gz \
+  /volume2/docker/.env \
+  /volume2/docker/.secrets.env \
+  /volume2/docker/compose \
+  /volume2/docker/config
+```
+
+## Duplicati recommendations
+
+Recommended settings:
+
+- encryption enabled
+- retention keeps multiple versions
+- daily config backups
+- periodic remote verification
+- destination on another disk, another NAS, or cloud storage
+
+## Immich note
+
+For the safest Immich backup, create a Postgres dump as well:
+
+```bash
+docker exec immich-postgres pg_dump -U immich -d immich > /volume1/app-backups/immich-$(date +%F).sql
+```
+
+You still need the media files and upload files. The database dump alone is not enough.
+
+## Backup verification
+
+Run:
+
+```bash
+cd /volume2/docker
+bash scripts/ops/backup-verify.sh
+```
+
+This checks:
+
+- required backup paths exist
+- backup root is writable
+- backup root has free space
+- recent backup artifact exists
+- backup-related containers are healthy enough to trust
+
+## Restore order
+
+1. Restore `/volume2/docker/`
+2. Restore `/volume2/docker/config/`
+3. Restore `/volume1/photos/` and any media folders
+4. Run `chmod +x /volume2/docker/scripts/*.sh /volume2/docker/scripts/ops/*.sh`
+5. Reinstall macvlan bridge
+6. Run validation
+7. Start the stack
+
+Restore commands:
+
+```bash
+cd /volume2/docker
+chmod +x ./scripts/*.sh ./scripts/ops/*.sh
+sudo bash scripts/docker-macvlan-init.sh --install
+bash scripts/compose.validate.sh
+sudo bash scripts/docker-compose-up.sh
+```
+
+## Restore checklist
+
+After restore, verify:
+
+- `bash scripts/compose.validate.sh` passes
+- `docker ps` shows expected containers
+- Pi-hole answers DNS on the IP set in `PIHOLE_MACVLAN_IP`
+- NPM still has its proxy hosts and certificates
+- Tailscale reconnects
+- Immich can see the existing photos
+- Home Assistant opens normally
+- Uptime Kuma still has its monitors

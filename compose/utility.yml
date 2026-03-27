@@ -32,7 +32,7 @@ services:
   # In NPM, use the NAS LAN IP as the forward host, not the container name.
   # ---------------------------------------------------------------------------
   homeassistant:
-    image: ghcr.io/home-assistant/home-assistant:stable
+    image: ghcr.io/home-assistant/home-assistant:${HOMEASSISTANT_IMAGE_TAG:-stable}
     container_name: homeassistant
     network_mode: host
     volumes:
@@ -53,7 +53,7 @@ services:
   # Dozzle — Real-time Docker log viewer (browser UI).
   # ---------------------------------------------------------------------------
   dozzle:
-    image: amir20/dozzle:latest
+    image: amir20/dozzle:${DOZZLE_IMAGE_TAG:-latest}
     container_name: dozzle
     networks:
       - proxy
@@ -76,7 +76,7 @@ services:
   # Source is mounted read-only so Duplicati can't accidentally modify configs.
   # ---------------------------------------------------------------------------
   duplicati:
-    image: lscr.io/linuxserver/duplicati:latest
+    image: lscr.io/linuxserver/duplicati:${DUPLICATI_IMAGE_TAG:-latest}
     container_name: duplicati
     networks:
       - proxy
@@ -99,7 +99,7 @@ services:
   # Uptime Kuma — Service monitoring dashboard with alerting.
   # ---------------------------------------------------------------------------
   uptime-kuma:
-    image: louislam/uptime-kuma:latest
+    image: louislam/uptime-kuma:${UPTIME_KUMA_IMAGE_TAG:-latest}
     container_name: uptime-kuma
     networks:
       - proxy

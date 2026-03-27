@@ -38,7 +38,7 @@ services:
   # exposed on the host so NPM can reach them via 127.0.0.1.
   # ---------------------------------------------------------------------------
   gluetun:
-    image: qmcgaw/gluetun:latest
+    image: qmcgaw/gluetun:${GLUETUN_IMAGE_TAG:-latest}
     container_name: gluetun
     depends_on:
       pihole:
@@ -83,7 +83,7 @@ services:
   # qBittorrent — Torrent client (runs inside Gluetun's network namespace).
   # ---------------------------------------------------------------------------
   qbittorrent:
-    image: lscr.io/linuxserver/qbittorrent:latest
+    image: lscr.io/linuxserver/qbittorrent:${QBITTORRENT_IMAGE_TAG:-latest}
     container_name: qbittorrent
     network_mode: 'service:gluetun'
     depends_on:
@@ -113,7 +113,7 @@ services:
   # SABnzbd — Usenet downloader (runs inside Gluetun's network namespace).
   # ---------------------------------------------------------------------------
   sabnzbd:
-    image: lscr.io/linuxserver/sabnzbd:latest
+    image: lscr.io/linuxserver/sabnzbd:${SABNZBD_IMAGE_TAG:-latest}
     container_name: sabnzbd
     network_mode: 'service:gluetun'
     depends_on:
@@ -142,7 +142,7 @@ services:
   # Prowlarr — Indexer manager (runs inside Gluetun's network namespace).
   # ---------------------------------------------------------------------------
   prowlarr:
-    image: lscr.io/linuxserver/prowlarr:latest
+    image: lscr.io/linuxserver/prowlarr:${PROWLARR_IMAGE_TAG:-latest}
     container_name: prowlarr
     network_mode: 'service:gluetun'
     depends_on:
@@ -170,7 +170,7 @@ services:
   # Flaresolverr — Cloudflare bypass proxy for Prowlarr (inside Gluetun).
   # ---------------------------------------------------------------------------
   flaresolverr:
-    image: ghcr.io/flaresolverr/flaresolverr:latest
+    image: ghcr.io/flaresolverr/flaresolverr:${FLARESOLVERR_IMAGE_TAG:-latest}
     container_name: flaresolverr
     network_mode: 'service:gluetun'
     depends_on:
@@ -180,7 +180,6 @@ services:
       - LOG_LEVEL=info
       - TZ=${TZ}
     labels:
-      - com.centurylinklabs.watchtower.enable=true
       - deunhealth.restart.on.unhealthy=true
     restart: unless-stopped
     logging: *default-logging
@@ -198,7 +197,7 @@ services:
   # Sonarr — TV series automation (runs inside Gluetun's network namespace).
   # ---------------------------------------------------------------------------
   sonarr:
-    image: lscr.io/linuxserver/sonarr:latest
+    image: lscr.io/linuxserver/sonarr:${SONARR_IMAGE_TAG:-latest}
     container_name: sonarr
     network_mode: 'service:gluetun'
     depends_on:
@@ -227,7 +226,7 @@ services:
   # Radarr — Movie automation (runs inside Gluetun's network namespace).
   # ---------------------------------------------------------------------------
   radarr:
-    image: lscr.io/linuxserver/radarr:latest
+    image: lscr.io/linuxserver/radarr:${RADARR_IMAGE_TAG:-latest}
     container_name: radarr
     network_mode: 'service:gluetun'
     depends_on:
@@ -257,7 +256,7 @@ services:
   # and DLNA/SSDP discovery in addition to the NPM proxy path.
   # ---------------------------------------------------------------------------
   jellyfin:
-    image: jellyfin/jellyfin:latest
+    image: jellyfin/jellyfin:${JELLYFIN_IMAGE_TAG:-latest}
     container_name: jellyfin
     ports:
       - "${JELLYFIN_PORT}:${JELLYFIN_PORT}"
@@ -270,7 +269,6 @@ services:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/jellyfin/cache:/cache
       - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}/media:/data/media:ro
     labels:
-      - com.centurylinklabs.watchtower.enable=true
       - deunhealth.restart.on.unhealthy=true
     restart: unless-stopped
     logging: *default-logging
@@ -285,7 +283,7 @@ services:
   # Overseerr — Media request management for Jellyfin.
   # ---------------------------------------------------------------------------
   seerr:
-    image: sctx/overseerr:latest
+    image: sctx/overseerr:${OVERSEERR_IMAGE_TAG:-latest}
     container_name: seerr
     depends_on:
       gluetun:
@@ -296,7 +294,6 @@ services:
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/seerr:/app/config
     labels:
-      - com.centurylinklabs.watchtower.enable=true
       - deunhealth.restart.on.unhealthy=true
     restart: unless-stopped
     logging: *default-logging
@@ -311,7 +308,7 @@ services:
   # Bazarr — Subtitle management for Sonarr/Radarr.
   # ---------------------------------------------------------------------------
   bazarr:
-    image: lscr.io/linuxserver/bazarr:latest
+    image: lscr.io/linuxserver/bazarr:${BAZARR_IMAGE_TAG:-latest}
     container_name: bazarr
     depends_on:
       gluetun:
@@ -327,7 +324,6 @@ services:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/bazarr:/config
       - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}/media:/data/media
     labels:
-      - com.centurylinklabs.watchtower.enable=true
       - deunhealth.restart.on.unhealthy=true
     restart: unless-stopped
     logging: *default-logging
@@ -342,7 +338,7 @@ services:
   # Recyclarr — Syncs Sonarr/Radarr quality profiles from TRaSH-Guides.
   # ---------------------------------------------------------------------------
   recyclarr:
-    image: recyclarr/recyclarr:latest
+    image: recyclarr/recyclarr:${RECYCLARR_IMAGE_TAG:-latest}
     container_name: recyclarr
     networks:
       - proxy
@@ -351,7 +347,6 @@ services:
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/recyclarr:/config
     labels:
-      - com.centurylinklabs.watchtower.enable=true
       - deunhealth.restart.on.unhealthy=true
     logging: *default-logging
     healthcheck:

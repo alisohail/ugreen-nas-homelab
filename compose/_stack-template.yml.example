@@ -6,9 +6,16 @@
 #   2. Rename the header and service names
 #   3. Add any required .env / .secrets.env variables
 #   4. Register the new stack in:
-#      - docker-compose-up.sh
-#      - docker-compose-restart.sh
-#      - compose.validate.sh
+#      - scripts/docker-compose-up.sh
+#      - scripts/docker-compose-restart.sh
+#      - scripts/compose.validate.sh
+#   5. If the service should support manual version pinning, update:
+#      - .env.example
+#      - scripts/ops/print-image-lock-env.sh
+#   6. If it stores important state, update:
+#      - docs/BACKUP.md
+#      - scripts/ops/backup-verify.sh (if you want automated readiness checks)
+#   7. See docs/EXTENDING.md for the full future-addition checklist.
 ###############################################################################
 
 # NOTE: YAML anchors are per-file. This anchor is local to this file only.
@@ -38,7 +45,14 @@ services:
       # Add secret variables from .secrets.env here.
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/app-name:/config
-    restart: always
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    healthcheck:
+      test: ["CMD", "true"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
     logging: *default-logging
 
   # ---------------------------------------------------------------------------
@@ -53,5 +67,5 @@ services:
       - internal
     environment:
       - TZ=${TZ}
-    restart: always
+    restart: unless-stopped
     logging: *default-logging

@@ -3,15 +3,42 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ENV_FILE="$SCRIPT_DIR/.env"
-SECRETS_FILE="$SCRIPT_DIR/.secrets.env"
-COMPOSE_DIR="$SCRIPT_DIR/compose"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+ENV_FILE="$PROJECT_DIR/.env"
+SECRETS_FILE="$PROJECT_DIR/.secrets.env"
+COMPOSE_DIR="$PROJECT_DIR/compose"
 
 require_command() {
   local command_name="$1"
   if ! command -v "$command_name" >/dev/null 2>&1; then
     echo "ERROR: required command '$command_name' is not available in PATH"
     exit 1
+  fi
+}
+
+require_env_var() {
+  local var_name="$1"
+  if [ -z "${!var_name:-}" ]; then
+    echo "ERROR: required variable $var_name is not set in $ENV_FILE"
+    exit 1
+  fi
+}
+
+validate_runtime_path() {
+  local label="$1"
+  local path="$2"
+  if [ -z "$path" ] || [ "$path" = "/" ]; then
+    echo "ERROR: unsafe path resolved for $label: '$path'"
+    exit 1
+  fi
+}
+
+ensure_owned_dir() {
+  local path="$1"
+
+  if [ ! -d "$path" ]; then
+    mkdir -p "$path"
+    chown "${PUID}:${PGID}" "$path" 2>/dev/null || true
   fi
 }
 
@@ -69,11 +96,8 @@ run_preflight_checks() {
   source "$ENV_FILE"
   set +a
 
-  for var in PROXY_SUBNET INTERNAL_SUBNET VPN_SUBNET LAN_SUBNET MACVLAN_SUBNET MACVLAN_IP_RANGE; do
-    if [ -z "${!var}" ]; then
-      echo "ERROR: required variable $var is not set in $ENV_FILE"
-      exit 1
-    fi
+  for var in PROXY_SUBNET INTERNAL_SUBNET VPN_SUBNET LAN_SUBNET MACVLAN_SUBNET MACVLAN_IP_RANGE SSD_VOLUME_ROOT HHD_VOLUME_ROOT CONFIG_ROOT MEDIA_ROOT BACKUP_ROOT PHOTOS_ROOT; do
+    require_env_var "$var"
   done
 
   if [ "$LAN_SUBNET" != "$MACVLAN_SUBNET" ]; then
@@ -89,7 +113,6 @@ run_preflight_checks() {
   assert_no_overlap "VPN_SUBNET" "$VPN_SUBNET" "LAN_SUBNET" "$LAN_SUBNET"
 }
 
-# Validate required files
 if [ ! -f "$ENV_FILE" ]; then
   echo "ERROR: .env file not found at $ENV_FILE"
   exit 1
@@ -101,7 +124,6 @@ if [ ! -f "$SECRETS_FILE" ]; then
   exit 1
 fi
 
-# Tighten permissions on the secrets file every run (idempotent)
 chmod 600 "$SECRETS_FILE"
 
 if [ ! -d "$COMPOSE_DIR" ]; then
@@ -111,7 +133,6 @@ fi
 
 run_preflight_checks
 
-# Menu
 echo "==============================="
 echo "   Docker Stack Installer"
 echo "==============================="
@@ -147,45 +168,64 @@ esac
 PUID=${PUID:-1000}
 PGID=${PGID:-1000}
 
-# Derive paths (matching compose file volume mounts)
-CONFIG_BASE="${SSD_VOLUME_ROOT}${CONFIG_ROOT}"   # /volume2/docker/config
-MEDIA_BASE="${HHD_VOLUME_ROOT}${MEDIA_ROOT}"     # /volume1/docker-media/data
-BACKUP_BASE="${HHD_VOLUME_ROOT}${BACKUP_ROOT}"   # /volume1/app-backups
-PHOTOS_BASE="${HHD_VOLUME_ROOT}${PHOTOS_ROOT}"   # /volume1/photos
+CONFIG_BASE="${SSD_VOLUME_ROOT}${CONFIG_ROOT}"
+MEDIA_BASE="${HHD_VOLUME_ROOT}${MEDIA_ROOT}"
+BACKUP_BASE="${HHD_VOLUME_ROOT}${BACKUP_ROOT}"
+PHOTOS_BASE="${HHD_VOLUME_ROOT}${PHOTOS_ROOT}"
 
-# --- Create directory structure (always run — mkdir -p is idempotent) ---
 echo ""
 echo "=== Creating directory structure ==="
 
-# Core dirs (always created regardless of stack choice)
-mkdir -p "${CONFIG_BASE}"/{npm/data,npm/letsencrypt,portainer,tailscale/{state,run},homepage,duplicati,homeassistant,uptime-kuma,dozzle}
-mkdir -p "${CONFIG_BASE}"/pihole/{etc-pihole,etc-dnsmasq.d}
-mkdir -p "${BACKUP_BASE}"
+validate_runtime_path "CONFIG_BASE" "$CONFIG_BASE"
+validate_runtime_path "MEDIA_BASE" "$MEDIA_BASE"
+validate_runtime_path "BACKUP_BASE" "$BACKUP_BASE"
+validate_runtime_path "PHOTOS_BASE" "$PHOTOS_BASE"
 
-# Media dirs — only when media stack is selected
+ensure_owned_dir "${CONFIG_BASE}/npm/data"
+ensure_owned_dir "${CONFIG_BASE}/npm/letsencrypt"
+ensure_owned_dir "${CONFIG_BASE}/portainer"
+ensure_owned_dir "${CONFIG_BASE}/tailscale/state"
+ensure_owned_dir "${CONFIG_BASE}/tailscale/run"
+ensure_owned_dir "${CONFIG_BASE}/homepage"
+ensure_owned_dir "${CONFIG_BASE}/duplicati"
+ensure_owned_dir "${CONFIG_BASE}/homeassistant"
+ensure_owned_dir "${CONFIG_BASE}/uptime-kuma"
+ensure_owned_dir "${CONFIG_BASE}/dozzle"
+ensure_owned_dir "${CONFIG_BASE}/pihole/etc-pihole"
+ensure_owned_dir "${CONFIG_BASE}/pihole/etc-dnsmasq.d"
+ensure_owned_dir "${BACKUP_BASE}"
+
 if [[ " ${STACKS[*]} " == *" media "* ]]; then
-  mkdir -p "${MEDIA_BASE}"/downloads/{completed,incomplete}
-  mkdir -p "${MEDIA_BASE}"/media/{movies,tv}
-  mkdir -p "${CONFIG_BASE}"/media/{gluetun,qbittorrent,sabnzbd,sonarr,radarr,prowlarr,bazarr,seerr,recyclarr,flaresolverr}
-  mkdir -p "${CONFIG_BASE}"/media/jellyfin/{config,cache}
+  ensure_owned_dir "${MEDIA_BASE}/torrents/tv"
+  ensure_owned_dir "${MEDIA_BASE}/torrents/movies"
+  ensure_owned_dir "${MEDIA_BASE}/usenet/complete"
+  ensure_owned_dir "${MEDIA_BASE}/usenet/incomplete"
+  ensure_owned_dir "${MEDIA_BASE}/media/movies"
+  ensure_owned_dir "${MEDIA_BASE}/media/tv"
+  ensure_owned_dir "${CONFIG_BASE}/media/gluetun"
+  ensure_owned_dir "${CONFIG_BASE}/media/qbittorrent"
+  ensure_owned_dir "${CONFIG_BASE}/media/sabnzbd"
+  ensure_owned_dir "${CONFIG_BASE}/media/sonarr"
+  ensure_owned_dir "${CONFIG_BASE}/media/radarr"
+  ensure_owned_dir "${CONFIG_BASE}/media/prowlarr"
+  ensure_owned_dir "${CONFIG_BASE}/media/bazarr"
+  ensure_owned_dir "${CONFIG_BASE}/media/seerr"
+  ensure_owned_dir "${CONFIG_BASE}/media/recyclarr"
+  ensure_owned_dir "${CONFIG_BASE}/media/flaresolverr"
+  ensure_owned_dir "${CONFIG_BASE}/media/jellyfin/config"
+  ensure_owned_dir "${CONFIG_BASE}/media/jellyfin/cache"
 fi
 
-# Photo dirs — only when photo stack is selected
 if [[ " ${STACKS[*]} " == *" photo "* ]]; then
-  mkdir -p "${PHOTOS_BASE}"
-  mkdir -p "${CONFIG_BASE}"/media/immich/{upload,postgres,redis,cache}
+  ensure_owned_dir "${PHOTOS_BASE}"
+  ensure_owned_dir "${CONFIG_BASE}/media/immich/upload"
+  ensure_owned_dir "${CONFIG_BASE}/media/immich/postgres"
+  ensure_owned_dir "${CONFIG_BASE}/media/immich/redis"
+  ensure_owned_dir "${CONFIG_BASE}/media/immich/cache"
 fi
-
-# Set ownership so containers can read/write
-chown -R "${PUID}:${PGID}" "${MEDIA_BASE}" 2>/dev/null || true
-chown -R "${PUID}:${PGID}" "${PHOTOS_BASE}" 2>/dev/null || true
-chown -R "${PUID}:${PGID}" "${CONFIG_BASE}" 2>/dev/null || true
-chown -R "${PUID}:${PGID}" "${BACKUP_BASE}" 2>/dev/null || true
 
 echo "  Done."
 
-# Build compose file list: base + core are always included; add each stack file
-# To add a new stack: create compose/<name>.yml and add a case entry below
 FILES=(-f "$COMPOSE_DIR/base.yml" -f "$COMPOSE_DIR/core.yml")
 for s in "${STACKS[@]}"; do
   case "$s" in

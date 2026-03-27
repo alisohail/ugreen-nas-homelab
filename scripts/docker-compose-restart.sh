@@ -3,9 +3,10 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ENV_FILE="$SCRIPT_DIR/.env"
-SECRETS_FILE="$SCRIPT_DIR/.secrets.env"
-COMPOSE_DIR="$SCRIPT_DIR/compose"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+ENV_FILE="$PROJECT_DIR/.env"
+SECRETS_FILE="$PROJECT_DIR/.secrets.env"
+COMPOSE_DIR="$PROJECT_DIR/compose"
 
 require_command() {
   local command_name="$1"
@@ -99,7 +100,6 @@ if [ ! -f "$SECRETS_FILE" ]; then
   exit 1
 fi
 
-# Tighten permissions on the secrets file every run (idempotent)
 chmod 600 "$SECRETS_FILE"
 
 if [ ! -d "$COMPOSE_DIR" ]; then
@@ -109,8 +109,6 @@ fi
 
 run_preflight_checks
 
-# All files — used when restarting individual containers by name so Docker
-# Compose can resolve them regardless of which stack they belong to.
 ALL_FILES=(
   -f "$COMPOSE_DIR/base.yml"
   -f "$COMPOSE_DIR/core.yml"
@@ -121,7 +119,6 @@ ALL_FILES=(
 
 BASE_CMD=(docker compose --project-name nas --env-file "$ENV_FILE" --env-file "$SECRETS_FILE")
 
-# --- If container names are passed, restart them directly ---
 if [ $# -gt 0 ]; then
   CONTAINERS=("$@")
   echo "=== Restarting containers: ${CONTAINERS[*]} ==="
@@ -134,7 +131,6 @@ if [ $# -gt 0 ]; then
   exit 0
 fi
 
-# --- Interactive menu ---
 echo "================================="
 echo "   Docker Stack Restart"
 echo "================================="
@@ -160,8 +156,6 @@ case "$CHOICE" in
     ;;
 esac
 
-# Build compose file list for selected stacks
-# To add a new stack: create compose/<name>.yml and add a case entry below
 FILES=(-f "$COMPOSE_DIR/base.yml" -f "$COMPOSE_DIR/core.yml")
 for s in "${STACKS[@]}"; do
   case "$s" in

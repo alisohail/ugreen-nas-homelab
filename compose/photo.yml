@@ -16,10 +16,9 @@
 # immich-server bridges `proxy` and `internal` so NPM can reach it while
 # keeping the database unreachable from other stacks.
 #
-# NOTE: immich-machine-learning uses OpenVINO hardware acceleration.
-#   The hardware acceleration config is in compose/helper/hwaccel.ml.yml.
-#   Get the file from the Immich documentation if you need to update it:
-#   https://immich.app/docs/installation/docker-compose
+# NOTE: immich-machine-learning uses the bundled OpenVINO helper config.
+#   Helper file: compose/helper/hwaccel.ml.yml
+#   Keep that file in sync with Immich docs if you change ML hardware backend.
 ###############################################################################
 
 # NOTE: YAML anchors are per-file. This anchor is local to photo.yml.
@@ -36,7 +35,7 @@ services:
   # Isolated to the `internal` network — not reachable from proxy.
   # ---------------------------------------------------------------------------
   immich-postgres:
-    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0
+    image: ghcr.io/immich-app/postgres:${IMMICH_POSTGRES_IMAGE_TAG:-14-vectorchord0.4.3-pgvectors0.2.0}
     container_name: immich-postgres
     networks:
       - internal
@@ -61,7 +60,7 @@ services:
   # Isolated to the `internal` network.
   # ---------------------------------------------------------------------------
   immich-redis:
-    image: docker.io/valkey/valkey:9
+    image: docker.io/valkey/valkey:${IMMICH_REDIS_IMAGE_TAG:-9}
     container_name: immich-redis
     networks:
       - internal
@@ -118,7 +117,7 @@ services:
 
   # ---------------------------------------------------------------------------
   # Immich Machine Learning — OpenVINO-accelerated face/object recognition.
-  # Requires hwaccel.ml.yml in the project root (../hwaccel.ml.yml).
+  # Uses compose/helper/hwaccel.ml.yml for the OpenVINO device mapping.
   # Isolated to the `internal` network — communicates only with immich-server.
   # ---------------------------------------------------------------------------
   immich-machine-learning:

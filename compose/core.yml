@@ -28,7 +28,7 @@ services:
   # reach it directly by name without hairpinning through the LAN).
   # ---------------------------------------------------------------------------
   pihole:
-    image: pihole/pihole:latest
+    image: pihole/pihole:${PIHOLE_IMAGE_TAG:-latest}
     container_name: pihole
     networks:
       macvlan:
@@ -63,7 +63,7 @@ services:
   # Static IP on proxy network so other containers can reliably reference it.
   # ---------------------------------------------------------------------------
   npm:
-    image: jc21/nginx-proxy-manager:latest
+    image: jc21/nginx-proxy-manager:${NPM_IMAGE_TAG:-latest}
     container_name: npm
     depends_on:
       - pihole
@@ -93,7 +93,7 @@ services:
   # Runs in host network mode so it can manage host routing tables.
   # ---------------------------------------------------------------------------
   tailscale:
-    image: 'tailscale/tailscale:latest'
+    image: 'tailscale/tailscale:${TAILSCALE_IMAGE_TAG:-latest}'
     container_name: tailscale
     network_mode: host
     cap_add:
@@ -129,7 +129,7 @@ services:
   # Portainer — Docker management UI.
   # ---------------------------------------------------------------------------
   portainer:
-    image: 'portainer/portainer-ce:latest'
+    image: 'portainer/portainer-ce:${PORTAINER_IMAGE_TAG:-latest}'
     container_name: portainer
     networks:
       - proxy
@@ -153,7 +153,7 @@ services:
   # No network needed — communicates only via Docker socket.
   # ---------------------------------------------------------------------------
   deunhealth:
-    image: qmcgaw/deunhealth:v0.3.0
+    image: qmcgaw/deunhealth:${DEUNHEALTH_IMAGE_TAG:-v0.3.0}
     container_name: deunhealth
     network_mode: none
     volumes:
@@ -175,7 +175,7 @@ services:
   #   com.centurylinklabs.watchtower.enable=true
   # ---------------------------------------------------------------------------
   watchtower:
-    image: containrrr/watchtower:latest
+    image: containrrr/watchtower:${WATCHTOWER_IMAGE_TAG:-latest}
     container_name: watchtower
     networks:
       - proxy
@@ -193,7 +193,7 @@ services:
   # Homepage — Service dashboard.
   # ---------------------------------------------------------------------------
   homepage:
-    image: ghcr.io/gethomepage/homepage:latest
+    image: ghcr.io/gethomepage/homepage:${HOMEPAGE_IMAGE_TAG:-latest}
     container_name: homepage
     networks:
       - proxy

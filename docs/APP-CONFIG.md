@@ -75,6 +75,12 @@ docker logs qbittorrent 2>&1 | grep -i "temporary password"
    - movies -> /data/torrents/movies
 7. Set stalled timeout and queue limits to prevent NAS overload.
 
+After qBittorrent is configured, verify it is still behind the VPN:
+
+```bash
+bash scripts/ops/vpn-leak-test.sh
+```
+
 ## 3) SABnzbd (optional)
 
 1. Access: http://NAS_IP:8080
@@ -154,7 +160,8 @@ If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/R
 1. Access: http://NAS_IP:2283
 2. Create admin account.
 3. Confirm storage is healthy and machine learning service is connected.
-4. Recommended library approach for this stack:
+4. This repo already includes the OpenVINO helper used by Immich ML in [compose/helper/hwaccel.ml.yml](../compose/helper/hwaccel.ml.yml). Leave it as-is unless you are intentionally changing hardware backend.
+5. Recommended library approach for this stack:
    - Keep phone backups and uploads managed by Immich under its upload path.
    - Optionally mount external readonly photos under /photos for import workflows.
 
@@ -250,3 +257,5 @@ Home Assistant runs in host mode. In NPM, forward Home Assistant to NAS_IP:8123,
 
 - Main setup and operations: [README](../README.md)
 - Stack template for new files: [compose/_stack-template.yml.example](../compose/_stack-template.yml.example)
+- VPN leak test: [scripts/ops/vpn-leak-test.sh](../scripts/ops/vpn-leak-test.sh)
+- Backup verification: [scripts/ops/backup-verify.sh](../scripts/ops/backup-verify.sh)

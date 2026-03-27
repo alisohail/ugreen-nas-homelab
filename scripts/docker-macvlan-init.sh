@@ -2,15 +2,10 @@
 
 set -e
 
-# Get script directory (so it works no matter where it's called from)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ENV_FILE="$SCRIPT_DIR/.env"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+ENV_FILE="$PROJECT_DIR/.env"
 
-#########################
-# INSTALL MODE
-# Run with: sudo ./docker-macvlan-init.sh --install
-# Installs itself as a systemd service that runs on every boot.
-#########################
 if [[ "$1" == "--install" ]]; then
   SERVICE_PATH="/etc/systemd/system/docker-macvlan-init.service"
   CURRENT_SCRIPT="$(realpath "${BASH_SOURCE[0]}")"
@@ -45,20 +40,13 @@ EOF
   exit 0
 fi
 
-#########################
-# NORMAL MODE
-# Sets up the macvlan host bridge interface.
-#########################
-STATUS_FILE="$SCRIPT_DIR/macvlan-status.log"
+STATUS_FILE="$PROJECT_DIR/macvlan-status.log"
 TIMESTAMP="$(date '+%Y-%m-%d %H:%M:%S')"
 
-# Initialise status file with run header
 echo "[$TIMESTAMP] macvlan setup started" > "$STATUS_FILE"
 
-# log() — writes to both stdout and the status file
 log() { echo "$1" | tee -a "$STATUS_FILE"; }
 
-# On any error, append failure details to the status file then exit
 trap 'log "[$TIMESTAMP] ERROR: macvlan setup FAILED at line $LINENO: $BASH_COMMAND"; log "  Run: journalctl -u docker-macvlan-init for full details."' ERR
 
 log "Loading environment from $ENV_FILE..."
@@ -68,13 +56,11 @@ if [ ! -f "$ENV_FILE" ]; then
   exit 1
 fi
 
-# Source env safely (handles values with spaces, special chars)
 set -a
 # shellcheck source=/dev/null
 source "$ENV_FILE"
 set +a
 
-# Validate required variables are present
 for var in LAN_PARENT HOST_MACVLAN_IP LAN_SUBNET PIHOLE_MACVLAN_IP MACVLAN_IP_RANGE; do
   if [ -z "${!var}" ]; then
     log "[$TIMESTAMP] ERROR: required variable $var is not set in $ENV_FILE"
@@ -91,13 +77,11 @@ log "  Subnet        : $LAN_SUBNET"
 log "  Pi-hole IP    : $PIHOLE_MACVLAN_IP"
 log "  macvlan range : $MACVLAN_IP_RANGE"
 
-# Check for IP conflicts before doing anything
 if ping -c 1 -W 1 "$HOST_MACVLAN_IP" >/dev/null 2>&1; then
   log "[$TIMESTAMP] ERROR: IP $HOST_MACVLAN_IP is already in use on the network — aborting."
   exit 1
 fi
 
-# Check if interface already exists
 if ip link show "$INTERFACE_NAME" > /dev/null 2>&1; then
   log "Interface $INTERFACE_NAME already exists — skipping creation."
 else
@@ -105,16 +89,12 @@ else
   ip link add "$INTERFACE_NAME" link "$LAN_PARENT" type macvlan mode bridge
 fi
 
-# Assign IP using /32 — avoids claiming the whole subnet, preventing ARP/routing conflicts.
-# The explicit route below handles reachability to the full macvlan range.
 log "Assigning IP ${HOST_MACVLAN_IP}/32..."
 ip addr flush dev "$INTERFACE_NAME" || true
 ip addr add "${HOST_MACVLAN_IP}/32" dev "$INTERFACE_NAME"
 
-# Bring interface up
 ip link set "$INTERFACE_NAME" up
 
-# Route the macvlan container range via this interface so the host can reach all macvlan IPs
 log "Adding route for macvlan range ${MACVLAN_IP_RANGE}..."
 ip route add "${MACVLAN_IP_RANGE}" dev "$INTERFACE_NAME" 2>/dev/null || \
   log "  Route already exists — skipping."
