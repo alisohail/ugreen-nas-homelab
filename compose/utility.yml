@@ -38,13 +38,15 @@ services:
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/homeassistant:/config
       - /etc/localtime:/etc/localtime:ro
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8123"]
       interval: 30s
       timeout: 5s
       retries: 5
       start_period: 60s
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
 
   # ---------------------------------------------------------------------------
@@ -59,13 +61,14 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     labels:
       - com.centurylinklabs.watchtower.enable=true
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080"]
       interval: 30s
       timeout: 5s
       retries: 5
       start_period: 10s
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
 
   # ---------------------------------------------------------------------------
@@ -81,13 +84,15 @@ services:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/duplicati:/config
       - ${HHD_VOLUME_ROOT}${BACKUP_ROOT}:/backups
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}:/source:ro
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:${DUPLICATI_PORT}"]
       interval: 30s
       timeout: 5s
       retries: 5
       start_period: 20s
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
 
   # ---------------------------------------------------------------------------
@@ -102,11 +107,12 @@ services:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/uptime-kuma:/app/data
     labels:
       - com.centurylinklabs.watchtower.enable=true
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:${UPTIME_KUMA_PORT}"]
       interval: 30s
       timeout: 5s
       retries: 5
       start_period: 20s
-    restart: always
+    restart: unless-stopped
     logging: *default-logging

@@ -46,12 +46,14 @@ services:
       POSTGRES_DB: ${IMMICH_DB_NAME}
     volumes:
       - '${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/immich/postgres:/var/lib/postgresql/data'
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
       interval: 10s
       timeout: 5s
       retries: 5
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
 
   # ---------------------------------------------------------------------------
@@ -65,13 +67,15 @@ services:
       - internal
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/immich/redis:/data
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD-SHELL", "valkey-cli ping || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 20s
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
 
   # ---------------------------------------------------------------------------
@@ -101,8 +105,10 @@ services:
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/immich/upload:/usr/src/app/upload
       - ${HHD_VOLUME_ROOT}${PHOTOS_ROOT}:/photos
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:${IMMICH_SERVER_PORT}/api/server/ping"]
       interval: 30s
@@ -125,5 +131,5 @@ services:
       - internal
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/immich/cache:/cache
-    restart: always
+    restart: unless-stopped
     logging: *default-logging

@@ -68,8 +68,10 @@ services:
       - "127.0.0.1:${SABNZBD_PORT}:${SABNZBD_PORT}"
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/gluetun:/gluetun
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "/gluetun-entrypoint", "healthcheck"]
       interval: 1m
@@ -96,8 +98,10 @@ services:
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/qbittorrent:/config
       - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8085/"]
       interval: 2m
@@ -123,8 +127,10 @@ services:
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/sabnzbd:/config
       - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8080/"]
       interval: 3m
@@ -149,8 +155,10 @@ services:
       - TZ=${TZ}
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/prowlarr:/config
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:${PROWLARR_PORT}/"]
       interval: 2m
@@ -173,7 +181,8 @@ services:
       - TZ=${TZ}
     labels:
       - com.centurylinklabs.watchtower.enable=true
-    restart: always
+      - deunhealth.restart.on.unhealthy=true
+    restart: unless-stopped
     logging: *default-logging
     healthcheck:
       # Actually test Chrome by making a solve request (catches Chrome crashes)
@@ -203,8 +212,10 @@ services:
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/sonarr:/config
       - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:${SONARR_PORT}/"]
       interval: 2m
@@ -230,8 +241,10 @@ services:
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/radarr:/config
       - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:${RADARR_PORT}/"]
       interval: 2m
@@ -258,7 +271,8 @@ services:
       - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}/media:/data/media:ro
     labels:
       - com.centurylinklabs.watchtower.enable=true
-    restart: always
+      - deunhealth.restart.on.unhealthy=true
+    restart: unless-stopped
     logging: *default-logging
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:${JELLYFIN_PORT}/health"]
@@ -283,7 +297,8 @@ services:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/seerr:/app/config
     labels:
       - com.centurylinklabs.watchtower.enable=true
-    restart: always
+      - deunhealth.restart.on.unhealthy=true
+    restart: unless-stopped
     logging: *default-logging
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:${SEERR_PORT}/api/v1/status"]
@@ -313,7 +328,8 @@ services:
       - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}/media:/data/media
     labels:
       - com.centurylinklabs.watchtower.enable=true
-    restart: always
+      - deunhealth.restart.on.unhealthy=true
+    restart: unless-stopped
     logging: *default-logging
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:${BAZARR_PORT}/"]
@@ -332,11 +348,11 @@ services:
       - proxy
     environment:
       - TZ=${TZ}
-    restart: unless-stopped
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/recyclarr:/config
     labels:
       - com.centurylinklabs.watchtower.enable=true
+      - deunhealth.restart.on.unhealthy=true
     logging: *default-logging
     healthcheck:
       test: ["CMD", "recyclarr", "--version"]
@@ -344,4 +360,4 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
-    restart: always
+    restart: unless-stopped

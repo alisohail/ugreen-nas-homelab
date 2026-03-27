@@ -24,18 +24,19 @@
 9. [Step 4 — Configure your env files](#step-4--configure-your-env-files)
 10. [Step 5 — Install the macvlan bridge](#step-5--install-the-macvlan-bridge)
 11. [Step 6 — Start your stacks](#step-6--start-your-stacks)
-12. [Step 7 — Pi-hole setup](#step-7--pi-hole-setup)
-13. [Step 8 — Nginx Proxy Manager setup](#step-8--nginx-proxy-manager-setup)
-14. [Step 9 — Tailscale setup](#step-9--tailscale-setup)
-15. [Step 10 — Uptime Kuma monitors](#step-10--uptime-kuma-monitors)
-16. [Managing your stacks](#-managing-your-stacks)
+12. [Configure each app (full guide)](docs/APP-CONFIG.md)
+13. [Step 7 — Pi-hole setup](#step-7--pi-hole-setup)
+14. [Step 8 — Nginx Proxy Manager setup](#step-8--nginx-proxy-manager-setup)
+15. [Step 9 — Tailscale setup](#step-9--tailscale-setup)
+16. [Step 10 — Uptime Kuma monitors](#step-10--uptime-kuma-monitors)
+17. [Managing your stacks](#-managing-your-stacks)
     - [Running the scripts](#running-the-scripts)
     - [Updating env files](#updating-env-files)
     - [Common management commands](#common-management-commands)
-17. [How to extend](#-how-to-extend)
+18. [How to extend](#-how-to-extend)
     - [Add a service to an existing stack](#add-a-service-to-an-existing-stack)
     - [Add a new stack file](#add-a-new-stack-file)
-18. [Backup and restore](#-backup-and-restore)
+19. [Backup and restore](#-backup-and-restore)
   - [What to back up](#what-to-back-up)
   - [How to create backups](#how-to-create-backups)
   - [Duplicati job recommendations](#duplicati-job-recommendations)
@@ -43,8 +44,8 @@
   - [How to restore after failure](#how-to-restore-after-failure)
   - [Restore checks](#restore-checks)
   - [Disaster recovery checklist](#disaster-recovery-checklist)
-19. [Service access reference](#-service-access-reference)
-20. [Troubleshooting](#troubleshooting)
+20. [Service access reference](#-service-access-reference)
+21. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -399,6 +400,16 @@ docker ps
 ```
 
 All containers should reach `healthy` or `running`. Gluetun may take 30 seconds to connect; Immich can take up to 2 minutes on first start.
+
+---
+
+## Configure each app (full guide)
+
+Use the dedicated app-by-app walkthrough here:
+
+- [docs/APP-CONFIG.md](docs/APP-CONFIG.md)
+
+It follows the same manual flow style as the ARR reference project, but all hosts, ports, and paths are mapped to this repository's compose files.
 
 ---
 

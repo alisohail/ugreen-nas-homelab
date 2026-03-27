@@ -47,8 +47,10 @@ services:
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/pihole/etc-pihole:/etc/pihole
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "dig", "@127.0.0.1", "-p", "53", "google.com", "+short"]
       interval: 30s
@@ -75,7 +77,9 @@ services:
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/npm/data:/data
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/npm/letsencrypt:/etc/letsencrypt
-    restart: always
+    restart: unless-stopped
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:81"]
       interval: 30s
@@ -111,6 +115,8 @@ services:
       --state=/var/lib/tailscale/tailscaled.state
       --socket=/var/run/tailscale/tailscaled.sock
     restart: unless-stopped
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "tailscale", "status"]
       interval: 30s
@@ -130,7 +136,9 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/portainer:/data
-    restart: always
+    restart: unless-stopped
+    labels:
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:9000"]
       interval: 30s
@@ -141,6 +149,7 @@ services:
 
   # ---------------------------------------------------------------------------
   # Deunhealth — Restarts unhealthy containers automatically.
+  # Only containers with label deunhealth.restart.on.unhealthy=true are managed.
   # No network needed — communicates only via Docker socket.
   # ---------------------------------------------------------------------------
   deunhealth:
@@ -151,7 +160,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
       - TZ=${TZ}
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
     healthcheck:
       test: ["CMD", "/app", "healthcheck"]
@@ -177,7 +186,7 @@ services:
       - WATCHTOWER_CLEANUP=true
       - WATCHTOWER_POLL_INTERVAL=36000
       - WATCHTOWER_LABEL_ENABLE=true
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
 
   # ---------------------------------------------------------------------------
@@ -193,11 +202,12 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     labels:
       - com.centurylinklabs.watchtower.enable=true
+      - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:${HOMEPAGE_PORT}"]
       interval: 30s
       timeout: 5s
       retries: 5
       start_period: 20s
-    restart: always
+    restart: unless-stopped
     logging: *default-logging
