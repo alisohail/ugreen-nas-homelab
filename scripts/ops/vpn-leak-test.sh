@@ -27,13 +27,13 @@ container_exec_ip() {
   local container_name="$1"
   docker exec "$container_name" sh -c '
     if command -v curl >/dev/null 2>&1; then
-      curl -fsSL "$0"
+      curl -fsSL "$1"
     elif command -v wget >/dev/null 2>&1; then
-      wget -qO- "$0"
+      wget -qO- "$1"
     else
       exit 1
     fi
-  ' "$IP_CHECK_URL"
+  ' sh "$IP_CHECK_URL"
 }
 
 require_running_container() {

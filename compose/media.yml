@@ -58,14 +58,14 @@ services:
       - OPENVPN_USER=${VPN_USER}
       - OPENVPN_PASSWORD=${VPN_PWD}
       - DNS_ADDRESS=pihole
-      - FIREWALL_INPUT_PORTS=8989,7878,9696,${TORRENT_PORT},8080
+      - FIREWALL_INPUT_PORTS=8989,7878,9696,8085,8080
       - FIREWALL_OUTBOUND_SUBNETS=${LAN_SUBNET},${PROXY_SUBNET}
       - DOT=off
     ports:
       - "127.0.0.1:${SONARR_PORT}:8989"
       - "127.0.0.1:${RADARR_PORT}:7878"
       - "127.0.0.1:${PROWLARR_PORT}:9696"
-      - "127.0.0.1:${TORRENT_PORT}:${TORRENT_PORT}"
+      - "127.0.0.1:${TORRENT_PORT}:8085"
       - "127.0.0.1:${SABNZBD_PORT}:8080"
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/gluetun:/gluetun
@@ -95,7 +95,7 @@ services:
       - PUID=${PUID}
       - PGID=${PGID}
       - TZ=${TZ}
-      - WEBUI_PORT=${TORRENT_PORT}
+      - WEBUI_PORT=8085
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/qbittorrent:/config
       - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
@@ -104,7 +104,7 @@ services:
     labels:
       - deunhealth.restart.on.unhealthy=true
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:${WEBUI_PORT}/"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8085/"]
       interval: 2m
       timeout: 15s
       retries: 4
@@ -161,7 +161,7 @@ services:
     labels:
       - deunhealth.restart.on.unhealthy=true
     healthcheck:
-      test: ["CMD", "curl", "-sf", "http://localhost:${PROWLARR_PORT}/"]
+      test: ["CMD", "curl", "-sf", "http://localhost:9696/"]
       interval: 2m
       timeout: 15s
       retries: 3
@@ -217,7 +217,7 @@ services:
     labels:
       - deunhealth.restart.on.unhealthy=true
     healthcheck:
-      test: ["CMD", "curl", "-sf", "http://localhost:${SONARR_PORT}/"]
+      test: ["CMD", "curl", "-sf", "http://localhost:8989/"]
       interval: 2m
       timeout: 15s
       retries: 3
@@ -246,7 +246,7 @@ services:
     labels:
       - deunhealth.restart.on.unhealthy=true
     healthcheck:
-      test: ["CMD", "curl", "-sf", "http://localhost:${RADARR_PORT}/"]
+      test: ["CMD", "curl", "-sf", "http://localhost:7878/"]
       interval: 2m
       timeout: 15s
       retries: 3
@@ -299,7 +299,7 @@ services:
     restart: unless-stopped
     logging: *default-logging
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:${SEERR_PORT}/api/v1/status"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5055/api/v1/status"]
       interval: 2m
       timeout: 10s
       retries: 3
@@ -329,7 +329,7 @@ services:
     restart: unless-stopped
     logging: *default-logging
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:${BAZARR_PORT}/"]
+      test: ["CMD", "curl", "-f", "http://localhost:6767/"]
       interval: 3m
       timeout: 10s
       retries: 2
