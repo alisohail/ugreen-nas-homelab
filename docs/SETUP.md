@@ -279,6 +279,12 @@ Use the dedicated guide:
 
 - [APP-CONFIG.md](APP-CONFIG.md)
 
+> **Note on accessing media-stack UIs:** qBittorrent, SABnzbd, Sonarr, Radarr, and Prowlarr run behind Gluetun and their host ports are bound to `127.0.0.1` — they are **not** directly reachable from other machines on your LAN. Overseerr and Bazarr publish no host ports at all. The recommended way to access all of these is via NPM-proxied hostnames (configured in Step 9 below). If you need to configure them before NPM is ready, use SSH port-forwarding from your workstation, for example:
+> ```bash
+> ssh -L 8085:127.0.0.1:8085 -L 8989:127.0.0.1:8989 -L 7878:127.0.0.1:7878 user@NAS_IP
+> ```
+> then open `http://localhost:<port>` in your browser.
+
 Recommended order:
 
 1. Jellyfin

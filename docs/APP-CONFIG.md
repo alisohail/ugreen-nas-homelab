@@ -132,7 +132,7 @@ Why localhost for some services: qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr,
 
 ## 6. qBittorrent
 
-1. Access: `http://NAS_IP:TORRENT_PORT` (from `.env`, default `http://NAS_IP:8085`).
+1. Access: via the NPM proxied hostname (recommended, e.g. `https://qbittorrent.yourdomain.example`). If NPM is not yet configured, use SSH port-forwarding from your workstation: `ssh -L 8085:127.0.0.1:8085 user@NAS_IP` then open `http://localhost:8085`. Direct LAN access (`http://NAS_IP:TORRENT_PORT`) is **not** available — the port is bound to `127.0.0.1` on the NAS.
 2. Get temporary password:
 
 ```bash
@@ -155,7 +155,7 @@ bash scripts/ops/vpn-leak-test.sh
 
 ## 7. SABnzbd (optional)
 
-1. Access: `http://NAS_IP:SABNZBD_PORT` (from `.env`, default `http://NAS_IP:8080`).
+1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L 8080:127.0.0.1:8080 user@NAS_IP` then open `http://localhost:8080`. Direct LAN access is **not** available — port is bound to `127.0.0.1`.
 2. Run setup wizard with your provider credentials.
 3. Set absolute folders:
    - Temporary Download Folder -> /data/usenet/incomplete
@@ -166,7 +166,7 @@ Do not use relative paths in SABnzbd folders.
 
 ## 8. Sonarr
 
-1. Access: `http://NAS_IP:SONARR_PORT` (from `.env`, default `http://NAS_IP:8989`).
+1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L 8989:127.0.0.1:8989 user@NAS_IP` then open `http://localhost:8989`. Direct LAN access is **not** available — port is bound to `127.0.0.1`.
 2. Create admin user if prompted.
 3. Add Root Folder:
    - /data/media/tv
@@ -179,7 +179,7 @@ Do not use relative paths in SABnzbd folders.
 
 ## 9. Radarr
 
-1. Access: `http://NAS_IP:RADARR_PORT` (from `.env`, default `http://NAS_IP:7878`).
+1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L 7878:127.0.0.1:7878 user@NAS_IP` then open `http://localhost:7878`. Direct LAN access is **not** available — port is bound to `127.0.0.1`.
 2. Create admin user if prompted.
 3. Add Root Folder:
    - /data/media/movies
@@ -192,7 +192,7 @@ Do not use relative paths in SABnzbd folders.
 
 ## 10. Prowlarr
 
-1. Access: `http://NAS_IP:PROWLARR_PORT` (from `.env`, default `http://NAS_IP:9696`).
+1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L 9696:127.0.0.1:9696 user@NAS_IP` then open `http://localhost:9696`. Direct LAN access is **not** available — port is bound to `127.0.0.1`.
 2. Add indexers (torrent and optional usenet).
 3. Add FlareSolverr:
    - URL: http://localhost:8191
@@ -204,7 +204,7 @@ Do not use relative paths in SABnzbd folders.
 
 ## 11. Overseerr
 
-1. Access: `http://NAS_IP:SEERR_PORT` (from `.env`, default `http://NAS_IP:5055`).
+1. Access: via the NPM proxied hostname only (no host port is published — accessible exclusively through NPM).
 2. Sign in with Jellyfin.
 3. Jellyfin server URL:
    - http://jellyfin:8096
@@ -218,7 +218,7 @@ If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/R
 
 ## 12. Bazarr
 
-1. Access: `http://NAS_IP:BAZARR_PORT` (from `.env`, default `http://NAS_IP:6767`).
+1. Access: via the NPM proxied hostname only (no host port is published — accessible exclusively through NPM).
 2. Enable authentication.
 3. Add Sonarr:
    - URL: http://gluetun:8989
