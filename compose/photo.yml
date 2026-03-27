@@ -93,7 +93,7 @@ services:
       - proxy
       - internal
     ports:
-      - "${IMMICH_SERVER_PORT}:${IMMICH_SERVER_PORT}"
+      - "${IMMICH_SERVER_PORT}:2283"
     environment:
       DB_HOST: immich-postgres
       DB_PORT: '${IMMICH_DB_PORT}'
@@ -109,7 +109,7 @@ services:
     labels:
       - deunhealth.restart.on.unhealthy=true
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:${IMMICH_SERVER_PORT}/api/server/ping"]
+      test: ["CMD", "curl", "-f", "http://localhost:2283/api/server/ping"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -121,7 +121,7 @@ services:
   # Isolated to the `internal` network — communicates only with immich-server.
   # ---------------------------------------------------------------------------
   immich-machine-learning:
-    container_name: immich_machine_learning
+    container_name: immich-machine-learning
     image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION}-openvino
     extends:
       file: helper/hwaccel.ml.yml

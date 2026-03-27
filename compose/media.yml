@@ -58,15 +58,15 @@ services:
       - OPENVPN_USER=${VPN_USER}
       - OPENVPN_PASSWORD=${VPN_PWD}
       - DNS_ADDRESS=pihole
-      - FIREWALL_INPUT_PORTS=${SONARR_PORT},${RADARR_PORT},${PROWLARR_PORT},${TORRENT_PORT},${SABNZBD_PORT}
+      - FIREWALL_INPUT_PORTS=8989,7878,9696,${TORRENT_PORT},8080
       - FIREWALL_OUTBOUND_SUBNETS=${LAN_SUBNET},${PROXY_SUBNET}
       - DOT=off
     ports:
-      - "127.0.0.1:${SONARR_PORT}:${SONARR_PORT}"
-      - "127.0.0.1:${RADARR_PORT}:${RADARR_PORT}"
-      - "127.0.0.1:${PROWLARR_PORT}:${PROWLARR_PORT}"
+      - "127.0.0.1:${SONARR_PORT}:8989"
+      - "127.0.0.1:${RADARR_PORT}:7878"
+      - "127.0.0.1:${PROWLARR_PORT}:9696"
       - "127.0.0.1:${TORRENT_PORT}:${TORRENT_PORT}"
-      - "127.0.0.1:${SABNZBD_PORT}:${SABNZBD_PORT}"
+      - "127.0.0.1:${SABNZBD_PORT}:8080"
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/gluetun:/gluetun
     restart: unless-stopped
@@ -260,7 +260,7 @@ services:
     image: jellyfin/jellyfin:${JELLYFIN_IMAGE_TAG:-latest}
     container_name: jellyfin
     ports:
-      - "${JELLYFIN_PORT}:${JELLYFIN_PORT}"
+      - "${JELLYFIN_PORT}:8096"
       - "7359:7359/udp"
       - "1900:1900/udp"
     networks:
@@ -274,7 +274,7 @@ services:
     restart: unless-stopped
     logging: *default-logging
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:${JELLYFIN_PORT}/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8096/health"]
       interval: 1m
       timeout: 30s
       retries: 2
