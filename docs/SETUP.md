@@ -139,14 +139,14 @@ nano /volume2/docker/.secrets.env
 
 | Variable | What it means | How to find it | Command example | Example |
 | --- | --- | --- | --- | --- |
-| `TZ` | Time zone for all containers | Match your city format from IANA TZ database | `cat /etc/timezone 2>/dev/null || timedatectl 2>/dev/null | awk -F': ' '/Time zone/ {print $2}' | awk '{print $1}'` | `America/Toronto` |
-| `LAN_PARENT` | NAS network interface | Interface used by default route (often `eth0`) | `ip -4 route show default | awk '{print $5; exit}'` | `eth0` |
-| `MACVLAN_SUBNET` | Your home network block | LAN subnet on default-route interface | `dev=$(ip -4 route show default | awk '{print $5; exit}'); ip -4 route show dev "$dev" | awk '$1 ~ /^[0-9]+\./ {print $1; exit}'` | `192.168.68.0/24` |
-| `MACVLAN_GATEWAY` | Router IP | Usually the default gateway | `ip -4 route show default | awk '{print $3; exit}'` | `192.168.68.1` |
-| `LAN_SUBNET` | LAN range Gluetun should allow | Usually same as `MACVLAN_SUBNET` in this stack | `grep '^LAN_SUBNET=' /volume2/docker/.env | cut -d= -f2` | `192.168.68.0/24` |
-| `MACVLAN_IP_RANGE` | Reserved block for macvlan IPs | Pick small range outside DHCP pool, then confirm saved value | `grep '^MACVLAN_IP_RANGE=' /volume2/docker/.env | cut -d= -f2` | `192.168.68.240/28` |
-| `PIHOLE_MACVLAN_IP` | Pi-hole fixed IP | Any free IP inside `MACVLAN_IP_RANGE` | `ping -c 1 192.168.68.241` (should not reply) | `192.168.68.241` |
-| `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP on LAN (not used by other devices) | `ping -c 1 192.168.68.239` (should not reply) | `192.168.68.239` |
+| `TZ` | Time zone for all containers | Match your city format from IANA TZ database | `grep '^TZ=' /volume2/docker/.env` | `TZ=America/Toronto` |
+| `LAN_PARENT` | NAS network interface | Interface used by default route (often `eth0`) | `grep '^LAN_PARENT=' /volume2/docker/.env` | `LAN_PARENT=eth0` |
+| `MACVLAN_SUBNET` | Your home network block | LAN subnet on your home router | `grep '^MACVLAN_SUBNET=' /volume2/docker/.env` | `MACVLAN_SUBNET=192.168.68.0/24` |
+| `MACVLAN_GATEWAY` | Router IP | Usually the default gateway | `grep '^MACVLAN_GATEWAY=' /volume2/docker/.env` | `MACVLAN_GATEWAY=192.168.68.1` |
+| `LAN_SUBNET` | LAN range Gluetun should allow | Usually same as `MACVLAN_SUBNET` in this stack | `grep '^LAN_SUBNET=' /volume2/docker/.env` | `LAN_SUBNET=192.168.68.0/24` |
+| `MACVLAN_IP_RANGE` | Reserved block for macvlan IPs | Pick small range outside DHCP pool, then confirm saved value | `grep '^MACVLAN_IP_RANGE=' /volume2/docker/.env` | `MACVLAN_IP_RANGE=192.168.68.240/28` |
+| `PIHOLE_MACVLAN_IP` | Pi-hole fixed IP | Any free IP inside `MACVLAN_IP_RANGE` | `grep '^PIHOLE_MACVLAN_IP=' /volume2/docker/.env` | `PIHOLE_MACVLAN_IP=192.168.68.241` |
+| `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP on LAN (not used by other devices) | `grep '^HOST_MACVLAN_IP=' /volume2/docker/.env` | `HOST_MACVLAN_IP=192.168.68.239` |
 
 ### 4C) How to choose macvlan values without conflicts
 
