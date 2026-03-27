@@ -16,7 +16,7 @@ A Docker Compose homelab stack for UGREEN NAS focused on:
 
 If you are starting from zero:
 
-1. Read [docs/SETUP.md](docs/SETUP.md)
+1. Read [docs/SETUP.md](docs/SETUP.md) (includes beginner tips and where to find networking values)
 2. Then configure apps with [docs/APP-CONFIG.md](docs/APP-CONFIG.md)
 3. Then run the safety checks in [docs/OPERATIONS.md](docs/OPERATIONS.md)
 4. Then review update control in [docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md)
@@ -40,9 +40,9 @@ chmod 600 ./.secrets.env
 
 | Document | Purpose |
 | --- | --- |
-| [docs/SETUP.md](docs/SETUP.md) | Full Step 1 to Step 11 setup guide |
-| [docs/APP-CONFIG.md](docs/APP-CONFIG.md) | App-by-app configuration walkthrough |
-| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Daily operations, restarts, validation, and troubleshooting |
+| [docs/SETUP.md](docs/SETUP.md) | Full Step 1 to Step 11 beginner setup guide with networking lookup help |
+| [docs/APP-CONFIG.md](docs/APP-CONFIG.md) | App-by-app configuration walkthrough with common value/key lookup tips |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Daily operations, restarts, validation, troubleshooting, and plain-English check guidance |
 | [docs/BACKUP.md](docs/BACKUP.md) | Backup, restore, and recovery workflow |
 | [docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) | Image pinning and controlled update policy |
 | [docs/EXTENDING.md](docs/EXTENDING.md) | Checklist for adding future services and stack files safely |

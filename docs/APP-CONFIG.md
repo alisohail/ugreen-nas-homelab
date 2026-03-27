@@ -4,6 +4,29 @@ Return to [README](../README.md).
 
 Your stack is running. This guide walks through configuring each app so everything connects correctly with your compose layout.
 
+## Before You Start (Beginner Notes)
+
+If you are non-technical, keep this simple rule:
+
+- When the guide says `NAS_IP`, use your NAS local IP (example `192.168.68.10`).
+- When the guide says `PIHOLE_MACVLAN_IP`, use the value you set in `.env`.
+- When the guide says API key, copy it from that app's Settings page.
+
+Quick lookup table:
+
+| Needed value | Where to get it |
+| --- | --- |
+| NAS IP | NAS web UI network page, router client list, or `ip -4 addr` in SSH |
+| PIHOLE_MACVLAN_IP | `/volume2/docker/.env` |
+| PIHOLE_PASSWORD | `/volume2/docker/.secrets.env` |
+| Sonarr API key | Sonarr -> Settings -> General -> Security -> API Key |
+| Radarr API key | Radarr -> Settings -> General -> Security -> API Key |
+| SABnzbd API key | SABnzbd -> Config -> General -> API Key |
+
+Tip:
+
+- If one app cannot connect to another, confirm both host and port are exactly as listed in this guide.
+
 ## Configuration order
 
 Follow this order to avoid circular setup issues:
@@ -127,7 +150,7 @@ Do not use relative paths in SABnzbd folders.
 4. Add apps:
    - Sonarr URL: http://localhost:8989
    - Radarr URL: http://localhost:7878
-5. Use each app API key from Sonarr and Radarr.
+5. Use each app API key from Sonarr and Radarr (Settings -> General -> Security).
 6. Run Sync App Indexers.
 
 ## 7) Overseerr
@@ -175,20 +198,134 @@ Compose already wires Immich to Postgres and Redis on internal network.
 4. Add Local DNS records for your service domains.
 5. Optionally set router DHCP DNS to Pi-hole IP for whole-LAN ad blocking.
 
+### 10A) Real domain model with Pi-hole + NPM (important)
+
+If you use a real domain (example: `yourdomain.com`), use this pattern:
+
+1. Use NPM + Let's Encrypt with DNS-01 challenge to issue certificates for your domain.
+2. You do not need public A records to your home WAN IP for this local-only model.
+3. In Pi-hole Local DNS, create service hostnames and point them to `NAS_IP`.
+4. NPM receives traffic on `NAS_IP:80/443` and routes each hostname to the correct container.
+
+Why this helps:
+
+- Local clients stay local (faster, no hairpin dependency).
+- No public exposure is required just to use HTTPS certificates on LAN.
+
+Important scope note:
+
+- This pattern is for internal/LAN (and VPN) access.
+- If you want public internet access from anywhere, then add public DNS records and proper router/firewall rules.
+
+### 10B) Pi-hole Local DNS records table (for this stack)
+
+In Pi-hole: Local DNS -> DNS Records, add entries like this.
+
+| Hostname | Target in Pi-hole | Why |
+| --- | --- | --- |
+| `jellyfin.yourdomain.com` | `NAS_IP` | Routed by NPM to Jellyfin |
+| `sonarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Sonarr |
+| `radarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Radarr |
+| `prowlarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Prowlarr |
+| `qbittorrent.yourdomain.com` | `NAS_IP` | Routed by NPM to qBittorrent |
+| `sabnzbd.yourdomain.com` | `NAS_IP` | Routed by NPM to SABnzbd |
+| `overseerr.yourdomain.com` | `NAS_IP` | Routed by NPM to Overseerr |
+| `bazarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Bazarr |
+| `immich.yourdomain.com` | `NAS_IP` | Routed by NPM to Immich |
+| `homepage.yourdomain.com` | `NAS_IP` | Routed by NPM to Homepage |
+| `portainer.yourdomain.com` | `NAS_IP` | Routed by NPM to Portainer |
+| `dozzle.yourdomain.com` | `NAS_IP` | Routed by NPM to Dozzle |
+| `duplicati.yourdomain.com` | `NAS_IP` | Routed by NPM to Duplicati |
+| `uptime.yourdomain.com` | `NAS_IP` | Routed by NPM to Uptime Kuma |
+| `ha.yourdomain.com` | `NAS_IP` | Routed by NPM to Home Assistant |
+| `pihole.yourdomain.com` | `PIHOLE_MACVLAN_IP` | Direct to Pi-hole admin |
+
+Tip:
+
+- Replace `yourdomain.com`, `NAS_IP`, and `PIHOLE_MACVLAN_IP` with your real values.
+
 If your NAS uses DHCP and IP changes, Pi-hole and local DNS will become unreliable. Prefer static/reserved NAS IP.
 
 ## 11) Nginx Proxy Manager
 
 1. Access: http://NAS_IP:81
 2. Change default admin credentials immediately.
-3. Add proxy hosts to each app.
-4. For VPN-routed app UIs, forward to gluetun on the correct port:
+3. Configure Let's Encrypt first (recommended), then add proxy hosts.
+
+### 11A) Let's Encrypt certificate setup (with your domain)
+
+Use this section if you own a domain and want trusted HTTPS.
+
+1. Pick your domain style:
+   - Single host certs: jellyfin.yourdomain.com, sonarr.yourdomain.com
+   - Wildcard cert: *.yourdomain.com (recommended, one cert for many apps)
+2. In NPM, go to SSL Certificates -> Add SSL Certificate -> Let's Encrypt.
+3. Fill in:
+   - Domain Names: your hostnames (or *.yourdomain.com plus yourdomain.com)
+   - Email Address: your real email
+   - Enable terms checkbox
+   - Use DNS Challenge: enabled (best for wildcard certs)
+   - DNS Provider: your DNS provider (Cloudflare, Route53, etc.)
+   - DNS provider credentials: paste the API token/key from your DNS provider
+4. Save and wait for certificate issuance.
+5. In Pi-hole Local DNS, map each service hostname to `NAS_IP`.
+
+Notes for DNS-01 model:
+
+- Router port forwarding for 80/443 is not required for DNS challenge issuance.
+- Public A records to your WAN IP are not required for local-only usage.
+
+If issuance fails:
+
+- Confirm API token has DNS edit permission for that domain.
+- Confirm you selected DNS challenge and correct DNS provider.
+- If wildcard issuance fails, ensure provider token can edit TXT records.
+
+### 11B) Add proxy hosts
+
+1. Go to Hosts -> Proxy Hosts -> Add Proxy Host.
+2. For each app, set Domain Names, Scheme, Forward Hostname/IP, and Forward Port.
+3. In the SSL tab, choose your Let's Encrypt certificate, enable Force SSL, and save.
+4. Repeat for each hostname in the table below.
+
+Important HTTPS note:
+
+- Public access should be `https://your-hostname`.
+- In NPM, `Scheme` is usually `http` because traffic from NPM to internal containers is local/plain HTTP.
+- NPM terminates TLS at the proxy using your Let's Encrypt certificate.
+- Only use `https` as Forward Scheme if the backend container itself is configured for HTTPS.
+
+### 11C) Real domain proxy hosts table (for this stack)
+
+Use these values when creating NPM proxy hosts.
+
+| Public hostname (use HTTPS) | Forward Scheme in NPM | Forward hostname/IP | Forward port | Notes |
+| --- | --- | --- | --- | --- |
+| `jellyfin.yourdomain.com` | `http` | `jellyfin` | `8096` | Enable WebSocket |
+| `sonarr.yourdomain.com` | `http` | `gluetun` | `8989` | VPN-routed app |
+| `radarr.yourdomain.com` | `http` | `gluetun` | `7878` | VPN-routed app |
+| `prowlarr.yourdomain.com` | `http` | `gluetun` | `9696` | VPN-routed app |
+| `qbittorrent.yourdomain.com` | `http` | `gluetun` | `8085` | VPN-routed app |
+| `sabnzbd.yourdomain.com` | `http` | `gluetun` | `8080` | VPN-routed app |
+| `overseerr.yourdomain.com` | `http` | `seerr` | `5055` |  |
+| `bazarr.yourdomain.com` | `http` | `bazarr` | `6767` |  |
+| `immich.yourdomain.com` | `http` | `immich-server` | `2283` | Enable WebSocket |
+| `homepage.yourdomain.com` | `http` | `homepage` | `3000` |  |
+| `portainer.yourdomain.com` | `http` | `portainer` | `9000` |  |
+| `dozzle.yourdomain.com` | `http` | `dozzle` | `8080` |  |
+| `duplicati.yourdomain.com` | `http` | `duplicati` | `8200` |  |
+| `uptime.yourdomain.com` | `http` | `uptime-kuma` | `3001` |  |
+| `ha.yourdomain.com` | `http` | `NAS_IP` | `8123` | Home Assistant host mode |
+
+### 11D) Forward targets quick list
+
+- For VPN-routed app UIs, forward to gluetun on the correct port:
    - Sonarr 8989
    - Radarr 7878
    - Prowlarr 9696
    - qBittorrent 8085
    - SABnzbd 8080
-5. For normal app UIs, forward to container hostname and port:
+- For normal app UIs, forward to container hostname and port:
    - jellyfin:8096
    - seerr:5055
    - bazarr:6767
@@ -198,7 +335,11 @@ If your NAS uses DHCP and IP changes, Pi-hole and local DNS will become unreliab
    - dozzle:8080
    - duplicati:8200
    - uptime-kuma:3001
-6. Enable WebSocket support for Jellyfin and Immich proxy hosts.
+- Enable WebSocket support for Jellyfin and Immich proxy hosts.
+
+Tip:
+
+- If you only use this stack at home and do not own a domain, you can skip Let's Encrypt and use HTTP internally, or use local/self-signed certificates.
 
 Home Assistant runs in host mode. In NPM, forward Home Assistant to NAS_IP:8123, not container name.
 

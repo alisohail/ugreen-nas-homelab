@@ -4,6 +4,19 @@ Return to [README](../README.md).
 
 Use this guide after the initial setup is done.
 
+## For Non-Technical Users
+
+Use this simple schedule:
+
+- Before changing settings: run `bash scripts/compose.validate.sh`
+- After changing settings: run `bash scripts/docker-compose-restart.sh`
+- Weekly health check: run `bash scripts/ops/preflight-full.sh`
+
+How to read pass/fail quickly:
+
+- Good: command exits cleanly and prints success text
+- Needs attention: command prints `ERROR`, `FAIL`, or containers show restart loops in `docker ps`
+
 ## Daily commands
 
 ### Validate before changes

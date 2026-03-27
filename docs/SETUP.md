@@ -2,7 +2,18 @@
 
 Return to [README](../README.md).
 
-This is the full beginner path for getting the homelab online.
+This is the complete Step 1 to Step 11 setup path, written for first-time and non-technical users.
+
+If a value feels confusing (especially networking), use the "Where do I find this?" notes in each step.
+
+## Before Step 1 - Quick Glossary (Plain English)
+
+- NAS IP: your NAS address on your home network (example: `192.168.68.10`)
+- Router/Gateway IP: your router address (example: `192.168.68.1`)
+- Subnet: your home network block (example: `192.168.68.0/24`)
+- DHCP range: the IP addresses your router auto-assigns (example: `192.168.68.100-192.168.68.199`)
+- macvlan IP range: a small reserved IP block outside DHCP, used by Pi-hole in this stack
+- Interface (`LAN_PARENT`): the NAS network adapter Docker should use (usually `eth0`)
 
 ## Step 1 - Before You Begin
 
@@ -10,11 +21,10 @@ Check these off first:
 
 - Docker is installed on the NAS
 - SSH is enabled
-- You know your NAS IP
-- You know your router IP and DHCP range
+- You can access your router admin page
 - You have VPN credentials for Gluetun
 - You have a Tailscale account
-- You have a domain if you want HTTPS hostnames
+- You have a domain (only needed if you want public HTTPS hostnames)
 
 Recommended storage split:
 
@@ -22,6 +32,12 @@ Recommended storage split:
 | --- | --- |
 | `/volume1` | media library, photos, backups |
 | `/volume2` | Docker config and this repo |
+
+Where do I find this?
+
+- NAS IP: NAS web UI, or run `ip -4 addr` in SSH
+- Router IP + DHCP range: router web UI (often under LAN, DHCP, or Network)
+- VPN credentials: your VPN provider dashboard/account page
 
 ## Step 2 - Copy Files To The NAS
 
@@ -49,7 +65,7 @@ Expected layout:
 `- README.md
 ```
 
-Then:
+Then set script permissions:
 
 ```bash
 ssh root@YOUR_NAS_IP
@@ -57,7 +73,13 @@ cd /volume2/docker
 chmod +x ./scripts/*.sh ./scripts/ops/*.sh
 ```
 
+Tip:
+
+- If `ssh root@YOUR_NAS_IP` fails, enable SSH in NAS settings first.
+
 ## Step 3 - Create Local Env Files
+
+Create real config files from templates:
 
 ```bash
 cd /volume2/docker
@@ -66,7 +88,12 @@ cp .secrets.env.example .secrets.env
 chmod 600 .secrets.env
 ```
 
-## Step 4 - Fill In Your Settings
+Why this matters:
+
+- `.env` holds normal settings (paths, ports, network values).
+- `.secrets.env` holds passwords and keys.
+
+## Step 4 - Fill In Your Settings (Most Important Step)
 
 Edit both files:
 
@@ -75,23 +102,37 @@ nano /volume2/docker/.env
 nano /volume2/docker/.secrets.env
 ```
 
-Minimum `.env` values to verify:
+### 4A) Safe defaults you can keep for now
 
-```env
-LAN_PARENT=eth0
-TZ=America/Toronto
-MACVLAN_SUBNET=192.168.68.0/24
-MACVLAN_GATEWAY=192.168.68.1
-MACVLAN_IP_RANGE=192.168.68.240/28
-PIHOLE_MACVLAN_IP=192.168.68.241
-HOST_MACVLAN_IP=192.168.68.239
-LAN_SUBNET=192.168.68.0/24
-VPN_SERVICE_PROVIDER=yourvpn
-VPN_TYPE=openvpn
-VPN_COUNTRIES=Canada
-```
+- Docker internal subnets (`PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`) are usually fine as-is.
+- Most ports are already set and usually do not need changing.
 
-Minimum `.secrets.env` values:
+### 4B) Values you must verify
+
+| Variable | What it means | How to find it | Example |
+| --- | --- | --- | --- |
+| `TZ` | Time zone for all containers | Search "tz database city" and choose your city format | `America/Toronto` |
+| `LAN_PARENT` | NAS network interface | SSH: `ip -br addr` and pick interface with your NAS LAN IP (often `eth0`) | `eth0` |
+| `MACVLAN_SUBNET` | Your home network block | Usually based on router + subnet mask | `192.168.68.0/24` |
+| `MACVLAN_GATEWAY` | Router IP | Router admin page, or SSH: `ip route` and read `default via ...` | `192.168.68.1` |
+| `LAN_SUBNET` | LAN range Gluetun should allow | Same as your home subnet | `192.168.68.0/24` |
+| `MACVLAN_IP_RANGE` | Reserved block for macvlan IPs | Pick small range outside DHCP pool | `192.168.68.240/28` |
+| `PIHOLE_MACVLAN_IP` | Pi-hole fixed IP | Any free IP inside `MACVLAN_IP_RANGE` | `192.168.68.241` |
+| `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP in same range (different from Pi-hole) | `192.168.68.239` |
+
+### 4C) How to choose macvlan values without conflicts
+
+1. Find router DHCP range (example: `192.168.68.100-192.168.68.199`).
+2. Reserve a high range not used by DHCP (example: `192.168.68.240-192.168.68.254`).
+3. Set `MACVLAN_IP_RANGE` to that block (`192.168.68.240/28` usable hosts are typically `.241-.254`).
+4. Pick a free Pi-hole IP in that reserved block:
+	- `PIHOLE_MACVLAN_IP=192.168.68.241`
+5. Pick a free host bridge IP on the same LAN and make sure it does not conflict:
+	- `HOST_MACVLAN_IP=192.168.68.239` (common choice in this stack)
+
+If your router uses a different subnet (for example `192.168.1.x`), replace all `192.168.68.x` examples with your own network.
+
+### 4D) Minimum `.secrets.env` values
 
 ```env
 PIHOLE_PASSWORD=change-this
@@ -101,9 +142,17 @@ VPN_PWD=your-vpn-password
 IMMICH_DB_PASSWORD=change-this-too
 ```
 
-If you plan to run the photo stack, leave [compose/helper/hwaccel.ml.yml](../compose/helper/hwaccel.ml.yml) in place. That file is the bundled Immich OpenVINO helper used by `compose/photo.yml`.
+Where do I find these?
+
+- `TS_AUTHKEY`: Tailscale admin -> Settings -> Keys
+- `VPN_USER` and `VPN_PWD`: VPN account dashboard
+- `PIHOLE_PASSWORD` and `IMMICH_DB_PASSWORD`: create strong passwords yourself
+
+If you plan to run the photo stack, keep [compose/helper/hwaccel.ml.yml](../compose/helper/hwaccel.ml.yml) in place. It is required by `compose/photo.yml`.
 
 ## Step 5 - Install The Macvlan Bridge
+
+Run:
 
 ```bash
 cd /volume2/docker
@@ -118,13 +167,20 @@ ip route show dev macvlan-host
 cat /volume2/docker/macvlan-status.log
 ```
 
-Expected:
+Expected result:
 
 - `macvlan-host` exists
-- it has the host bridge IP from `.env`
-- the route covers your `MACVLAN_IP_RANGE`
+- it shows `HOST_MACVLAN_IP`
+- route includes `MACVLAN_IP_RANGE`
+
+If this fails:
+
+- Re-check `LAN_PARENT` and all macvlan IP values in `.env`
+- Confirm those IPs are not already in use by another device
 
 ## Step 6 - Validate The Compose Config
+
+Run:
 
 ```bash
 cd /volume2/docker
@@ -133,30 +189,40 @@ bash scripts/compose.validate.sh
 
 Do not continue until this passes.
 
-This validation also checks that the Immich ML helper file exists before you try to start the photo stack.
+What this catches:
+
+- syntax mistakes in compose files
+- missing or invalid env values
+- missing Immich helper file for photo stack
 
 ## Step 7 - Start The Stack
+
+Run:
 
 ```bash
 cd /volume2/docker
 sudo bash scripts/docker-compose-up.sh
 ```
 
-Recommended first-run choice:
+Recommended first run option:
 
 ```text
 4) All
 ```
 
-Check status:
+Check containers:
 
 ```bash
 docker ps --format "table {{.Names}}\t{{.Status}}"
 ```
 
+Tip:
+
+- First startup may take a few minutes while images download.
+
 ## Step 8 - Configure Each App
 
-Use the dedicated app guide:
+Use the dedicated guide:
 
 - [APP-CONFIG.md](APP-CONFIG.md)
 
@@ -175,23 +241,27 @@ Recommended order:
 11. Nginx Proxy Manager
 12. Utility apps
 
+Why this order:
+
+- Downloaders first, then media managers, then DNS/proxy and utilities.
+
 ## Step 9 - Configure DNS, HTTPS, and Remote Access
 
-### 9A. Pi-hole
+### 9A) Pi-hole DNS
 
-Access:
+Open:
 
 ```text
 http://PIHOLE_MACVLAN_IP/admin
 ```
 
-Do this next:
+Do this:
 
-1. Log in with `PIHOLE_PASSWORD`
-2. Set upstream DNS providers
-3. Add local DNS records for your services
+1. Log in with `PIHOLE_PASSWORD` from `.secrets.env`
+2. Pick upstream DNS providers
+3. Add local DNS records for your apps
 
-Example records:
+Example local DNS records:
 
 | Hostname | Target |
 | --- | --- |
@@ -205,21 +275,25 @@ Example records:
 | `immich.domain.com` | NAS IP |
 | `pihole.domain.com` | Pi-hole macvlan IP |
 
-### 9B. Nginx Proxy Manager
+Tip:
 
-Access:
+- For non-public/local use only, names like `jellyfin.home` also work in Pi-hole local DNS.
+
+### 9B) Nginx Proxy Manager
+
+Open:
 
 ```text
 http://NAS_IP:81
 ```
 
-Do this next:
+Do this:
 
-1. Change default admin credentials
-2. Create wildcard certificate with DNS challenge
-3. Add proxy hosts
+1. Change default admin login immediately
+2. Add SSL certificate (wildcard + DNS challenge if using a public domain)
+3. Create proxy hosts
 
-Important forwarding rules:
+Forwarding rules:
 
 | App | Forward host | Port |
 | --- | --- | --- |
@@ -233,28 +307,32 @@ Important forwarding rules:
 | Immich | `immich-server` | `2283` |
 | Home Assistant | `NAS_IP` | `8123` |
 
-### 9C. Tailscale
+Why some apps use `gluetun`:
 
-Verify:
+- Those apps run through Gluetun's network namespace by design.
+
+### 9C) Tailscale
+
+Verify status:
 
 ```bash
 docker exec tailscale tailscale status
 ```
 
-For remote hostname resolution, add Pi-hole as nameserver in Tailscale admin.
+For remote DNS, add Pi-hole as nameserver in Tailscale admin.
 
 ## Step 10 - Turn On Monitoring, Safety Checks, and Backups
 
-### 10A. Verify VPN kill switch
+### 10A) Verify VPN kill switch
 
 ```bash
 cd /volume2/docker
 bash scripts/ops/vpn-leak-test.sh
 ```
 
-Pass means qBittorrent is using Gluetun and not your host public IP.
+Pass means qBittorrent is routed through Gluetun and not exposing your host public IP.
 
-### 10B. Add Uptime Kuma monitors
+### 10B) Add Uptime Kuma monitors
 
 Suggested monitors:
 
@@ -267,26 +345,30 @@ Suggested monitors:
 | NPM 80 | TCP | `npm:80` |
 | NPM 443 | TCP | `npm:443` |
 
-### 10C. Verify backup readiness
+Tip:
+
+- Replace placeholder values with your actual IPs from `.env` before saving monitors.
+
+### 10C) Verify backup readiness
 
 ```bash
 cd /volume2/docker
 bash scripts/ops/backup-verify.sh
 ```
 
-### 10D. Configure Duplicati
+### 10D) Configure Duplicati backup jobs
 
 Recommended jobs:
 
 | Job | Source |
 | --- | --- |
 | `docker-configs` | `/volume2/docker/config`, `/volume2/docker/compose`, `/volume2/docker/.env` |
-| `photos-library` | `your PHOTOS_ROOT path, for example /volume1/photos` |
-| `media-library` | `your media library path under MEDIA_ROOT, for example /volume1/docker-media/data/media` |
+| `photos-library` | your `PHOTOS_ROOT`, example: `/volume1/photos` |
+| `media-library` | your media path under `MEDIA_ROOT`, example: `/volume1/docker-media/data/media` |
 
 ## Step 11 - Final Acceptance Checklist
 
-You are done when all of these are true:
+You are done when all checks below are true:
 
 - `bash scripts/ops/preflight-full.sh` passes
 - `bash scripts/compose.validate.sh` passes
@@ -295,7 +377,9 @@ You are done when all of these are true:
 - `bash scripts/ops/backup-verify.sh` has no failures
 - Pi-hole answers DNS on its macvlan IP
 - NPM proxy hosts open correctly
-- Tailscale shows the NAS online
-- Jellyfin sees your media libraries
-- Sonarr and Radarr can talk to their download clients
-- Immich loads and can upload photos
+- Tailscale shows NAS online
+- Jellyfin sees media libraries
+- Sonarr and Radarr can talk to download clients
+- Immich loads and uploads work
+
+If one item fails, fix that item first and re-run only that check before re-running full preflight.
