@@ -87,7 +87,7 @@ services:
     labels:
       - deunhealth.restart.on.unhealthy=true
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:${DUPLICATI_PORT}"]
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8200"]
       interval: 30s
       timeout: 5s
       retries: 5
@@ -109,7 +109,7 @@ services:
       - com.centurylinklabs.watchtower.enable=true
       - deunhealth.restart.on.unhealthy=true
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:${UPTIME_KUMA_PORT}"]
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3001"]
       interval: 30s
       timeout: 5s
       retries: 5

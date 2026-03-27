@@ -247,7 +247,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 4. Add Local DNS records for your service domains.
 5. Optionally set router DHCP DNS to Pi-hole IP for whole-LAN ad blocking.
 
-### 10A) Real domain model with Pi-hole + NPM (important)
+### 14A) Real domain model with Pi-hole + NPM (important)
 
 If you use a real domain (example: `yourdomain.com`), use this pattern:
 
@@ -266,7 +266,7 @@ Important scope note:
 - This pattern is for internal/LAN (and VPN) access.
 - If you want public internet access from anywhere, then add public DNS records and proper router/firewall rules.
 
-### 10B) Pi-hole Local DNS records table (for this stack)
+### 14B) Pi-hole Local DNS records table (for this stack)
 
 In Pi-hole: Local DNS -> DNS Records, add entries like this.
 

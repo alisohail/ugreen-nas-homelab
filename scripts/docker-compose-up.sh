@@ -58,15 +58,23 @@ ip_to_int() {
   local ip="$1"
   local a b c d
   IFS=. read -r a b c d <<< "$ip"
-  echo $(( (a << 24) + (b << 16) + (c << 8) + d ))
+  echo $(( (10#$a << 24) + (10#$b << 16) + (10#$c << 8) + 10#$d ))
 }
 
 cidr_bounds() {
   local cidr="$1"
   local ip prefix mask network broadcast host_int
   IFS=/ read -r ip prefix <<< "$cidr"
-  if [ -z "$ip" ] || [ -z "$prefix" ] || [ "$prefix" -lt 0 ] || [ "$prefix" -gt 32 ]; then
-    echo "ERROR: invalid CIDR '$cidr' in $ENV_FILE"
+  if [ -z "$ip" ] || [ -z "$prefix" ]; then
+    echo "ERROR: invalid CIDR '$cidr' in $ENV_FILE (missing IP or prefix)"
+    exit 1
+  fi
+  if [[ ! "$prefix" =~ ^[0-9]+$ ]]; then
+    echo "ERROR: invalid CIDR '$cidr' in $ENV_FILE (prefix must be numeric)"
+    exit 1
+  fi
+  if [ "$prefix" -lt 0 ] || [ "$prefix" -gt 32 ]; then
+    echo "ERROR: invalid CIDR '$cidr' in $ENV_FILE (prefix must be between 0 and 32)"
     exit 1
   fi
   validate_ipv4 "$ip"
