@@ -11,7 +11,7 @@ ASSUME_YES=false
 
 usage() {
   cat <<'EOF'
-Auto-detect and fill network values in .env.
+Auto-detect and fill MACVLAN network values in .env.
 
 Usage:
   bash scripts/env-network-autofill.sh [--write] [--yes] [--env-file PATH]
@@ -19,7 +19,7 @@ Usage:
 Options:
   --write          Apply detected values to .env (default is dry-run)
   --yes            Skip confirmation prompt in --write mode
-  --env-file PATH  Use a specific env file path (default: PROJECT_DIR/.env)
+  --env-file PATH  Use a specific env file path (default: /volume2/docker/.env)
   -h, --help       Show this help
 
 Updates these keys:
@@ -392,7 +392,6 @@ require_command mv
 require_command cp
 require_command date
 require_command ping
-require_command seq
 
 if [ ! -f "$ENV_FILE" ]; then
   echo "ERROR: env file not found at $ENV_FILE"

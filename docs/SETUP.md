@@ -69,13 +69,13 @@ Preferred (auto-detect + conflict-checked suggestions):
 
 ```bash
 cd /volume2/docker
-bash scripts/env-macvlan-autofill.sh
+bash scripts/env-network-autofill.sh
 ```
 
 If the output looks correct, apply it directly to `.env`:
 
 ```bash
-bash scripts/env-macvlan-autofill.sh --write
+bash scripts/env-network-autofill.sh --write
 ```
 
 Manual lookup commands (if you want to verify or override):
