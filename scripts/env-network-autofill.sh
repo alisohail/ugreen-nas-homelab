@@ -11,7 +11,7 @@ ASSUME_YES=false
 
 usage() {
   cat <<'EOF'
-Auto-detect and fill MACVLAN network values in .env.
+Auto-detect and fill network values in .env.
 
 Usage:
   bash scripts/env-network-autofill.sh [--write] [--yes] [--env-file PATH]
@@ -392,6 +392,7 @@ require_command mv
 require_command cp
 require_command date
 require_command ping
+require_command seq
 
 if [ ! -f "$ENV_FILE" ]; then
   echo "ERROR: env file not found at $ENV_FILE"
