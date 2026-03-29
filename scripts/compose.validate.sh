@@ -16,6 +16,14 @@ require_command() {
   fi
 }
 
+require_env_var() {
+  local var_name="$1"
+  if [ -z "${!var_name:-}" ]; then
+    echo "ERROR: required variable $var_name is not set in env files"
+    exit 1
+  fi
+}
+
 validate_file() {
   local path="$1"
   if [ ! -e "$path" ]; then
@@ -29,9 +37,22 @@ run_config_check() {
   shift
 
   echo "=== Validating: $label ==="
-  docker compose --project-name nas --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "$@" config >/dev/null
+  docker compose --project-name "${COMPOSE_PROJECT_NAME:-nas}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "$@" config >/dev/null
   echo "OK: $label"
   echo ""
+}
+
+run_preflight_checks() {
+  set -a
+  # shellcheck source=/dev/null
+  source "$ENV_FILE"
+  # shellcheck source=/dev/null
+  source "$SECRETS_FILE"
+  set +a
+
+  for var in PIHOLE_PASSWORD TS_AUTHKEY VPN_USER VPN_PWD IMMICH_DB_PASSWORD; do
+    require_env_var "$var"
+  done
 }
 
 require_command docker
@@ -47,6 +68,8 @@ validate_file "$COMPOSE_DIR/helper/hwaccel.ml.yml"
 validate_file "$COMPOSE_DIR/utility.yml"
 
 chmod 600 "$SECRETS_FILE"
+
+run_preflight_checks
 
 run_config_check "core only" \
   -f "$COMPOSE_DIR/base.yml" \

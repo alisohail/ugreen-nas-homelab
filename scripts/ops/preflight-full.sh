@@ -14,7 +14,7 @@ run_step() {
   "$@"
 }
 
-# Return success if any of the given container names are currently running.
+# Return success only if all given container names are currently running.
 has_running_container() {
   local docker_names
   # If docker is not available, treat as "no containers running" and let other
@@ -30,11 +30,11 @@ has_running_container() {
   fi
   local name
   for name in "$@"; do
-    if printf '%s\n' "$docker_names" | grep -Fxq -- "$name"; then
-      return 0
+    if ! printf '%s\n' "$docker_names" | grep -Fxq -- "$name"; then
+      return 1
     fi
   done
-  return 1
+  return 0
 }
 
 echo "=== Full Preflight ==="

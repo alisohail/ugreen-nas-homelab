@@ -143,7 +143,7 @@ ALL_FILES=(
   -f "$COMPOSE_DIR/utility.yml"
 )
 
-BASE_CMD=(docker compose --project-name nas --env-file "$ENV_FILE" --env-file "$SECRETS_FILE")
+BASE_CMD=(docker compose --project-name "${COMPOSE_PROJECT_NAME:-nas}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE")
 
 if [ $# -gt 0 ]; then
   CONTAINERS=("$@")

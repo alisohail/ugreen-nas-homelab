@@ -19,7 +19,7 @@ require_command() {
 require_env_var() {
   local var_name="$1"
   if [ -z "${!var_name:-}" ]; then
-    echo "ERROR: required variable $var_name is not set in $ENV_FILE"
+    echo "ERROR: required variable $var_name is not set in env files"
     exit 1
   fi
 }
@@ -119,9 +119,15 @@ run_preflight_checks() {
   set -a
   # shellcheck source=/dev/null
   source "$ENV_FILE"
+  # shellcheck source=/dev/null
+  source "$SECRETS_FILE"
   set +a
 
   for var in PROXY_SUBNET INTERNAL_SUBNET VPN_SUBNET LAN_SUBNET MACVLAN_SUBNET MACVLAN_IP_RANGE SSD_VOLUME_ROOT HHD_VOLUME_ROOT CONFIG_ROOT MEDIA_ROOT BACKUP_ROOT PHOTOS_ROOT; do
+    require_env_var "$var"
+  done
+
+  for var in PIHOLE_PASSWORD TS_AUTHKEY VPN_USER VPN_PWD IMMICH_DB_PASSWORD; do
     require_env_var "$var"
   done
 
@@ -236,7 +242,6 @@ if [[ " ${STACKS[*]} " == *" media "* ]]; then
   ensure_owned_dir "${CONFIG_BASE}/media/bazarr"
   ensure_owned_dir "${CONFIG_BASE}/media/seerr"
   ensure_owned_dir "${CONFIG_BASE}/media/recyclarr"
-  ensure_owned_dir "${CONFIG_BASE}/media/flaresolverr"
   ensure_owned_dir "${CONFIG_BASE}/media/jellyfin/config"
   ensure_owned_dir "${CONFIG_BASE}/media/jellyfin/cache"
 fi
@@ -267,8 +272,8 @@ echo "  Env file     : $ENV_FILE"
 echo "  Secrets file : $SECRETS_FILE"
 echo ""
 
-docker compose --project-name nas --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "${FILES[@]}" up -d --remove-orphans
+docker compose --project-name "${COMPOSE_PROJECT_NAME:-nas}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "${FILES[@]}" up -d --remove-orphans
 
 echo ""
 echo "=== Running containers ==="
-docker compose --project-name nas --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "${FILES[@]}" ps
+docker compose --project-name "${COMPOSE_PROJECT_NAME:-nas}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "${FILES[@]}" ps
