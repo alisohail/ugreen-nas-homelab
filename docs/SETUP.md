@@ -90,6 +90,26 @@ Put this repo at:
 /volume2/docker/
 ```
 
+Recommended (clone with git):
+
+```bash
+ssh root@YOUR_NAS_IP
+mkdir -p /volume2
+cd /volume2
+git clone https://github.com/<your-user-or-org>/ugreen-nas-homelab.git docker
+cd /volume2/docker
+```
+
+If `/volume2/docker` already exists and is a git repo, update it instead:
+
+```bash
+ssh root@YOUR_NAS_IP
+cd /volume2/docker
+git pull --ff-only
+```
+
+If `git` is not available on your NAS, you can still copy files manually/SCP as long as the final path is exactly `/volume2/docker`.
+
 Expected layout:
 
 ```text

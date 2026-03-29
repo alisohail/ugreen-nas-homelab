@@ -35,6 +35,13 @@ cd /volume2/docker
 bash scripts/compose.validate.sh
 ```
 
+### Verify host compatibility (UGOS prerequisites)
+
+```bash
+cd /volume2/docker
+bash scripts/ops/host-compat-check.sh
+```
+
 ### First-run or redeploy
 
 ```bash

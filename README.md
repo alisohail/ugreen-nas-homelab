@@ -21,7 +21,6 @@ A Docker Compose homelab stack for UGREEN NAS focused on:
 5. [5. Why The Docs Are Split](#5-why-the-docs-are-split)
 6. [6. Update Safety](#6-update-safety)
 7. [7. Important Safety Checks](#7-important-safety-checks)
-8. [8. Related Files](#8-related-files)
 
 ## 1. Quick Start
 
@@ -81,6 +80,7 @@ chmod 600 ./.secrets.env
 | `scripts/ops/backup-verify.sh` | Check backup paths, writability, recent artifacts, and health |
 | `scripts/ops/print-image-lock-env.sh` | Print env vars that freeze the currently running image tags |
 | `scripts/ops/preflight-full.sh` | Run compose validation, VPN leak test, and backup verification in one command |
+| `scripts/ops/host-compat-check.sh` | Verify host command/capability compatibility for UGOS before deployment |
 
 ## 5. Why The Docs Are Split
 
@@ -143,11 +143,3 @@ bash scripts/ops/vpn-leak-test.sh
 cd /volume2/docker
 bash scripts/ops/backup-verify.sh
 ```
-
-## 8. Related Files
-
-- [compose/_stack-template.yml.example](compose/_stack-template.yml.example)
-- [scripts/docker-compose-up.sh](scripts/docker-compose-up.sh)
-- [scripts/docker-compose-restart.sh](scripts/docker-compose-restart.sh)
-- [scripts/compose.validate.sh](scripts/compose.validate.sh)
-- [docs/EXTENDING.md](docs/EXTENDING.md)

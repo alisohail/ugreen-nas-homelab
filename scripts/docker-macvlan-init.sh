@@ -6,7 +6,31 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 ENV_FILE="$PROJECT_DIR/.env"
 
+require_command() {
+  local command_name="$1"
+  if ! command -v "$command_name" >/dev/null 2>&1; then
+    echo "ERROR: required command '$command_name' is not available"
+    exit 1
+  fi
+}
+
+require_root() {
+  if [ "${EUID:-$(id -u)}" -ne 0 ]; then
+    echo "ERROR: this script must be run as root (use sudo)"
+    exit 1
+  fi
+}
+
+require_root
+require_command ip
+require_command ping
+require_command tee
+require_command date
+
 if [[ "$1" == "--install" ]]; then
+  require_command systemctl
+  require_command realpath
+
   SERVICE_PATH="/etc/systemd/system/docker-macvlan-init.service"
   CURRENT_SCRIPT="$(realpath "${BASH_SOURCE[0]}")"
 
