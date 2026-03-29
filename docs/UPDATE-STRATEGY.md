@@ -106,6 +106,37 @@ You can also restart specific containers directly, for example:
 bash scripts/docker-compose-restart.sh sonarr radarr
 ```
 
+Service name reference (use these exact names with `scripts/docker-compose-restart.sh <name...>`):
+
+| Stack | Service name |
+| --- | --- |
+| Core | `pihole` |
+| Core | `npm` |
+| Core | `tailscale` |
+| Core | `portainer` |
+| Core | `deunhealth` |
+| Core | `watchtower` |
+| Core | `homepage` |
+| Media | `gluetun` |
+| Media | `qbittorrent` |
+| Media | `sabnzbd` |
+| Media | `prowlarr` |
+| Media | `flaresolverr` |
+| Media | `sonarr` |
+| Media | `radarr` |
+| Media | `jellyfin` |
+| Media | `seerr` |
+| Media | `bazarr` |
+| Media | `recyclarr` |
+| Photos | `immich-postgres` |
+| Photos | `immich-redis` |
+| Photos | `immich-server` |
+| Photos | `immich-machine-learning` |
+| Utility | `homeassistant` |
+| Utility | `dozzle` |
+| Utility | `duplicati` |
+| Utility | `uptime-kuma` |
+
 Example:
 
 ```bash
