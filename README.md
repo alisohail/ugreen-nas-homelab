@@ -74,7 +74,7 @@ chmod 600 ./.secrets.env
 | `scripts/compose.validate.sh` | Validate all compose combinations |
 | `scripts/docker-compose-up.sh` | First-run deploy and stack startup |
 | `scripts/docker-compose-restart.sh` | Restart one container or a full stack safely |
-| `scripts/env-macvlan-autofill.sh` | Auto-detect and fill MACVLAN-related `.env` values with IP conflict checks |
+| `scripts/env-network-autofill.sh` | Auto-detect and fill network-related `.env` values with IP/subnet conflict checks |
 | `scripts/docker-macvlan-init.sh` | Install or run the macvlan host bridge helper |
 | `scripts/docker-macvlan-uninstall.sh` | Remove the macvlan host bridge helper |
 | `scripts/ops/vpn-leak-test.sh` | Confirm qBittorrent is using Gluetun and not your host IP |

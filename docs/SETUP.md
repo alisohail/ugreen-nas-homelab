@@ -60,13 +60,13 @@ Preferred (auto-detect + conflict-checked suggestions):
 
 ```bash
 cd /volume2/docker
-bash scripts/env-macvlan-autofill.sh
+bash scripts/env-network-autofill.sh
 ```
 
 If the output looks correct, apply it directly to `.env`:
 
 ```bash
-bash scripts/env-macvlan-autofill.sh --write
+bash scripts/env-network-autofill.sh --write
 ```
 
 Manual lookup commands (if you want to verify or override):
@@ -149,17 +149,17 @@ Optional helper for MACVLAN network values:
 
 ```bash
 cd /volume2/docker
-bash scripts/env-macvlan-autofill.sh
+bash scripts/env-network-autofill.sh
 ```
 
 If the detected values look correct, apply them:
 
 ```bash
-bash scripts/env-macvlan-autofill.sh --write
+bash scripts/env-network-autofill.sh --write
 ```
 
-The script updates these keys in `.env`: `LAN_PARENT`, `LAN_SUBNET`, `MACVLAN_SUBNET`, `MACVLAN_GATEWAY`, `MACVLAN_IP_RANGE`, `HOST_MACVLAN_IP`, `PIHOLE_MACVLAN_IP`.
-It also checks candidate IPs against local interface addresses, ping replies, and neighbor cache before selecting them.
+The script updates these keys in `.env`: `PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`, `LAN_PARENT`, `LAN_SUBNET`, `MACVLAN_SUBNET`, `MACVLAN_GATEWAY`, `MACVLAN_IP_RANGE`, `HOST_MACVLAN_IP`, `PIHOLE_MACVLAN_IP`.
+It checks candidate IPs against local interface addresses, ping replies, and neighbor cache before selecting them, and it also checks Docker network subnets to avoid overlap when assigning `PROXY_SUBNET`, `INTERNAL_SUBNET`, and `VPN_SUBNET`.
 
 ### 4A) Safe defaults you can keep for now
 

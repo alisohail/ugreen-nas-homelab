@@ -14,7 +14,7 @@ usage() {
 Auto-detect and fill MACVLAN network values in .env.
 
 Usage:
-  bash scripts/env-macvlan-autofill.sh [--write] [--yes] [--env-file PATH]
+  bash scripts/env-network-autofill.sh [--write] [--yes] [--env-file PATH]
 
 Options:
   --write          Apply detected values to .env (default is dry-run)
@@ -23,6 +23,9 @@ Options:
   -h, --help       Show this help
 
 Updates these keys:
+  PROXY_SUBNET
+  INTERNAL_SUBNET
+  VPN_SUBNET
   LAN_PARENT
   LAN_SUBNET
   MACVLAN_SUBNET
@@ -34,6 +37,7 @@ Updates these keys:
 Notes:
 - This script prefers the last /28 block in your detected LAN subnet for MACVLAN_IP_RANGE.
 - It checks candidate IPs against local interface addresses, ping replies, and ARP neighbor cache.
+- It checks Docker bridge subnets and reassigns PROXY/INTERNAL/VPN subnets if conflicts are found.
 - Run this on the NAS where Docker will run.
 EOF
 }
@@ -104,6 +108,161 @@ cidr_bounds() {
   network=$(( host_int & mask ))
   broadcast=$(( network | (0xFFFFFFFF ^ mask) ))
   echo "$network $broadcast"
+}
+
+validate_cidr() {
+  local cidr="$1"
+  local ip prefix
+
+  IFS=/ read -r ip prefix <<< "$cidr"
+  if [ -z "$ip" ] || [ -z "$prefix" ] || [[ ! "$prefix" =~ ^[0-9]+$ ]]; then
+    return 1
+  fi
+  if [ "$prefix" -lt 0 ] || [ "$prefix" -gt 32 ]; then
+    return 1
+  fi
+  validate_ipv4 "$ip"
+}
+
+cidr_overlaps() {
+  local left="$1"
+  local right="$2"
+  local left_start left_end right_start right_end
+
+  read -r left_start left_end <<< "$(cidr_bounds "$left")"
+  read -r right_start right_end <<< "$(cidr_bounds "$right")"
+
+  if [ "$left_start" -le "$right_end" ] && [ "$right_start" -le "$left_end" ]; then
+    return 0
+  fi
+
+  return 1
+}
+
+get_env_value() {
+  local key="$1"
+  awk -v k="$key" '
+    $0 ~ "^" k "=" {
+      print substr($0, index($0, "=") + 1)
+      exit
+    }
+  ' "$ENV_FILE"
+}
+
+collect_external_docker_subnets() {
+  local project_name network_id network_name subnet
+
+  if ! command -v docker >/dev/null 2>&1; then
+    return 0
+  fi
+
+  if ! docker info >/dev/null 2>&1; then
+    return 0
+  fi
+
+  project_name="$(get_env_value COMPOSE_PROJECT_NAME)"
+  if [ -z "$project_name" ]; then
+    project_name="nas"
+  fi
+
+  while IFS= read -r network_id; do
+    [ -z "$network_id" ] && continue
+    network_name="$(docker network inspect --format '{{.Name}}' "$network_id" 2>/dev/null || true)"
+
+    case "$network_name" in
+      "${project_name}_proxy"|"${project_name}_internal"|"${project_name}_vpn"|"${project_name}_macvlan")
+        continue
+        ;;
+    esac
+
+    while IFS= read -r subnet; do
+      [ -z "$subnet" ] && continue
+      if validate_cidr "$subnet"; then
+        EXTERNAL_DOCKER_SUBNETS+=("$subnet")
+      fi
+    done < <(docker network inspect --format '{{range .IPAM.Config}}{{println .Subnet}}{{end}}' "$network_id" 2>/dev/null || true)
+  done < <(docker network ls -q 2>/dev/null || true)
+}
+
+subnet_available() {
+  local candidate="$1"
+  local existing
+
+  if ! validate_cidr "$candidate"; then
+    return 1
+  fi
+
+  if cidr_overlaps "$candidate" "$macvlan_subnet"; then
+    return 1
+  fi
+
+  for existing in "${SELECTED_DOCKER_SUBNETS[@]:-}"; do
+    if cidr_overlaps "$candidate" "$existing"; then
+      return 1
+    fi
+  done
+
+  for existing in "${EXTERNAL_DOCKER_SUBNETS[@]:-}"; do
+    if cidr_overlaps "$candidate" "$existing"; then
+      return 1
+    fi
+  done
+
+  return 0
+}
+
+find_next_free_private_subnet() {
+  local second third candidate
+
+  for second in $(seq 20 31); do
+    for third in $(seq 0 255); do
+      candidate="172.${second}.${third}.0/24"
+      if subnet_available "$candidate"; then
+        echo "$candidate"
+        return 0
+      fi
+    done
+  done
+
+  for second in $(seq 16 19); do
+    for third in $(seq 0 255); do
+      candidate="172.${second}.${third}.0/24"
+      if subnet_available "$candidate"; then
+        echo "$candidate"
+        return 0
+      fi
+    done
+  done
+
+  return 1
+}
+
+pick_docker_subnet() {
+  local label="$1"
+  local current="$2"
+  local preferred="$3"
+
+  if [ -n "$current" ] && subnet_available "$current"; then
+    SELECTED_DOCKER_SUBNETS+=("$current")
+    echo "$current"
+    return 0
+  fi
+
+  if subnet_available "$preferred"; then
+    SELECTED_DOCKER_SUBNETS+=("$preferred")
+    echo "$preferred"
+    return 0
+  fi
+
+  local fallback
+  if fallback="$(find_next_free_private_subnet)"; then
+    SELECTED_DOCKER_SUBNETS+=("$fallback")
+    echo "$fallback"
+    return 0
+  fi
+
+  echo "ERROR: could not find available subnet for $label" >&2
+  return 1
 }
 
 is_local_ip_assigned() {
@@ -275,6 +434,10 @@ fi
 read -r lan_start lan_end <<< "$(cidr_bounds "$iface_cidr")"
 macvlan_subnet="$(int_to_ip "$lan_start")/$lan_prefix"
 
+EXTERNAL_DOCKER_SUBNETS=()
+SELECTED_DOCKER_SUBNETS=()
+collect_external_docker_subnets
+
 range_prefix=28
 if [ "$lan_prefix" -gt 28 ]; then
   range_prefix="$lan_prefix"
@@ -323,7 +486,18 @@ else
   exit 1
 fi
 
+current_proxy_subnet="$(get_env_value PROXY_SUBNET)"
+current_internal_subnet="$(get_env_value INTERNAL_SUBNET)"
+current_vpn_subnet="$(get_env_value VPN_SUBNET)"
+
+proxy_subnet="$(pick_docker_subnet "PROXY_SUBNET" "$current_proxy_subnet" "172.20.0.0/24")"
+internal_subnet="$(pick_docker_subnet "INTERNAL_SUBNET" "$current_internal_subnet" "172.21.0.0/24")"
+vpn_subnet="$(pick_docker_subnet "VPN_SUBNET" "$current_vpn_subnet" "172.22.0.0/24")"
+
 echo "=== Detected network values ==="
+echo "PROXY_SUBNET=$proxy_subnet"
+echo "INTERNAL_SUBNET=$internal_subnet"
+echo "VPN_SUBNET=$vpn_subnet"
 echo "LAN_PARENT=$default_iface"
 echo "LAN_SUBNET=$macvlan_subnet"
 echo "MACVLAN_SUBNET=$macvlan_subnet"
@@ -336,7 +510,7 @@ echo ""
 if [ "$WRITE_MODE" != "true" ]; then
   echo "Dry-run only. No files changed."
   echo "Apply these values with:"
-  echo "  bash scripts/env-macvlan-autofill.sh --write"
+  echo "  bash scripts/env-network-autofill.sh --write"
   exit 0
 fi
 
@@ -356,6 +530,9 @@ backup_file="${ENV_FILE}.bak.$(date +%Y%m%d-%H%M%S)"
 cp "$ENV_FILE" "$backup_file"
 
 env_set_key "LAN_PARENT" "$default_iface"
+env_set_key "PROXY_SUBNET" "$proxy_subnet"
+env_set_key "INTERNAL_SUBNET" "$internal_subnet"
+env_set_key "VPN_SUBNET" "$vpn_subnet"
 env_set_key "LAN_SUBNET" "$macvlan_subnet"
 env_set_key "MACVLAN_SUBNET" "$macvlan_subnet"
 env_set_key "MACVLAN_GATEWAY" "$default_gateway"
