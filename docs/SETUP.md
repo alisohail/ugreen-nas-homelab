@@ -130,6 +130,22 @@ nano /volume2/docker/.env
 nano /volume2/docker/.secrets.env
 ```
 
+Optional helper for MACVLAN network values:
+
+```bash
+cd /volume2/docker
+bash scripts/env-macvlan-autofill.sh
+```
+
+If the detected values look correct, apply them:
+
+```bash
+bash scripts/env-macvlan-autofill.sh --write
+```
+
+The script updates these keys in `.env`: `LAN_PARENT`, `LAN_SUBNET`, `MACVLAN_SUBNET`, `MACVLAN_GATEWAY`, `MACVLAN_IP_RANGE`, `HOST_MACVLAN_IP`, `PIHOLE_MACVLAN_IP`.
+It also checks candidate IPs against local interface addresses, ping replies, and neighbor cache before selecting them.
+
 ### 4A) Safe defaults you can keep for now
 
 - Docker internal subnets (`PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`) are usually fine as-is.
