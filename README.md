@@ -55,7 +55,7 @@ flowchart LR
 	remote((Remote Client))
 	tailnet((Tailscale Network))
 	nasHost[UGREEN NAS Host]
-	tailscale[Tailscale\n(host network)]
+	tailscale["Tailscale (host network)"]
 
 	subgraph ProxyNet[proxy network]
 		npm[Nginx Proxy Manager]
