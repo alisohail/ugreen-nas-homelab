@@ -65,6 +65,21 @@ Recommended storage split:
 
 Optional manual network checks (no repo files needed yet):
 
+Preferred (auto-detect + conflict-checked suggestions):
+
+```bash
+cd /volume2/docker
+bash scripts/env-macvlan-autofill.sh
+```
+
+If the output looks correct, apply it directly to `.env`:
+
+```bash
+bash scripts/env-macvlan-autofill.sh --write
+```
+
+Manual lookup commands (if you want to verify or override):
+
 ```bash
 # Show active interfaces and IPv4 addresses (helps pick LAN_PARENT and NAS IP)
 ip -br -4 addr
