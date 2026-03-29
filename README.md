@@ -49,6 +49,10 @@ chmod 600 ./.secrets.env
 
 ## 2. Network Diagram
 
+![UGREEN NAS Homelab User-Friendly Network Flow](docs/network-flow-infographic.svg)
+
+Technical Mermaid version:
+
 ```mermaid
 flowchart LR
 	lan((LAN Clients))
