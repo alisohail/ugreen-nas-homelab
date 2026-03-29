@@ -17,6 +17,10 @@ require_command() {
 
 # Try each URL in order; return the first non-empty response.
 get_host_ip() {
+  if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
+    echo "FAIL: neither curl nor wget is available on the host; at least one is required for IP lookup" >&2
+    return 1
+  fi
   local url result
   for url in "${_IP_CHECK_URLS[@]}"; do
     result=""
@@ -67,6 +71,8 @@ require_running_container() {
 }
 
 require_command docker
+require_command awk
+require_command tr
 
 require_running_container gluetun
 require_running_container qbittorrent

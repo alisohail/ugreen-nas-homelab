@@ -19,7 +19,7 @@ Usage:
 Options:
   --write          Apply detected values to .env (default is dry-run)
   --yes            Skip confirmation prompt in --write mode
-  --env-file PATH  Use a specific env file path (default: /volume2/docker/.env)
+  --env-file PATH  Use a specific env file path (default: PROJECT_DIR/.env)
   -h, --help       Show this help
 
 Updates these keys:
