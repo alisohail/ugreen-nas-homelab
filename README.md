@@ -51,9 +51,11 @@ chmod 600 ./.secrets.env
 
 ```mermaid
 flowchart LR
-	internet((Internet))
 	lan((LAN Clients))
+	remote((Remote Client))
+	tailnet((Tailscale Network))
 	nasHost[UGREEN NAS Host]
+	tailscale[Tailscale\n(host network)]
 
 	subgraph ProxyNet[proxy network]
 		npm[Nginx Proxy Manager]
@@ -93,7 +95,10 @@ flowchart LR
 	piholeLan --- piholeProxy
 
 	lan -->|HTTPS/HTTP| npm
-	internet -->|VPN egress| gluetun
+	remote -->|Tailnet access| tailnet
+	tailnet --> tailscale
+	tailscale --> nasHost
+	nasHost --> npm
 
 	qbt -. network_mode:service:gluetun .- gluetun
 	sab -. network_mode:service:gluetun .- gluetun
