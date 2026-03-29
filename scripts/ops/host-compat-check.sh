@@ -97,13 +97,13 @@ if has_command systemctl; then
   fi
 fi
 
-if ip route show default | awk 'NR==1{exit 0} END{exit 1}'; then
+if ip route show default | awk 'END{exit NR?0:1}'; then
   pass "default route detected"
 else
   fail "no default route detected"
 fi
 
-if ip -4 -o addr show scope global | awk 'NR==1{exit 0} END{exit 1}'; then
+if ip -4 -o addr show scope global | awk 'END{exit NR?0:1}'; then
   pass "global IPv4 address detected"
 else
   fail "no global IPv4 address detected"

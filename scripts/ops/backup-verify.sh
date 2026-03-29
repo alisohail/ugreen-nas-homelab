@@ -76,6 +76,7 @@ check_container_health() {
 require_command docker
 require_command df
 require_command find
+require_command awk
 
 if [ ! -f "$ENV_FILE" ]; then
   echo "FAIL: .env file not found at $ENV_FILE"
