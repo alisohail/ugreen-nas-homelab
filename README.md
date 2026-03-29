@@ -15,12 +15,13 @@ A Docker Compose homelab stack for UGREEN NAS focused on:
 ## Table of Contents
 
 1. [1. Quick Start](#1-quick-start)
-2. [2. Documentation Map](#2-documentation-map)
-3. [3. Stack Overview](#3-stack-overview)
-4. [4. Included Helper Scripts](#4-included-helper-scripts)
-5. [5. Why The Docs Are Split](#5-why-the-docs-are-split)
-6. [6. Update Safety](#6-update-safety)
-7. [7. Important Safety Checks](#7-important-safety-checks)
+2. [2. Network Diagram](#2-network-diagram)
+3. [3. Documentation Map](#3-documentation-map)
+4. [4. Stack Overview](#4-stack-overview)
+5. [5. Included Helper Scripts](#5-included-helper-scripts)
+6. [6. Why The Docs Are Split](#6-why-the-docs-are-split)
+7. [7. Update Safety](#7-update-safety)
+8. [8. Important Safety Checks](#8-important-safety-checks)
 
 ## 1. Quick Start
 
@@ -46,7 +47,78 @@ chmod +x ./scripts/*.sh ./scripts/ops/*.sh
 chmod 600 ./.secrets.env
 ```
 
-## 2. Documentation Map
+## 2. Network Diagram
+
+```mermaid
+flowchart LR
+	internet((Internet))
+	lan((LAN Clients))
+	nasHost[UGREEN NAS Host]
+
+	subgraph ProxyNet[proxy network]
+		npm[Nginx Proxy Manager]
+		piholeProxy[Pi-hole]
+		jellyfin[Jellyfin]
+		seerr[Overseerr]
+		bazarr[Bazarr]
+		immich[Immich Server]
+		homepage[Homepage]
+		portainer[Portainer]
+		dozzle[Dozzle]
+		duplicati[Duplicati]
+		kuma[Uptime Kuma]
+		gluetun[Gluetun]
+	end
+
+	subgraph InternalNet[internal network]
+		immichDb[Immich Postgres]
+		immichRedis[Immich Redis]
+		immichMl[Immich ML]
+	end
+
+	subgraph VpnNet[vpn network]
+		qbt[qBittorrent]
+		sab[SABnzbd]
+		sonarr[Sonarr]
+		radarr[Radarr]
+		prowlarr[Prowlarr]
+		flaresolverr[Flaresolverr]
+	end
+
+	subgraph MacvlanNet[macvlan network]
+		piholeLan[Pi-hole LAN IP]
+	end
+
+	lan -->|DNS :53| piholeLan
+	piholeLan --- piholeProxy
+
+	lan -->|HTTPS/HTTP| npm
+	internet -->|VPN egress| gluetun
+
+	qbt -. network_mode:service:gluetun .- gluetun
+	sab -. network_mode:service:gluetun .- gluetun
+	sonarr -. network_mode:service:gluetun .- gluetun
+	radarr -. network_mode:service:gluetun .- gluetun
+	prowlarr -. network_mode:service:gluetun .- gluetun
+	flaresolverr -. network_mode:service:gluetun .- gluetun
+
+	npm --> jellyfin
+	npm --> seerr
+	npm --> bazarr
+	npm --> immich
+	npm --> homepage
+	npm --> portainer
+	npm --> dozzle
+	npm --> duplicati
+	npm --> kuma
+	npm --> gluetun
+
+	immich --> immichDb
+	immich --> immichRedis
+	immich --> immichMl
+```
+
+## 3. Documentation Map
 
 | Document | Purpose |
 | --- | --- |
@@ -57,7 +129,7 @@ chmod 600 ./.secrets.env
 | [docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) | Image pinning and controlled update policy |
 | [docs/EXTENDING.md](docs/EXTENDING.md) | Checklist for adding future services and stack files safely |
 
-## 3. Stack Overview
+## 4. Stack Overview
 
 | Stack file | Purpose | Main services |
 | --- | --- | --- |
@@ -66,7 +138,7 @@ chmod 600 ./.secrets.env
 | `compose/photo.yml` | Photo stack | Immich server, machine learning, Postgres, Redis |
 | `compose/utility.yml` | Utility stack | Home Assistant, Dozzle, Duplicati, Uptime Kuma |
 
-## 4. Included Helper Scripts
+## 5. Included Helper Scripts
 
 | File | Purpose |
 | --- | --- |
@@ -82,7 +154,7 @@ chmod 600 ./.secrets.env
 | `scripts/ops/preflight-full.sh` | Run compose validation, VPN leak test, and backup verification in one command |
 | `scripts/ops/host-compat-check.sh` | Verify host command/capability compatibility for UGOS before deployment |
 
-## 5. Why The Docs Are Split
+## 6. Why The Docs Are Split
 
 Yes, splitting the old giant README is the right move here.
 
@@ -97,7 +169,7 @@ The `docs/` folder should hold the detailed manuals.
 
 If you add future services, use [docs/EXTENDING.md](docs/EXTENDING.md) so you do not miss script, backup, or image-lock updates.
 
-## 6. Update Safety
+## 7. Update Safety
 
 This repo now supports controlled image pinning.
 
@@ -114,7 +186,7 @@ Full workflow:
 
 - [docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md)
 
-## 7. Important Safety Checks
+## 8. Important Safety Checks
 
 ### Validate config
 
