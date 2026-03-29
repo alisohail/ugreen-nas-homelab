@@ -16,14 +16,21 @@ run_step() {
 
 # Return success if any of the given container names are currently running.
 has_running_container() {
-  local name
+  local docker_names
   # If docker is not available, treat as "no containers running" and let other
   # checks (like compose validation) surface any real problems.
   if ! command -v docker >/dev/null 2>&1; then
     return 1
   fi
+  # Capture the list of running container names once for efficiency and
+  # to allow exact, line-based matching (including names with hyphens).
+  docker_names="$(docker ps --format '{{.Names}}')" || return 1
+  if [ -z "$docker_names" ]; then
+    return 1
+  fi
+  local name
   for name in "$@"; do
-    if docker ps --format '{{.Names}}' | grep -qw "$name"; then
+    if printf '%s\n' "$docker_names" | grep -Fxq -- "$name"; then
       return 0
     fi
   done

@@ -2,7 +2,10 @@
 
 set -euo pipefail
 
-IP_CHECK_URL="https://ipinfo.io/ip"
+# Primary IP-check endpoint; override with IP_CHECK_URL env var if needed.
+IP_CHECK_URL="${IP_CHECK_URL:-https://ipinfo.io/ip}"
+# Internal ordered list of endpoints: primary first, then fallbacks.
+_IP_CHECK_URLS=("$IP_CHECK_URL" "https://api.ipify.org" "https://icanhazip.com")
 
 require_command() {
   local command_name="$1"
@@ -12,28 +15,45 @@ require_command() {
   fi
 }
 
+# Try each URL in order; return the first non-empty response.
 get_host_ip() {
-  if command -v curl >/dev/null 2>&1; then
-    curl -fsSL --connect-timeout 5 --max-time 10 "$IP_CHECK_URL"
-  elif command -v wget >/dev/null 2>&1; then
-    wget -qO- --timeout=10 "$IP_CHECK_URL"
-  else
-    echo ""
-    return 1
-  fi
+  local url result
+  for url in "${_IP_CHECK_URLS[@]}"; do
+    result=""
+    if command -v curl >/dev/null 2>&1; then
+      result="$(curl -fsSL --connect-timeout 5 --max-time 10 "$url" 2>/dev/null || true)"
+    elif command -v wget >/dev/null 2>&1; then
+      result="$(wget -qO- --timeout=10 "$url" 2>/dev/null || true)"
+    fi
+    if [ -n "$result" ]; then
+      echo "$result"
+      return 0
+    fi
+  done
+  echo ""
+  return 1
 }
 
 container_exec_ip() {
   local container_name="$1"
-  docker exec "$container_name" sh -c '
-    if command -v curl >/dev/null 2>&1; then
-      curl -fsSL --connect-timeout 5 --max-time 10 "$1"
-    elif command -v wget >/dev/null 2>&1; then
-      wget -qO- --timeout=10 "$1"
-    else
-      exit 1
+  local url result
+  for url in "${_IP_CHECK_URLS[@]}"; do
+    result="$(docker exec "$container_name" sh -c '
+      if command -v curl >/dev/null 2>&1; then
+        curl -fsSL --connect-timeout 5 --max-time 10 "$1" 2>/dev/null
+      elif command -v wget >/dev/null 2>&1; then
+        wget -qO- --timeout=10 "$1" 2>/dev/null
+      else
+        exit 1
+      fi
+    ' sh "$url" 2>/dev/null || true)"
+    if [ -n "$result" ]; then
+      echo "$result"
+      return 0
     fi
-  ' sh "$IP_CHECK_URL"
+  done
+  echo ""
+  return 1
 }
 
 require_running_container() {

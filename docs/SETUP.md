@@ -154,9 +154,9 @@ nano /volume2/docker/.secrets.env
 2. Reserve a high range not used by DHCP (example: `192.168.68.240-192.168.68.254`).
 3. Set `MACVLAN_IP_RANGE` to that block (`192.168.68.240/28` usable hosts are typically `.241-.254`).
 4. Pick a free Pi-hole IP in that reserved block:
-	- `PIHOLE_MACVLAN_IP=192.168.68.241`
+  - `PIHOLE_MACVLAN_IP=192.168.68.241`
 5. Pick a free host bridge IP on the same LAN and make sure it does not conflict:
-	- `HOST_MACVLAN_IP=192.168.68.239` (common choice in this stack)
+  - `HOST_MACVLAN_IP=192.168.68.239` (common choice in this stack)
 
 If your router uses a different subnet (for example `192.168.1.x`), replace all `192.168.68.x` examples with your own network.
 
