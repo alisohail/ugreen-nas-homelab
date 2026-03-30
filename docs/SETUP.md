@@ -6,37 +6,30 @@ This is the complete Step 1 to Step 11 setup path, written for first-time and no
 
 If a value feels confusing (especially networking), use the "Where do I find this?" notes in each step.
 
+Before you start, keep these terms in mind: NAS IP (your NAS address), Router/Gateway IP (your router address), Subnet (your home network block), DHCP range (auto-assigned router IP range), macvlan IP range (reserved IP block outside DHCP for this stack), and `LAN_PARENT` (the NAS network interface, usually `eth0`).
+
 ## Table of Contents
 
-1. [1. Before Step 1 - Quick Glossary (Plain English)](#1-before-step-1-quick-glossary-plain-english)
-2. [2. Step 1 - Before You Begin](#2-step-1-before-you-begin)
-3. [3. Step 2 - Copy Files To The NAS](#3-step-2-copy-files-to-the-nas)
-4. [4. Step 3 - Create Local Env Files](#4-step-3-create-local-env-files)
-5. [5. Step 4 - Fill In Your Settings (Most Important Step)](#5-step-4-fill-in-your-settings-most-important-step)
-6. [6. Step 5 - Install The Macvlan Bridge](#6-step-5-install-the-macvlan-bridge)
-7. [7. Step 6 - Validate The Compose Config](#7-step-6-validate-the-compose-config)
-8. [8. Step 7 - Start The Stack](#8-step-7-start-the-stack)
-9. [9. Step 8 - Configure Each App](#9-step-8-configure-each-app)
-10. [10. Step 9 - Configure DNS, HTTPS, and Remote Access](#10-step-9-configure-dns-https-and-remote-access)
-11. [11. Step 10 - Turn On Monitoring, Safety Checks, and Backups](#11-step-10-turn-on-monitoring-safety-checks-and-backups)
-12. [12. Step 11 - Final Acceptance Checklist](#12-step-11-final-acceptance-checklist)
+1. [1. Step 1 - Before You Begin](#1-step-1-before-you-begin)
+2. [2. Step 2 - Copy Files To The NAS](#2-step-2-copy-files-to-the-nas)
+3. [3. Step 3 - Create Local Env Files](#3-step-3-create-local-env-files)
+4. [4. Step 4 - Fill In Your Settings (Most Important Step)](#4-step-4-fill-in-your-settings-most-important-step)
+5. [5. Step 5 - Install The Macvlan Bridge](#5-step-5-install-the-macvlan-bridge)
+6. [6. Step 6 - Validate The Compose Config](#6-step-6-validate-the-compose-config)
+7. [7. Step 7 - Start The Stack](#7-step-7-start-the-stack)
+8. [8. Step 8 - Configure Each App](#8-step-8-configure-each-app)
+9. [9. Step 9 - Configure DNS, HTTPS, and Remote Access](#9-step-9-configure-dns-https-and-remote-access)
+10. [10. Step 10 - Turn On Monitoring, Safety Checks, and Backups](#10-step-10-turn-on-monitoring-safety-checks-and-backups)
+11. [11. Step 11 - Final Acceptance Checklist](#11-step-11-final-acceptance-checklist)
 
-## 1. Before Step 1 - Quick Glossary (Plain English)
-
-- NAS IP: your NAS address on your home network (example: `192.168.68.10`)
-- Router/Gateway IP: your router address (example: `192.168.68.1`)
-- Subnet: your home network block (example: `192.168.68.0/24`)
-- DHCP range: the IP addresses your router auto-assigns (example: `192.168.68.100-192.168.68.199`)
-- macvlan IP range: a small reserved IP block outside DHCP, used by Pi-hole in this stack
-- Interface (`LAN_PARENT`): the NAS network adapter Docker should use (usually `eth0`)
-
-## 2. Step 1 - Before You Begin
+## 1. Step 1 - Before You Begin
 
 Check these off first:
 
 - Docker is installed on the NAS
+- Git is installed on the NAS (or you plan to copy files manually/SCP)
 - SSH is enabled
-- You can access your router admin page
+- Make sure port 80 and 443 are free and not used my nas.
 - You have VPN credentials for Gluetun
 - You have a Tailscale account
 - You have a domain (only needed if you want public HTTPS hostnames)
@@ -48,28 +41,7 @@ Recommended storage split:
 | `/volume1` | media library, photos, backups |
 | `/volume2` | Docker config and this repo |
 
-Where do I find this?
-
-- NAS IP: NAS web UI, or run `ip -4 addr` in SSH
-- Router IP + DHCP range: router web UI (often under LAN, DHCP, or Network)
-- VPN credentials: your VPN provider dashboard/account page
-
-Useful commands to collect network values quickly:
-
-Preferred (auto-detect + conflict-checked suggestions):
-
-```bash
-cd /volume2/docker
-bash scripts/env-network-autofill.sh
-```
-
-If the output looks correct, apply it directly to `.env`:
-
-```bash
-bash scripts/env-network-autofill.sh --write
-```
-
-Manual lookup commands (if you want to verify or override):
+Optional manual network checks (no repo files needed yet):
 
 ```bash
 # Show active interfaces and IPv4 addresses (helps pick LAN_PARENT and NAS IP)
@@ -82,7 +54,7 @@ ip route | awk '/default/ {print $3}'
 ip route | awk '$1 ~ /\// {print $1}'
 ```
 
-## 3. Step 2 - Copy Files To The NAS
+## 2. Step 2 - Copy Files To The NAS
 
 Put this repo at:
 
@@ -90,13 +62,27 @@ Put this repo at:
 /volume2/docker/
 ```
 
+Quick Git check (run over SSH on your NAS):
+
+```bash
+git --version
+```
+
+If that command fails, install Git from your NAS package manager/app store first, then continue.
+
+Recommended install paths:
+
+- UGREEN / Synology / QNAP style UI: open Package Center/App Center, search for `git`, install.
+- Debian/Ubuntu shell: `apt update && apt install -y git`
+- Alpine shell: `apk add git`
+
 Recommended (clone with git):
 
 ```bash
 ssh root@YOUR_NAS_IP
 mkdir -p /volume2
 cd /volume2
-git clone https://github.com/<your-user-or-org>/ugreen-nas-homelab.git docker
+git clone https://github.com/alisohail/ugreen-nas-homelab.git docker
 cd /volume2/docker
 ```
 
@@ -140,7 +126,7 @@ Tip:
 
 - If `ssh root@YOUR_NAS_IP` fails, enable SSH in NAS settings first.
 
-## 4. Step 3 - Create Local Env Files
+## 3. Step 3 - Create Local Env Files
 
 Create real config files from templates:
 
@@ -156,7 +142,7 @@ Why this matters:
 - `.env` holds normal settings (paths, ports, network values).
 - `.secrets.env` holds passwords and keys.
 
-## 5. Step 4 - Fill In Your Settings (Most Important Step)
+## 4. Step 4 - Fill In Your Settings (Most Important Step)
 
 Edit both files:
 
@@ -256,7 +242,7 @@ grep -E '^(PIHOLE_PASSWORD|TS_AUTHKEY|VPN_USER|VPN_PWD|IMMICH_DB_PASSWORD)=' /vo
 
 Keep [compose/helper/hwaccel.ml.yml](../compose/helper/hwaccel.ml.yml) in place even if you don't plan to run the photo stack. The validation script (`scripts/compose.validate.sh`) expects this file to exist, and it is also required by `compose/photo.yml` if you enable the photo stack.
 
-## 6. Step 5 - Install The Macvlan Bridge
+## 5. Step 5 - Install The Macvlan Bridge
 
 Run:
 
@@ -284,7 +270,7 @@ If this fails:
 - Re-check `LAN_PARENT` and all macvlan IP values in `.env`
 - Confirm those IPs are not already in use by another device
 
-## 7. Step 6 - Validate The Compose Config
+## 6. Step 6 - Validate The Compose Config
 
 Run:
 
@@ -301,7 +287,7 @@ What this catches:
 - missing or invalid env values
 - missing Immich helper file for photo stack
 
-## 8. Step 7 - Start The Stack
+## 7. Step 7 - Start The Stack
 
 Run:
 
@@ -326,7 +312,7 @@ Tip:
 
 - First startup may take a few minutes while images download.
 
-## 9. Step 8 - Configure Each App
+## 8. Step 8 - Configure Each App
 
 Use the dedicated guide:
 
@@ -357,7 +343,7 @@ Why this order:
 
 - Downloaders first, then media managers, then DNS/proxy and utilities.
 
-## 10. Step 9 - Configure DNS, HTTPS, and Remote Access
+## 9. Step 9 - Configure DNS, HTTPS, and Remote Access
 
 ### 9A) Pi-hole DNS
 
@@ -433,7 +419,7 @@ docker exec tailscale tailscale status
 
 For remote DNS, add Pi-hole as nameserver in Tailscale admin.
 
-## 11. Step 10 - Turn On Monitoring, Safety Checks, and Backups
+## 10. Step 10 - Turn On Monitoring, Safety Checks, and Backups
 
 ### 10A) Verify VPN kill switch
 
@@ -478,7 +464,7 @@ Recommended jobs:
 | `photos-library` | your `PHOTOS_ROOT`, example: `/volume1/photos` |
 | `media-library` | your media path under `MEDIA_ROOT`, example: `/volume1/docker-media/data/media` |
 
-## 12. Step 11 - Final Acceptance Checklist
+## 11. Step 11 - Final Acceptance Checklist
 
 You are done when all checks below are true:
 
