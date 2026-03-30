@@ -1,0 +1,22 @@
+# Secrets — never commit real credentials
+.env
+.secrets.env
+
+# Runtime logs
+*.log
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Editor artefacts
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

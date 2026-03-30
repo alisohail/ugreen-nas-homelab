@@ -1,0 +1,214 @@
+# Operations Guide
+
+Return to [README](../README.md).
+
+Use this guide after the initial setup is done.
+
+## Table of Contents
+
+1. [1. For Non-Technical Users](#1-for-non-technical-users)
+2. [2. Daily commands](#2-daily-commands)
+3. [3. After changing config](#3-after-changing-config)
+4. [4. Health and safety checks](#4-health-and-safety-checks)
+5. [5. Uptime Kuma recommendations](#5-uptime-kuma-recommendations)
+6. [6. Troubleshooting shortcuts](#6-troubleshooting-shortcuts)
+
+## 1. For Non-Technical Users
+
+Use this simple schedule:
+
+- Before changing settings: run `bash scripts/compose.validate.sh`
+- After changing settings: run `bash scripts/docker-compose-restart.sh`
+- Weekly health check: run `bash scripts/ops/preflight-full.sh`
+
+How to read pass/fail quickly:
+
+- Good: command exits cleanly and prints success text
+- Needs attention: command prints `ERROR`, `FAIL`, or containers show restart loops in `docker ps`
+
+## 2. Daily commands
+
+### Validate before changes
+
+```bash
+cd /volume2/docker
+bash scripts/compose.validate.sh
+```
+
+### Verify host compatibility (UGOS prerequisites)
+
+```bash
+cd /volume2/docker
+bash scripts/ops/host-compat-check.sh
+```
+
+### First-run or redeploy
+
+```bash
+cd /volume2/docker
+sudo bash scripts/docker-compose-up.sh
+```
+
+### Restart one or more containers
+
+```bash
+cd /volume2/docker
+bash scripts/docker-compose-restart.sh sonarr radarr prowlarr
+```
+
+### Restart an entire stack
+
+```bash
+cd /volume2/docker
+bash scripts/docker-compose-restart.sh
+```
+
+### Watch logs
+
+```bash
+docker logs -f gluetun
+docker logs -f qbittorrent
+docker logs -f pihole
+```
+
+### Check running state
+
+```bash
+docker ps --format "table {{.Names}}\t{{.Status}}"
+```
+
+### Check compose project identity
+
+The scripts use `COMPOSE_PROJECT_NAME` from `.env` (default `nas`).
+
+```bash
+grep '^COMPOSE_PROJECT_NAME=' /volume2/docker/.env
+docker compose ls
+docker ps --filter "label=com.docker.compose.project=nas"
+```
+
+If you changed `COMPOSE_PROJECT_NAME` to something else, replace `nas` in the last command.
+
+## 3. After changing config
+
+### `.env` or `.secrets.env`
+
+```bash
+nano /volume2/docker/.env
+nano /volume2/docker/.secrets.env
+bash scripts/compose.validate.sh
+bash scripts/docker-compose-restart.sh
+```
+
+### macvlan-related values
+
+If you change any of these:
+
+- `LAN_PARENT`
+- `HOST_MACVLAN_IP`
+- `PIHOLE_MACVLAN_IP`
+- `MACVLAN_IP_RANGE`
+- `MACVLAN_SUBNET`
+- `MACVLAN_GATEWAY`
+
+Reinstall the bridge service:
+
+```bash
+sudo bash /volume2/docker/scripts/docker-macvlan-init.sh --install
+```
+
+## 4. Health and safety checks
+
+### Full preflight in one command
+
+```bash
+cd /volume2/docker
+bash scripts/ops/preflight-full.sh
+```
+
+This runs, in order:
+
+- `scripts/compose.validate.sh`
+- `scripts/ops/vpn-leak-test.sh`
+- `scripts/ops/backup-verify.sh`
+
+### VPN leak test
+
+```bash
+cd /volume2/docker
+bash scripts/ops/vpn-leak-test.sh
+```
+
+What it checks:
+
+- qBittorrent is using `container:gluetun`
+- qBittorrent public IP matches Gluetun public IP
+- qBittorrent public IP does not match your host public IP
+
+### Backup readiness check
+
+```bash
+cd /volume2/docker
+bash scripts/ops/backup-verify.sh
+```
+
+What it checks:
+
+- required backup paths exist
+- backup root is writable
+- backup root has free space
+- recent backup artifact exists
+- key backup-related containers are healthy enough to trust
+
+Recommended use:
+
+- after compose changes
+- after image updates
+- after env changes
+- before calling the stack healthy again
+
+## 5. Uptime Kuma recommendations
+
+Suggested monitors:
+
+| Monitor | Type | Target |
+| --- | --- | --- |
+| Pi-hole DNS | DNS | `PIHOLE_MACVLAN_IP:53` |
+| Gluetun | HTTP | `http://gluetun:8000/v1/vpn/status` |
+| Jellyfin | HTTP | `http://jellyfin:8096/health` |
+| Immich | HTTP | `http://immich-server:2283/api/server/ping` |
+| NPM HTTP | TCP | `npm:80` |
+| NPM HTTPS | TCP | `npm:443` |
+| Home Assistant | HTTP | `http://NAS_IP:8123` |
+
+## 6. Troubleshooting shortcuts
+
+### Pi-hole unreachable
+
+```bash
+ip addr show macvlan-host
+ip route show dev macvlan-host
+sudo systemctl restart docker-macvlan-init
+cat /volume2/docker/macvlan-status.log
+```
+
+### VPN not connecting
+
+```bash
+docker logs gluetun
+```
+
+Check:
+
+- `VPN_SERVICE_PROVIDER`
+- `VPN_TYPE`
+- `VPN_COUNTRIES`
+- `VPN_USER`
+- `VPN_PWD`
+
+### A container keeps restarting
+
+```bash
+docker logs <container-name>
+docker logs deunhealth
+```

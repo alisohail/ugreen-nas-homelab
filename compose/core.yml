@@ -1,0 +1,213 @@
+###############################################################################
+# core.yml — Foundation services required by every stack.
+#
+# Includes: Pi-hole, Nginx Proxy Manager, Tailscale, Portainer,
+#           Deunhealth, Watchtower, Homepage
+#
+# Always combine with base.yml:
+#   docker compose --env-file .env \
+#     -f compose/base.yml \
+#     -f compose/core.yml \
+#     up -d
+#
+# To add a new core service: append it to the services block below.
+###############################################################################
+
+# NOTE: YAML anchors are per-file. This anchor is local to core.yml.
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Pi-hole — LAN DNS server + ad blocker.
+  # Lives on both macvlan (real LAN IP for port 53) and proxy (so containers
+  # reach it directly by name without hairpinning through the LAN).
+  # ---------------------------------------------------------------------------
+  pihole:
+    image: pihole/pihole:${PIHOLE_IMAGE_TAG:-latest}
+    container_name: pihole
+    networks:
+      macvlan:
+        ipv4_address: ${PIHOLE_MACVLAN_IP}
+      proxy:    # dual-homed: containers use this path, LAN devices use macvlan
+    environment:
+      - TZ=${TZ}
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - WEBPASSWORD=${PIHOLE_PASSWORD}
+      - FTLCONF_LOCAL_IPV4=${PIHOLE_MACVLAN_IP}
+      - FTLCONF_webserver_api_password=${PIHOLE_PASSWORD}
+      - FTLCONF_dns_listeningMode=all
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/pihole/etc-pihole:/etc/pihole
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
+    restart: unless-stopped
+    logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    healthcheck:
+      test: ["CMD", "dig", "@127.0.0.1", "-p", "53", "google.com", "+short"]
+      interval: 30s
+      timeout: 10s
+      retries: 2
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # Nginx Proxy Manager — HTTPS reverse proxy with Let's Encrypt (DNS-01).
+  # Static IP on proxy network so other containers can reliably reference it.
+  # ---------------------------------------------------------------------------
+  npm:
+    image: jc21/nginx-proxy-manager:${NPM_IMAGE_TAG:-latest}
+    container_name: npm
+    depends_on:
+      - pihole
+    networks:
+      proxy:
+        ipv4_address: ${NPM_VIRTUAL_IP}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "81:81"
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/npm/data:/data
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/npm/letsencrypt:/etc/letsencrypt
+    restart: unless-stopped
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:81"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Tailscale — Zero-config VPN for remote access (no port forwarding needed).
+  # Runs in host network mode so it can manage host routing tables.
+  # ---------------------------------------------------------------------------
+  tailscale:
+    image: 'tailscale/tailscale:${TAILSCALE_IMAGE_TAG:-latest}'
+    container_name: tailscale
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/tailscale/state:/var/lib/tailscale
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/tailscale/run:/var/run/tailscale
+    environment:
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=false
+      - TS_ACCEPT_DNS=false
+      - TS_EXTRA_ARGS=--accept-routes=false
+      - TS_AUTHKEY=${TS_AUTHKEY}
+    command: >
+      tailscaled
+      --state=/var/lib/tailscale/tailscaled.state
+      --socket=/var/run/tailscale/tailscaled.sock
+    restart: unless-stopped
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    healthcheck:
+      test: ["CMD", "tailscale", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Portainer — Docker management UI.
+  # ---------------------------------------------------------------------------
+  portainer:
+    image: 'portainer/portainer-ce:${PORTAINER_IMAGE_TAG:-latest}'
+    container_name: portainer
+    networks:
+      - proxy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/portainer:/data
+    restart: unless-stopped
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9000"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Deunhealth — Restarts unhealthy containers automatically.
+  # Only containers with label deunhealth.restart.on.unhealthy=true are managed.
+  # No network needed — communicates only via Docker socket.
+  # ---------------------------------------------------------------------------
+  deunhealth:
+    image: qmcgaw/deunhealth:${DEUNHEALTH_IMAGE_TAG:-v0.3.0}
+    container_name: deunhealth
+    network_mode: none
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - TZ=${TZ}
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "/app", "healthcheck"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # ---------------------------------------------------------------------------
+  # Watchtower — Automatic container image updates.
+  # Only updates containers that opt-in via label:
+  #   com.centurylinklabs.watchtower.enable=true
+  # ---------------------------------------------------------------------------
+  watchtower:
+    image: containrrr/watchtower:${WATCHTOWER_IMAGE_TAG:-latest}
+    container_name: watchtower
+    networks:
+      - proxy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - TZ=${TZ}
+      - WATCHTOWER_CLEANUP=true
+      - WATCHTOWER_POLL_INTERVAL=36000
+      - WATCHTOWER_LABEL_ENABLE=true
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Homepage — Service dashboard.
+  # ---------------------------------------------------------------------------
+  homepage:
+    image: ghcr.io/gethomepage/homepage:${HOMEPAGE_IMAGE_TAG:-latest}
+    container_name: homepage
+    networks:
+      - proxy
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/homepage:/app/config
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+      - deunhealth.restart.on.unhealthy=true
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    logging: *default-logging
