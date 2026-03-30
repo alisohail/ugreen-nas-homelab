@@ -63,34 +63,6 @@ Recommended storage split:
 | `/volume1` | media library, photos, backups |
 | `/volume2` | Docker config and this repo |
 
-Optional manual network checks (no repo files needed yet):
-
-Preferred (auto-detect + conflict-checked suggestions):
-
-```bash
-cd /volume2/docker
-bash scripts/env-network-autofill.sh
-```
-
-If the output looks correct, apply it directly to `.env`:
-
-```bash
-bash scripts/env-network-autofill.sh --write
-```
-
-Manual lookup commands (if you want to verify or override):
-
-```bash
-# Show active interfaces and IPv4 addresses (helps pick LAN_PARENT and NAS IP)
-ip -br -4 addr
-
-# Show default gateway (MACVLAN_GATEWAY is usually this router IP)
-ip route | awk '/default/ {print $3}'
-
-# Show connected route/subnet from NAS side (helps verify LAN_SUBNET/MACVLAN_SUBNET)
-ip route | awk '$1 ~ /\// {print $1}'
-```
-
 ## 2. Step 2 - Copy Files To The NAS
 
 Quick Git check (run over SSH on your NAS):
@@ -175,8 +147,16 @@ Why this matters:
 
 ## 4. Step 4 - Fill In Your Settings (Most Important Step)
 
+You have two ways to do this step:
 
-Optional helper for MACVLAN network values:
+1. Use the helper script for the network-related values (recommended for most users)
+2. Fill everything manually
+
+In both cases, you still need to open `.env` and `.secrets.env` and verify the final values.
+
+### 4A) Option 1 - Use the helper script for network values
+
+If you want the easiest path, use the helper script first:
 
 ```bash
 cd /volume2/docker
@@ -192,21 +172,46 @@ bash scripts/env-network-autofill.sh --write
 The script updates these keys in `.env`: `PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`, `LAN_PARENT`, `LAN_SUBNET`, `MACVLAN_SUBNET`, `MACVLAN_GATEWAY`, `MACVLAN_IP_RANGE`, `HOST_MACVLAN_IP`, `PIHOLE_MACVLAN_IP`.
 It checks candidate IPs against local interface addresses, ping replies, and neighbor cache before selecting them, and it also checks Docker network subnets to avoid overlap when assigning `PROXY_SUBNET`, `INTERNAL_SUBNET`, and `VPN_SUBNET`.
 
-
-Edit both files manually, based of description below (you can skip network part if you are good with the auto generated values):
+After that, open both files and review them:
 
 ```bash
 nano /volume2/docker/.env
 nano /volume2/docker/.secrets.env
 ```
 
-### 4A) Safe defaults you can keep for now
+You can usually keep the auto-filled network values if they match your LAN.
+
+### 4B) Option 2 - Fill the network values manually
+
+If you prefer to enter the network values yourself, use these lookup commands first:
+
+```bash
+# Show active interfaces and IPv4 addresses (helps pick LAN_PARENT and NAS IP)
+ip -br -4 addr
+
+# Show default gateway (MACVLAN_GATEWAY is usually this router IP)
+ip route | awk '/default/ {print $3}'
+
+# Show connected route/subnet from NAS side (helps verify LAN_SUBNET/MACVLAN_SUBNET)
+ip route | awk '$1 ~ /\// {print $1}'
+```
+
+Then edit both files manually:
+
+```bash
+nano /volume2/docker/.env
+nano /volume2/docker/.secrets.env
+```
+
+If you use the manual path, the reference tables below tell you what each value means and where to find it.
+
+### 4C) Safe defaults you can keep for now
 
 - Docker internal subnets (`PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`) are usually fine as-is.
 - Most ports are already set and usually do not need changing.
 - `COMPOSE_PROJECT_NAME` can stay as `nas` unless you intentionally want a different stack namespace.
 
-### 4B) Values you must verify
+### 4D) Values you must verify
 
 | Variable | What it means | How to find it | Command example | Example |
 | --- | --- | --- | --- | --- |
@@ -220,7 +225,7 @@ nano /volume2/docker/.secrets.env
 | `PIHOLE_MACVLAN_IP` | Pi-hole fixed IP | Any free IP inside `MACVLAN_IP_RANGE` | `grep '^PIHOLE_MACVLAN_IP=' /volume2/docker/.env` | `PIHOLE_MACVLAN_IP=192.168.68.241` |
 | `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP on LAN (not used by other devices) | `grep '^HOST_MACVLAN_IP=' /volume2/docker/.env` | `HOST_MACVLAN_IP=192.168.68.239` |
 
-### 4C) How to choose macvlan values without conflicts
+### 4E) How to choose macvlan values without conflicts
 
 1. Find router DHCP range (example: `192.168.68.100-192.168.68.199`).
 2. Reserve a high range not used by DHCP (example: `192.168.68.240-192.168.68.254`).
@@ -232,7 +237,7 @@ nano /volume2/docker/.secrets.env
 
 If your router uses a different subnet (for example `192.168.1.x`), replace all `192.168.68.x` examples with your own network.
 
-### 4D) Minimum `.secrets.env` values
+### 4F) Minimum `.secrets.env` values
 
 ```env
 PIHOLE_PASSWORD=change-this
