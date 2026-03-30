@@ -29,10 +29,32 @@ Check these off first:
 - Docker is installed on the NAS
 - Git is installed on the NAS (or you plan to copy files manually/SCP)
 - SSH is enabled
-- Make sure port 80 and 443 are free and not used my nas.
+- Make sure port 80 and 443 are free and not used by your NAS.
 - You have VPN credentials for Gluetun
 - You have a Tailscale account
 - You have a domain (only needed if you want public HTTPS hostnames)
+
+Root permissions (important):
+
+- You do not need to permanently change your account to root.
+- You do need root privileges to run several setup commands.
+
+Recommended flow:
+
+```bash
+ssh YOUR_SSH_USER@YOUR_NAS_IP
+sudo -i
+id -u
+```
+
+If `id -u` returns `0`, you are in a root shell and can continue.
+
+If `sudo` is not available on your NAS shell:
+
+```bash
+su -
+id -u
+```
 
 Recommended storage split:
 
@@ -124,7 +146,7 @@ chmod +x ./scripts/*.sh ./scripts/ops/*.sh
 
 Tip:
 
-- If `ssh root@YOUR_NAS_IP` fails, enable SSH in NAS settings first.
+- If `ssh root@YOUR_NAS_IP` fails, use `ssh YOUR_SSH_USER@YOUR_NAS_IP` then run `sudo -i`.
 
 ## 3. Step 3 - Create Local Env Files
 
