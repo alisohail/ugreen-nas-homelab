@@ -104,12 +104,12 @@ flowchart LR
 	tailscale --> nasHost
 	nasHost --> npm
 
-	qbt -. network_mode:service:gluetun .- gluetun
-	sab -. network_mode:service:gluetun .- gluetun
-	sonarr -. network_mode:service:gluetun .- gluetun
-	radarr -. network_mode:service:gluetun .- gluetun
-	prowlarr -. network_mode:service:gluetun .- gluetun
-	flaresolverr -. network_mode:service:gluetun .- gluetun
+	qbt -->|network_mode: service:gluetun| gluetun
+	sab -->|network_mode: service:gluetun| gluetun
+	sonarr -->|network_mode: service:gluetun| gluetun
+	radarr -->|network_mode: service:gluetun| gluetun
+	prowlarr -->|network_mode: service:gluetun| gluetun
+	flaresolverr -->|network_mode: service:gluetun| gluetun
 
 	npm --> jellyfin
 	npm --> seerr
