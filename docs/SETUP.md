@@ -78,12 +78,6 @@ ip route | awk '$1 ~ /\// {print $1}'
 
 ## 2. Step 2 - Copy Files To The NAS
 
-Put this repo at:
-
-```text
-/volume2/docker/
-```
-
 Quick Git check (run over SSH on your NAS):
 
 ```bash
