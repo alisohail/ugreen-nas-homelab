@@ -216,6 +216,34 @@ Suggested monitors:
 
 ## 6. Troubleshooting shortcuts
 
+### Destructive fresh-install reset
+
+Use this only when you want to wipe the Docker app state and start over without deleting your media library, photo library, or backups.
+
+```bash
+cd /volume2/docker
+sudo bash scripts/ops/fresh-install-reset.sh
+```
+
+What it removes:
+
+- containers for your current `COMPOSE_PROJECT_NAME`
+- compose networks for that project
+- macvlan host bridge/service created by this repo
+- app config data under `SSD_VOLUME_ROOT + CONFIG_ROOT`
+
+What it keeps:
+
+- media files under `HHD_VOLUME_ROOT + MEDIA_ROOT`
+- photos under `HHD_VOLUME_ROOT + PHOTOS_ROOT`
+- backups under `HHD_VOLUME_ROOT + BACKUP_ROOT`
+- repo files, `.env`, and `.secrets.env`
+
+Important:
+
+- the script asks you to type `RESET` before it deletes anything
+- run it as root because it removes Docker resources and NAS-side config folders
+
 ### Pi-hole unreachable
 
 ```bash

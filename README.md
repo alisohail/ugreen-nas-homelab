@@ -160,6 +160,7 @@ flowchart LR
 | `scripts/ops/vpn-leak-test.sh` | Confirm qBittorrent is using Gluetun and not your host IP |
 | `scripts/ops/backup-verify.sh` | Check backup paths, writability, recent artifacts, and health |
 | `scripts/ops/container-health.sh` | Show running, exited, healthy, unhealthy, or missing container state for this compose project |
+| `scripts/ops/fresh-install-reset.sh` | Destructive fresh-install reset: remove containers, networks, macvlan host setup, and app configs while keeping media, photos, and backups |
 | `scripts/ops/safe-recreate-container.sh` | Remove and recreate one or more named containers using the full compose file set |
 | `scripts/ops/print-image-lock-env.sh` | Print env vars that freeze the currently running image tags |
 | `scripts/ops/preflight-full.sh` | Run compose validation, VPN leak test, and backup verification in one command |
