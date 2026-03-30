@@ -175,12 +175,6 @@ Why this matters:
 
 ## 4. Step 4 - Fill In Your Settings (Most Important Step)
 
-Edit both files:
-
-```bash
-nano /volume2/docker/.env
-nano /volume2/docker/.secrets.env
-```
 
 Optional helper for MACVLAN network values:
 
@@ -197,6 +191,14 @@ bash scripts/env-network-autofill.sh --write
 
 The script updates these keys in `.env`: `PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`, `LAN_PARENT`, `LAN_SUBNET`, `MACVLAN_SUBNET`, `MACVLAN_GATEWAY`, `MACVLAN_IP_RANGE`, `HOST_MACVLAN_IP`, `PIHOLE_MACVLAN_IP`.
 It checks candidate IPs against local interface addresses, ping replies, and neighbor cache before selecting them, and it also checks Docker network subnets to avoid overlap when assigning `PROXY_SUBNET`, `INTERNAL_SUBNET`, and `VPN_SUBNET`.
+
+
+Edit both files manually, based of description below (you can skip network part if you are good with the auto generated values):
+
+```bash
+nano /volume2/docker/.env
+nano /volume2/docker/.secrets.env
+```
 
 ### 4A) Safe defaults you can keep for now
 

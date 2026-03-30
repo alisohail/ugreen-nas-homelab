@@ -197,12 +197,14 @@ subnet_available() {
   fi
 
   for existing in "${SELECTED_DOCKER_SUBNETS[@]:-}"; do
+    [ -z "$existing" ] && continue
     if cidr_overlaps "$candidate" "$existing"; then
       return 1
     fi
   done
 
   for existing in "${EXTERNAL_DOCKER_SUBNETS[@]:-}"; do
+    [ -z "$existing" ] && continue
     if cidr_overlaps "$candidate" "$existing"; then
       return 1
     fi
