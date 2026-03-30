@@ -48,7 +48,8 @@ Do these checks:
 
 ```bash
 bash scripts/compose.validate.sh
-bash scripts/ops/vpn-leak-test.sh
+bash scripts/ops/container-health.sh
+bash scripts/ops/preflight-full.sh
 bash scripts/ops/backup-verify.sh
 ```
 
@@ -77,6 +78,7 @@ After pasting them into `.env`, run:
 
 ```bash
 bash scripts/compose.validate.sh
+bash scripts/ops/container-health.sh
 bash scripts/docker-compose-restart.sh
 ```
 
@@ -88,8 +90,9 @@ When you want to update:
 
 1. change only one or a small group of image tag variables in `.env`
 2. validate the compose config
-3. restart only the affected stack
-4. run health and leak checks again
+3. check current container health before restart
+4. restart only the affected stack or container
+5. run health and leak checks again
 
 Affected stack mapping for `bash scripts/docker-compose-restart.sh`:
 
@@ -142,9 +145,25 @@ Example:
 ```bash
 nano /volume2/docker/.env
 bash scripts/compose.validate.sh
+bash scripts/ops/container-health.sh
 bash scripts/docker-compose-restart.sh
-bash scripts/ops/vpn-leak-test.sh
+bash scripts/ops/container-health.sh
+bash scripts/ops/preflight-full.sh
 bash scripts/ops/backup-verify.sh
+```
+
+If one updated container fails, use this safer recovery order:
+
+```bash
+docker logs --tail 100 <container-name>
+bash scripts/docker-compose-restart.sh <container-name>
+bash scripts/ops/container-health.sh <container-name>
+```
+
+If it is still broken, remove and recreate only that container after you review logs:
+
+```bash
+bash scripts/ops/safe-recreate-container.sh <container-name>
 ```
 
 ## 4. Suggested update order
@@ -188,7 +207,14 @@ Before update:
 After update:
 
 - containers are healthy
+- `bash scripts/ops/container-health.sh` shows expected running/healthy state
 - qBittorrent still passes VPN leak check
 - core UIs load
 - Tailscale still connects
 - Pi-hole still resolves DNS
+
+If the update touched NPM, Pi-hole, or Tailscale, also re-check:
+
+- Cloudflare-issued certificate still exists in NPM
+- Pi-hole still resolves your service domains to the intended NAS IP
+- Tailscale split DNS still works for your domain

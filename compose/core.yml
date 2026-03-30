@@ -110,10 +110,6 @@ services:
       - TS_ACCEPT_DNS=false
       - TS_EXTRA_ARGS=--accept-routes=false
       - TS_AUTHKEY=${TS_AUTHKEY}
-    command: >
-      tailscaled
-      --state=/var/lib/tailscale/tailscaled.state
-      --socket=/var/run/tailscale/tailscaled.sock
     restart: unless-stopped
     labels:
       - deunhealth.restart.on.unhealthy=true

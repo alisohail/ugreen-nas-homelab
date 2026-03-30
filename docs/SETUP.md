@@ -345,36 +345,62 @@ Tip:
 
 - First startup may take a few minutes while images download.
 
+Check health right away:
+
+```bash
+cd /volume2/docker
+bash scripts/ops/container-health.sh
+```
+
+If one container failed on first run:
+
+```bash
+# Safe first attempt: restart only that container
+bash scripts/docker-compose-restart.sh <container-name>
+
+# If it is still stuck, inspect logs
+docker logs --tail 100 <container-name>
+```
+
+If a container is stuck in `created`, `exited`, or keeps restarting, the safe redo pattern is:
+
+```bash
+bash scripts/ops/safe-recreate-container.sh <container-name>
+```
+
+Before configuring qBittorrent, SABnzbd, Sonarr, Radarr, or Prowlarr, finish Step 9 first so NPM, DNS, SSL, and Tailscale access are already working.
+
 ## 8. Step 8 - Configure Each App
 
 Use the dedicated guide:
 
 - [APP-CONFIG.md](APP-CONFIG.md)
 
-> **Note on accessing media-stack UIs:** qBittorrent, SABnzbd, Sonarr, Radarr, and Prowlarr run behind Gluetun and their host ports are bound to `127.0.0.1` — they are **not** directly reachable from other machines on your LAN. Overseerr and Bazarr publish no host ports at all. The recommended way to access all of these is via NPM-proxied hostnames (configured in Step 9 below). If you need to configure them before NPM is ready, use SSH port-forwarding from your workstation. Replace `<TORRENT_PORT>`, `<SONARR_PORT>`, `<RADARR_PORT>` with the values set in your `.env` file (defaults: `8085`, `8989`, `7878`):
-> ```bash
-> ssh -L <TORRENT_PORT>:127.0.0.1:<TORRENT_PORT> -L <SONARR_PORT>:127.0.0.1:<SONARR_PORT> -L <RADARR_PORT>:127.0.0.1:<RADARR_PORT> YOUR_SSH_USER@NAS_IP
-> ```
-> then open `http://localhost:<TORRENT_PORT>`, `http://localhost:<SONARR_PORT>`, `http://localhost:<RADARR_PORT>`, etc. in your browser.
+Important access note:
+
+- qBittorrent, SABnzbd, Sonarr, Radarr, and Prowlarr are intentionally not exposed directly on your LAN.
+- The normal setup path is: finish Pi-hole + NPM + SSL + Tailscale first, then configure those apps through their NPM hostnames.
+- If NPM is not working yet, stop here and finish Step 9 before continuing with the app guide.
 
 Recommended order:
 
-1. Jellyfin
-2. qBittorrent
-3. SABnzbd
-4. Sonarr
-5. Radarr
-6. Prowlarr
-7. Overseerr
-8. Bazarr
-9. Immich
-10. Pi-hole
-11. Nginx Proxy Manager
-12. Utility apps
+1. Pi-hole
+2. Nginx Proxy Manager
+3. Tailscale remote access
+4. Jellyfin
+5. qBittorrent
+6. SABnzbd
+7. Sonarr
+8. Radarr
+9. Prowlarr
+10. Overseerr
+11. Bazarr
+12. Immich
+13. Utility apps
 
 Why this order:
 
-- Downloaders first, then media managers, then DNS/proxy and utilities.
+- DNS, proxy, SSL, and remote access first; app UIs after access is working.
 
 ## 9. Step 9 - Configure DNS, HTTPS, and Remote Access
 
@@ -408,6 +434,12 @@ Example local DNS records:
 
 Tip:
 
+- Why this points to NAS IP: Nginx Proxy Manager listens on NAS port 80/443 in this stack, so service hostnames must resolve to the NAS IP first, then NPM routes to the correct container.
+- CNAME is also valid if you prefer cleaner management. Example pattern:
+  - `npm.domain.com` -> A record -> NAS IP
+  - `jellyfin.domain.com` -> CNAME -> `npm.domain.com`
+  - `sonarr.domain.com` -> CNAME -> `npm.domain.com`
+  - repeat for other app hostnames
 - For non-public/local use only, names like `jellyfin.home` also work in Pi-hole local DNS.
 
 ### 9B) Nginx Proxy Manager
@@ -421,8 +453,36 @@ http://NAS_IP:81
 Do this:
 
 1. Change default admin login immediately
-2. Add SSL certificate (wildcard + DNS challenge if using a public domain)
-3. Create proxy hosts
+2. Add your Cloudflare DNS-01 wildcard certificate first
+3. Create proxy hosts after the certificate is ready
+
+Cloudflare DNS-01 setup (recommended normal path):
+
+1. In Cloudflare dashboard, open your domain.
+2. Go to `My Profile` -> `API Tokens` -> `Create Token`.
+3. Start from the `Edit zone DNS` template.
+4. Limit the token to your homelab zone only.
+5. Create the token and copy it.
+6. In NPM, go to `SSL Certificates` -> `Add SSL Certificate` -> `Let's Encrypt`.
+7. Enter these values:
+  - Domain Names: `*.yourdomain.com` and `yourdomain.com`
+  - Email Address: your real email
+  - Use a DNS Challenge: enabled
+  - DNS Provider: Cloudflare
+  - Credentials File Content:
+
+```text
+dns_cloudflare_api_token = YOUR_CLOUDFLARE_API_TOKEN
+```
+
+8. Save and wait for the certificate to be issued.
+9. After the certificate is ready, create your proxy hosts.
+
+Why this is the recommended path:
+
+- it works without opening router ports for certificate issuance
+- it gives you one wildcard cert for all homelab subdomains
+- it lets you use the same hostnames locally and over Tailscale
 
 Forwarding rules:
 
@@ -444,13 +504,100 @@ Why some apps use `gluetun`:
 
 ### 9C) Tailscale
 
-Verify status:
+Goal:
+
+- Access your homelab services remotely using the same hostnames (for example `jellyfin.domain.com`).
+
+Before you start:
+
+```bash
+cd /volume2/docker
+grep -E '^(COMPOSE_PROJECT_NAME|LAN_SUBNET|MACVLAN_SUBNET|PIHOLE_MACVLAN_IP|HOST_MACVLAN_IP)=' .env
+docker exec tailscale tailscale status
+```
+
+What these values mean:
+
+- `LAN_SUBNET`: your NAS LAN subnet where NPM/NAS IP lives
+- `MACVLAN_SUBNET`: subnet used by Pi-hole macvlan IP
+- `PIHOLE_MACVLAN_IP`: DNS server IP you will use in Tailscale DNS settings
+
+Step-by-step:
+
+1. Make sure Tailscale container is online:
 
 ```bash
 docker exec tailscale tailscale status
 ```
 
-For remote DNS, add Pi-hole as nameserver in Tailscale admin.
+Optional helper (recommended):
+
+```bash
+cd /volume2/docker
+bash scripts/ops/tailscale-setup.sh
+bash scripts/ops/tailscale-setup.sh --apply
+```
+
+This helper reads `LAN_SUBNET`, `MACVLAN_SUBNET`, and `PIHOLE_MACVLAN_IP` from `.env`, builds the correct `tailscale up` command, and prints the DNS settings you still need to apply in Tailscale admin.
+
+2. Advertise the required subnet routes from NAS:
+
+```bash
+# If LAN_SUBNET and MACVLAN_SUBNET are the same, advertise one subnet.
+# If they are different, advertise both.
+docker exec tailscale tailscale up --accept-dns=false --accept-routes=false --advertise-routes=LAN_SUBNET,MACVLAN_SUBNET --hostname=mynas
+```
+
+Replace `LAN_SUBNET` and `MACVLAN_SUBNET` with real values from `.env`.
+
+Example (different subnets):
+
+```bash
+docker exec tailscale tailscale up --accept-dns=false --accept-routes=false --advertise-routes=192.168.68.0/24,192.168.71.0/24 --hostname=mynas
+```
+
+3. In Tailscale admin console:
+
+- Approve the routes you advertised for your NAS node.
+- DNS settings:
+  - keep MagicDNS enabled
+  - keep your normal/global DNS unchanged at first
+  - add Split DNS for your domain only (for example `domain.com`)
+  - point only that Split DNS suffix to Pi-hole IP (`PIHOLE_MACVLAN_IP`)
+
+4. On mobile clients (Android/iOS):
+
+- connect Tailscale
+- enable `Use Tailscale DNS`
+- enable subnet routes/LAN access in Tailscale app (wording varies by platform)
+- set Android `Private DNS` to Off or Automatic (not strict hostname mode)
+- disable browser Secure DNS/DoH if hostname lookups still fail
+
+5. Validate from NAS first (must pass before client testing):
+
+```bash
+dig @PIHOLE_MACVLAN_IP jellyfin.domain.com +short
+```
+
+6. Validate from remote client:
+
+- open `http://PIHOLE_MACVLAN_IP/admin` (proves DNS server is reachable over Tailscale)
+- then open your service URL, for example `https://jellyfin.domain.com`
+
+Common issues and fixes:
+
+- `communication error to PIHOLE_MACVLAN_IP#53`: route not approved, subnet missing from advertised routes, or wrong Pi-hole IP.
+- `ERR_CONNECTION_REFUSED` on service domain: DNS resolved, but NPM target IP/port is not reachable over advertised subnets.
+- Internet fails when Tailscale is enabled: Pi-hole was probably set as global DNS too early; keep global DNS unchanged and use Split DNS for your homelab domain first.
+- `tailscale up` complains about non-default flags: rerun command including all existing non-default flags exactly as suggested by Tailscale.
+
+If remote access still fails after Tailscale setup, check NPM and container health again:
+
+```bash
+cd /volume2/docker
+bash scripts/ops/container-health.sh
+docker logs --tail 80 npm
+```
 
 ## 10. Step 10 - Turn On Monitoring, Safety Checks, and Backups
 

@@ -113,7 +113,12 @@ Update the relevant docs when needed:
 - [BACKUP.md](BACKUP.md) if the service adds important persistent state
 - [UPDATE-STRATEGY.md](UPDATE-STRATEGY.md) if it changes update-risk policy
 
-If the app is exposed through NPM, also update any forwarding examples that matter to users.
+If the app is exposed through NPM, also update all user-facing access guidance that matters:
+
+- NPM forwarding examples and proxy-host tables
+- Pi-hole Local DNS examples if users should create a hostname for it
+- Tailscale/Split DNS notes if users should reach it remotely by the same domain
+- Cloudflare wildcard/domain examples if the service changes certificate or hostname guidance
 
 ## 5. If it is a VPN-sidecar service
 
@@ -121,12 +126,15 @@ If the service runs behind Gluetun:
 
 1. use `network_mode: 'service:gluetun'`
 2. add its UI or inbound port to Gluetun `FIREWALL_INPUT_PORTS` if needed
-3. document the correct hostname behavior in app docs
+3. add an NPM proxy-host example for it
+4. add its domain to Pi-hole local DNS examples if users should reach it by domain
+5. document the correct hostname behavior in app docs
 
 Remember:
 
 - sidecar apps use Gluetun's network namespace
 - other containers may need to reach them via `localhost` or `gluetun`, depending on where the caller runs
+- user-facing browsers should usually reach them through NPM hostnames, not direct NAS ports
 
 ## 6. Validate after adding the service
 
@@ -138,6 +146,12 @@ bash scripts/compose.validate.sh
 ```
 
 Then restart the affected stack and verify health.
+
+Use the container health helper for a quick status view:
+
+```bash
+bash scripts/ops/container-health.sh
+```
 
 If the new service touches downloads or VPN behavior, also run:
 
@@ -157,6 +171,13 @@ After all relevant changes, the simplest final check is:
 bash scripts/ops/preflight-full.sh
 ```
 
+If the service is remote-access relevant, also re-check:
+
+```bash
+bash scripts/ops/tailscale-setup.sh
+docker logs --tail 80 npm
+```
+
 ## 7. If you add a brand new stack file
 
 Start with [compose/_stack-template.yml.example](../compose/_stack-template.yml.example).
@@ -168,7 +189,9 @@ Then update all of these:
 3. register the file in `scripts/docker-compose-up.sh`
 4. register the file in `scripts/docker-compose-restart.sh`
 5. register the file in `scripts/compose.validate.sh`
-6. update docs if users need to know how to set it up or operate it
+6. decide whether `scripts/ops/container-health.sh` output or troubleshooting docs need updates
+7. decide whether `scripts/ops/safe-recreate-container.sh` examples or troubleshooting docs need updates
+8. update docs if users need to know how to set it up or operate it
 
 ## 8. Minimum future-addition checklist
 
@@ -182,8 +205,11 @@ Use this every time:
 - [ ] image tag variable added if service should support manual pinning
 - [ ] `scripts/ops/print-image-lock-env.sh` updated if service is pin-capable
 - [ ] `.env.example` updated if new env vars were introduced
+- [ ] `scripts/ops/container-health.sh` still gives useful output for the new service
+- [ ] `scripts/ops/safe-recreate-container.sh` still works for the new service
 - [ ] backup docs/checks updated if new persistent data exists
 - [ ] setup/app/operations docs updated if user-facing behavior changed
+- [ ] NPM/Pi-hole/Tailscale docs updated if the service is remotely exposed by domain
 - [ ] `bash scripts/compose.validate.sh` passes
 
 If you follow that checklist, future additions should not break the operational model added in this repo.

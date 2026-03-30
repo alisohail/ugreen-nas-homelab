@@ -159,9 +159,12 @@ flowchart LR
 | `scripts/docker-macvlan-uninstall.sh` | Remove the macvlan host bridge helper |
 | `scripts/ops/vpn-leak-test.sh` | Confirm qBittorrent is using Gluetun and not your host IP |
 | `scripts/ops/backup-verify.sh` | Check backup paths, writability, recent artifacts, and health |
+| `scripts/ops/container-health.sh` | Show running, exited, healthy, unhealthy, or missing container state for this compose project |
+| `scripts/ops/safe-recreate-container.sh` | Remove and recreate one or more named containers using the full compose file set |
 | `scripts/ops/print-image-lock-env.sh` | Print env vars that freeze the currently running image tags |
 | `scripts/ops/preflight-full.sh` | Run compose validation, VPN leak test, and backup verification in one command |
 | `scripts/ops/host-compat-check.sh` | Verify host command/capability compatibility for UGOS before deployment |
+| `scripts/ops/tailscale-setup.sh` | Build/apply Tailscale subnet route command from `.env` and print DNS next steps |
 
 ## 6. Why The Docs Are Split
 

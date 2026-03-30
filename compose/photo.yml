@@ -95,12 +95,12 @@ services:
     ports:
       - "${IMMICH_SERVER_PORT}:2283"
     environment:
-      DB_HOST: immich-postgres
+      DB_HOSTNAME: immich-postgres
       DB_PORT: '${IMMICH_DB_PORT}'
       DB_USERNAME: '${IMMICH_DB_USER}'
       DB_PASSWORD: '${IMMICH_DB_PASSWORD}'
       DB_DATABASE_NAME: '${IMMICH_DB_NAME}'
-      REDIS_HOST: immich-redis
+      REDIS_HOSTNAME: immich-redis
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/immich/upload:/usr/src/app/upload
       - ${HHD_VOLUME_ROOT}${PHOTOS_ROOT}:/photos

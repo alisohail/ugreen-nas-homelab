@@ -71,6 +71,7 @@ grep -E '^(PIHOLE_MACVLAN_IP|SONARR_PORT|RADARR_PORT|PROWLARR_PORT|TORRENT_PORT|
 Tip:
 
 - If one app cannot connect to another, confirm both host and port are exactly as listed in this guide.
+- Finish Step 9 in [docs/SETUP.md](docs/SETUP.md) before configuring Gluetun-backed app UIs. This guide assumes NPM hostnames are already working.
 
 ## 2. Configuration order
 
@@ -132,7 +133,7 @@ Why localhost for some services: qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr,
 
 ## 6. qBittorrent
 
-1. Access: via the NPM proxied hostname (recommended, e.g. `https://qbittorrent.yourdomain.example`). If NPM is not yet configured, use SSH port-forwarding from your workstation: `ssh -L <TORRENT_PORT>:127.0.0.1:<TORRENT_PORT> YOUR_SSH_USER@NAS_IP` then open `http://localhost:<TORRENT_PORT>` (replace `<TORRENT_PORT>` with the value from your `.env`, default `8085`). Direct LAN access (`http://NAS_IP:TORRENT_PORT`) is **not** available — the port is bound to `127.0.0.1` on the NAS.
+1. Access: via your NPM proxied hostname only (recommended, for example `https://qbittorrent.yourdomain.com`). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Get temporary password:
 
 ```bash
@@ -155,7 +156,7 @@ bash scripts/ops/vpn-leak-test.sh
 
 ## 7. SABnzbd (optional)
 
-1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L <SABNZBD_PORT>:127.0.0.1:<SABNZBD_PORT> YOUR_SSH_USER@NAS_IP` then open `http://localhost:<SABNZBD_PORT>` (replace `<SABNZBD_PORT>` with the value from your `.env`, default `8080`). Direct LAN access is **not** available — port is bound to `127.0.0.1`.
+1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Run setup wizard with your provider credentials.
 3. Set absolute folders:
    - Temporary Download Folder -> /data/usenet/incomplete
@@ -166,7 +167,7 @@ Do not use relative paths in SABnzbd folders.
 
 ## 8. Sonarr
 
-1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L <SONARR_PORT>:127.0.0.1:<SONARR_PORT> YOUR_SSH_USER@NAS_IP` then open `http://localhost:<SONARR_PORT>` (replace `<SONARR_PORT>` with the value from your `.env`, default `8989`). Direct LAN access is **not** available — port is bound to `127.0.0.1`.
+1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Create admin user if prompted.
 3. Add Root Folder:
    - /data/media/tv
@@ -179,7 +180,7 @@ Do not use relative paths in SABnzbd folders.
 
 ## 9. Radarr
 
-1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L <RADARR_PORT>:127.0.0.1:<RADARR_PORT> YOUR_SSH_USER@NAS_IP` then open `http://localhost:<RADARR_PORT>` (replace `<RADARR_PORT>` with the value from your `.env`, default `7878`). Direct LAN access is **not** available — port is bound to `127.0.0.1`.
+1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Create admin user if prompted.
 3. Add Root Folder:
    - /data/media/movies
@@ -192,7 +193,7 @@ Do not use relative paths in SABnzbd folders.
 
 ## 10. Prowlarr
 
-1. Access: via the NPM proxied hostname (recommended). If NPM is not yet configured, SSH port-forward: `ssh -L <PROWLARR_PORT>:127.0.0.1:<PROWLARR_PORT> YOUR_SSH_USER@NAS_IP` then open `http://localhost:<PROWLARR_PORT>` (replace `<PROWLARR_PORT>` with the value from your `.env`, default `9696`). Direct LAN access is **not** available — port is bound to `127.0.0.1`.
+1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Add indexers (torrent and optional usenet).
 3. Add FlareSolverr:
    - URL: http://localhost:8191
@@ -303,32 +304,40 @@ If your NAS uses DHCP and IP changes, Pi-hole and local DNS will become unreliab
 
 ### 15A) Let's Encrypt certificate setup (with your domain)
 
-Use this section if you own a domain and want trusted HTTPS.
+Use this section if you use Cloudflare for your domain and want trusted HTTPS with the simplest supported path.
 
-1. Pick your domain style:
-   - Single host certs: jellyfin.yourdomain.com, sonarr.yourdomain.com
-   - Wildcard cert: *.yourdomain.com (recommended, one cert for many apps)
-2. In NPM, go to SSL Certificates -> Add SSL Certificate -> Let's Encrypt.
-3. Fill in:
-   - Domain Names: your hostnames (or *.yourdomain.com plus yourdomain.com)
+1. In Cloudflare dashboard, open your homelab domain.
+2. Go to `My Profile` -> `API Tokens` -> `Create Token`.
+3. Choose the `Edit zone DNS` template.
+4. Limit it to your domain only.
+5. Create the token and copy it.
+6. In NPM, go to `SSL Certificates` -> `Add SSL Certificate` -> `Let's Encrypt`.
+7. Fill in:
+   - Domain Names: `*.yourdomain.com` and `yourdomain.com`
    - Email Address: your real email
    - Enable terms checkbox
-   - Use DNS Challenge: enabled (best for wildcard certs)
-   - DNS Provider: your DNS provider (Cloudflare, Route53, etc.)
-   - DNS provider credentials: paste the API token/key from your DNS provider
-4. Save and wait for certificate issuance.
-5. In Pi-hole Local DNS, map each service hostname to `NAS_IP`.
+   - Use DNS Challenge: enabled
+   - DNS Provider: Cloudflare
+   - Credentials File Content:
 
-Notes for DNS-01 model:
+```text
+dns_cloudflare_api_token = YOUR_CLOUDFLARE_API_TOKEN
+```
 
-- Router port forwarding for 80/443 is not required for DNS challenge issuance.
-- Public A records to your WAN IP are not required for local-only usage.
+8. Save and wait for certificate issuance.
+9. In Pi-hole Local DNS, map each service hostname to `NAS_IP`.
+
+Notes:
+
+- Router port forwarding for 80/443 is not required for DNS-01 certificate issuance.
+- Public A records to your WAN IP are not required for local-only or Tailscale-only usage.
+- A wildcard certificate is the simplest choice for this stack because it covers all your app subdomains.
 
 If issuance fails:
 
-- Confirm API token has DNS edit permission for that domain.
-- Confirm you selected DNS challenge and correct DNS provider.
-- If wildcard issuance fails, ensure provider token can edit TXT records.
+- Confirm the token can edit DNS for the correct Cloudflare zone.
+- Confirm the credential text is exactly `dns_cloudflare_api_token = YOUR_TOKEN`.
+- Confirm you selected DNS Challenge, not HTTP Challenge.
 
 ### 15B) Add proxy hosts
 

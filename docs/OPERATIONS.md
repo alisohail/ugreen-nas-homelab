@@ -19,6 +19,7 @@ Use this simple schedule:
 
 - Before changing settings: run `bash scripts/compose.validate.sh`
 - After changing settings: run `bash scripts/docker-compose-restart.sh`
+- After first deploy or after a failure: run `bash scripts/ops/container-health.sh`
 - Weekly health check: run `bash scripts/ops/preflight-full.sh`
 
 How to read pass/fail quickly:
@@ -62,6 +63,37 @@ bash scripts/docker-compose-restart.sh sonarr radarr prowlarr
 cd /volume2/docker
 bash scripts/docker-compose-restart.sh
 ```
+
+### Check healthy vs unhealthy quickly
+
+```bash
+cd /volume2/docker
+bash scripts/ops/container-health.sh
+```
+
+### Re-run only one failed container
+
+```bash
+cd /volume2/docker
+bash scripts/docker-compose-restart.sh <container-name>
+```
+
+If that is not enough, safely recreate just that container:
+
+```bash
+cd /volume2/docker
+bash scripts/ops/safe-recreate-container.sh <container-name>
+```
+
+### Safely stop a container before redoing config
+
+```bash
+cd /volume2/docker
+docker stop <container-name>
+docker logs --tail 100 <container-name>
+```
+
+Use this when you want to inspect the last failure before restarting or recreating it.
 
 ### Watch logs
 
@@ -129,6 +161,7 @@ bash scripts/ops/preflight-full.sh
 This runs, in order:
 
 - `scripts/compose.validate.sh`
+- `scripts/ops/container-health.sh` should be run separately before or after if you need a container-by-container view
 - `scripts/ops/vpn-leak-test.sh`
 - `scripts/ops/backup-verify.sh`
 
@@ -211,4 +244,12 @@ Check:
 ```bash
 docker logs <container-name>
 docker logs deunhealth
+bash /volume2/docker/scripts/ops/container-health.sh
 ```
+
+Safe redo order:
+
+1. inspect logs
+2. validate config with `bash /volume2/docker/scripts/compose.validate.sh`
+3. restart only that container with `bash /volume2/docker/scripts/docker-compose-restart.sh <container-name>`
+4. if still broken, remove and recreate only that container
