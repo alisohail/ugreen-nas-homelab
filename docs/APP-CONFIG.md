@@ -337,7 +337,8 @@ Important scope note:
 
 ### 15A) Option 1 - Script-driven setup (recommended)
 
-Use this when you want Pi-hole DNS and NPM proxy hosts created automatically.
+Use this when you want NPM proxy hosts created automatically.
+Pi-hole DNS entries stay manual (Step 8A in SETUP).
 
 Step 1: Create your wildcard certificate in NPM first (Section 15B), then note cert id.
 
@@ -357,9 +358,6 @@ bash scripts/ops/add-all-proxy-dns-hosts.sh \
 
 What this script does:
 
-- Pi-hole DNS:
-   - A: `<SUBDOMAIN_NPM>.<DOMAIN_NAME>` -> `NAS_IP`
-   - CNAME: each app hostname -> `<SUBDOMAIN_NPM>.<DOMAIN_NAME>`
 - NPM proxy hosts:
   - Creates all standard app hosts for this compose layout
    - Sets WebSocket support off by default, and on only for Home Assistant (`ha`)
@@ -367,7 +365,6 @@ What this script does:
 Tip:
 
 - Run once without `--apply` first to preview.
-- Use `scripts/ops/add-proxy-dns-host.sh` for one-off hosts.
 - If hosts already exist, add `--update-existing` to force the script to apply current mapping/SSL/websocket settings.
 
 ### 15B) Option 2 - Manual setup

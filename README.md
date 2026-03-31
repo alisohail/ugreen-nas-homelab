@@ -48,7 +48,7 @@ bash scripts/ops/add-all-proxy-dns-hosts.sh --dns-target NAS_IP --npm-email NPM_
 bash scripts/docker-compose-restart.sh homepage sabnzbd
 ```
 
-This validates env values, updates Pi-hole/NPM mappings, and refreshes allowlist-driven services.
+This validates env values, updates NPM proxy mappings, and refreshes allowlist-driven services. Pi-hole DNS remains a manual step.
 
 One-time script permissions on the NAS:
 
@@ -169,8 +169,8 @@ flowchart LR
 | `scripts/ops/vpn-leak-test.sh` | Confirm qBittorrent is using Gluetun and not your host IP |
 | `scripts/ops/backup-verify.sh` | Check backup paths, writability, recent artifacts, and health |
 | `scripts/ops/container-health.sh` | Show running, exited, healthy, unhealthy, or missing container state for this compose project |
-| `scripts/ops/add-proxy-dns-host.sh` | Create/update one Pi-hole local DNS record and one NPM proxy host for a service domain |
-| `scripts/ops/add-all-proxy-dns-hosts.sh` | Bulk-create all standard Pi-hole DNS + NPM proxy hosts for this stack |
+| `scripts/ops/add-all-proxy-dns-hosts.sh` | Create or update NPM proxy hosts for all stack services (authenticates once, Pi-hole DNS not touched) |
+| `scripts/ops/pihole-dns-setup.sh` | Add Pi-hole DNS A and CNAME records for all stack services via Pi-hole v6 API |
 | `scripts/ops/fix-homeassistant-proxy.sh` | Configure Home Assistant trusted proxy settings for NPM reverse proxy (and optionally restart HA) |
 | `scripts/ops/fresh-install-reset.sh` | Destructive fresh-install reset: remove containers, networks, macvlan host setup, and app configs while keeping media, photos, and backups |
 | `scripts/ops/safe-recreate-container.sh` | Remove and recreate one or more named containers using the full compose file set |

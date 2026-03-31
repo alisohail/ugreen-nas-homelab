@@ -424,9 +424,13 @@ After those three are working, move on to Step 9 and configure each app through 
 
 Quick path tip:
 
-There is a script (`scripts/ops/add-all-proxy-dns-hosts.sh`) that creates all Pi-hole DNS records and all NPM proxy hosts in one command.
-You still need to create the SSL certificate manually in NPM first (see 8B), but once that is done the script handles everything else for 8A and 8B.
-If you plan to use it, you can skip the manual DNS entry in 8A and the manual proxy host creation in 8B — jump straight to the [automation section](#optional-automation-recommended-if-you-want-less-manual-entry) after your certificate is ready.
+Two helper scripts are available to speed up this step:
+
+- `scripts/ops/pihole-dns-setup.sh` — adds all Pi-hole DNS records automatically via the Pi-hole v6 API.
+- `scripts/ops/add-all-proxy-dns-hosts.sh` — creates all NPM proxy hosts in bulk.
+
+You still need to create the SSL certificate manually in NPM first (8B).
+See the automation section at the bottom of Step 8 for the full commands.
 
 ### 8A) Pi-hole DNS
 
@@ -456,7 +460,10 @@ Example local DNS records:
 | `<SUBDOMAIN_IMMICH>.<DOMAIN_NAME>` | NAS IP |
 | `<SUBDOMAIN_PIHOLE>.<DOMAIN_NAME>` | Pi-hole macvlan IP |
 
-> **Using the automation script?** Skip step 3 (adding DNS records manually). The `add-all-proxy-dns-hosts.sh` script in the automation section of 8B creates all Pi-hole records for you. You still need to complete steps 1 and 2 above.
+> **Optional script:** `scripts/ops/pihole-dns-setup.sh` can add all of these DNS records automatically.
+> It uses the Pi-hole v6 REST API, so it requires Pi-hole v6 (`pihole:latest` or a v6 tag).
+> See the automation section at the bottom of Step 8 for the full command.
+> Otherwise, add them manually here and continue.
 
 Tip:
 
@@ -532,7 +539,8 @@ Tip: you can include multiple groups in one certificate. Just add every wildcard
 
 About automation:
 
-- The helper scripts in this repo create Pi-hole DNS records and NPM proxy hosts.
+- The helper scripts in this repo create NPM proxy hosts.
+- Pi-hole DNS records are managed manually in Pi-hole.
 - They do not create or renew NPM certificates.
 - Certificate issuance is still done in NPM and uses the Cloudflare DNS token there.
 - After the certificate exists, the scripts can attach it to proxy hosts using `--npm-cert-id`.
@@ -564,68 +572,52 @@ Why some apps use `gluetun`:
 
 Optional automation (recommended if you want less manual entry):
 
-You can auto-create Pi-hole DNS + NPM proxy hosts with one command.
-This helper uses the CNAME model:
+Both scripts read `SUBDOMAIN_*` and `DOMAIN_NAME` from `.env` automatically.
+Run each without `--apply` first to preview what will happen.
 
-- A record: `<SUBDOMAIN_NPM>.<DOMAIN_NAME>` -> `NAS_IP`
-- CNAME records: app hostnames -> `<SUBDOMAIN_NPM>.<DOMAIN_NAME>`
+**Step 1 — Pi-hole DNS records** (`scripts/ops/pihole-dns-setup.sh`):
 
-The helper reads `SUBDOMAIN_*` values from `.env`, so you can rename app hostnames once and reuse them everywhere.
-It also reads `DOMAIN_NAME` from `.env`, so `--domain` is optional if you keep that value updated.
+Requires Pi-hole v6. Adds one A record and all app CNAME records in one command.
+
+```bash
+cd /volume2/docker
+bash scripts/ops/pihole-dns-setup.sh \
+  --nas-ip NAS_IP \
+  --pihole-password 'PIHOLE_ADMIN_PASSWORD' \
+  --apply
+```
+
+Replace `NAS_IP` with your NAS IP address and `PIHOLE_ADMIN_PASSWORD` with the password from `.secrets.env`.
+
+Tip: `PIHOLE_MACVLAN_IP` is read from `.env` automatically. You can override it with `--pihole-url http://PIHOLE_IP/api`.
+
+**Step 2 — NPM proxy hosts** (`scripts/ops/add-all-proxy-dns-hosts.sh`):
+
+Run this after your SSL certificate is ready in NPM (8B).
 
 ```bash
 cd /volume2/docker
 bash scripts/ops/add-all-proxy-dns-hosts.sh \
   --dns-target NAS_IP \
-  --npm-subdomain npm \
   --npm-email NPM_ADMIN_EMAIL \
   --npm-password 'NPM_ADMIN_PASSWORD' \
-  --npm-cert-id 1 \
-  --update-existing \
-  --apply
-```
-
-Example for your current domain style:
-
-```bash
-cd /volume2/docker
-bash scripts/ops/add-all-proxy-dns-hosts.sh \
-  --dns-target 192.168.68.10 \
-  --npm-subdomain npm \
-  --npm-email your-npm-admin-email \
-  --npm-password 'your-npm-admin-password' \
-  --npm-cert-id 1 \
+  --npm-cert-id YOUR_CERT_ID \
   --update-existing \
   --apply
 ```
 
 Tip:
 
-- Run the same command once without `--apply` first to preview changes.
-- Replace `--npm-cert-id 1` with your real NPM certificate id.
-- Keep `--update-existing` when you want the script to fix already-created NPM hosts.
-
-Troubleshooting if NPM hosts are created but Pi-hole DNS stays empty:
-
-- Cause: Pi-hole DNS backend mismatch (legacy CLI vs newer image behavior), or Pi-hole was not recreated yet after config updates.
-- Quick fix: pull latest repo changes, recreate Pi-hole, then rerun the bulk script.
+- Replace `--npm-cert-id YOUR_CERT_ID` with your real NPM certificate id. Find it under `SSL Certificates` in the NPM UI, or run:
 
 ```bash
-cd /volume2/docker
-docker compose --env-file .env --env-file .secrets.env \
-  -f compose/base.yml -f compose/core.yml up -d pihole
-
-bash scripts/ops/add-all-proxy-dns-hosts.sh \
-  --dns-target NAS_IP \
-  --npm-subdomain npm \
-  --npm-email NPM_ADMIN_EMAIL \
-  --npm-password 'NPM_ADMIN_PASSWORD' \
-  --npm-cert-id 1 \
-  --update-existing \
-  --apply
-
-docker exec pihole sh -c "echo 'A records:'; cat /etc/pihole/custom.list 2>/dev/null; echo; echo 'CNAME records:'; cat /etc/dnsmasq.d/05-pihole-custom-cname.conf 2>/dev/null"
+NPM_URL="http://127.0.0.1:81/api"
+TOKEN=$(curl -sS -X POST "$NPM_URL/tokens" -H "Content-Type: application/json" -d '{"identity":"EMAIL","secret":"PASSWORD"}' | jq -r '.token')
+curl -sS "$NPM_URL/nginx/certificates" -H "Authorization: Bearer $TOKEN" | jq -r '.[] | "id=\(.id) | domains=\((.domain_names // []) | join(","))"'
 ```
+
+- Keep `--update-existing` to update hosts that were already created.
+- `--dns-target NAS_IP` is needed for the Home Assistant proxy host (host-network service).
 
 ### 8C) Tailscale
 
