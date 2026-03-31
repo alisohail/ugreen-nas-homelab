@@ -41,7 +41,7 @@ Required:
 Optional:
   --domain           Base domain (example: yourdomain.com)
                      default: DOMAIN_NAME from .env
-  --npm-subdomain    Subdomain used as CNAME target for all apps (default: npm)
+  --npm-subdomain    Host prefix used as CNAME target for all apps (default: npm)
   --npm-cert-id      NPM certificate id (default: 0)
   --npm-url          NPM API URL (default: http://127.0.0.1:81/api)
   --update-existing  Update existing NPM proxy hosts instead of skipping
@@ -54,7 +54,8 @@ Notes:
 - Creates one A record for <npm-subdomain>.<domain> -> --dns-target.
 - Creates CNAME records for app subdomains -> <npm-subdomain>.<domain>.
 - Home Assistant forwards to NAS_IP:8123 (host-network service), using --dns-target as NAS_IP.
-- App subdomain defaults can be customized in .env (SUBDOMAIN_* variables).
+- App host prefixes can be customized in .env (SUBDOMAIN_* variables).
+- Multi-level prefixes are supported, for example sonarr.download.
 EOF
 }
 
@@ -73,17 +74,18 @@ is_valid_domain() {
   [[ "$value" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$ ]]
 }
 
-is_valid_subdomain_label() {
+is_valid_host_prefix() {
   local value="$1"
-  [[ "$value" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]]
+  [[ "$value" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$ ]]
 }
 
-validate_subdomain_label() {
+validate_host_prefix() {
   local var_name="$1"
   local value="$2"
-  if ! is_valid_subdomain_label "$value"; then
-    echo "ERROR: invalid subdomain label in $var_name='$value'"
-    echo "       Allowed: lowercase letters, numbers, and hyphen; cannot start/end with hyphen"
+  if ! is_valid_host_prefix "$value"; then
+    echo "ERROR: invalid host prefix in $var_name='$value'"
+    echo "       Allowed: lowercase letters, numbers, hyphen, and dot separators"
+    echo "       Example valid values: sonarr, sonarr-download, sonarr.download"
     exit 1
   fi
 }
@@ -94,7 +96,7 @@ validate_unique_subdomains() {
   local value
   for value in "${values[@]}"; do
     if [[ "$seen" == *"|$value|"* ]]; then
-      echo "ERROR: duplicate subdomain label detected: '$value'"
+      echo "ERROR: duplicate host prefix detected: '$value'"
       echo "       Each SUBDOMAIN_* value must be unique to avoid DNS/NPM host collisions"
       exit 1
     fi
@@ -204,22 +206,22 @@ if ! is_valid_domain "$DOMAIN"; then
   exit 1
 fi
 
-validate_subdomain_label "NPM_SUBDOMAIN" "$NPM_SUBDOMAIN"
-validate_subdomain_label "SUBDOMAIN_PIHOLE" "$SUBDOMAIN_PIHOLE"
-validate_subdomain_label "SUBDOMAIN_JELLYFIN" "$SUBDOMAIN_JELLYFIN"
-validate_subdomain_label "SUBDOMAIN_SONARR" "$SUBDOMAIN_SONARR"
-validate_subdomain_label "SUBDOMAIN_RADARR" "$SUBDOMAIN_RADARR"
-validate_subdomain_label "SUBDOMAIN_PROWLARR" "$SUBDOMAIN_PROWLARR"
-validate_subdomain_label "SUBDOMAIN_QBITTORRENT" "$SUBDOMAIN_QBITTORRENT"
-validate_subdomain_label "SUBDOMAIN_SABNZBD" "$SUBDOMAIN_SABNZBD"
-validate_subdomain_label "SUBDOMAIN_OVERSEERR" "$SUBDOMAIN_OVERSEERR"
-validate_subdomain_label "SUBDOMAIN_BAZARR" "$SUBDOMAIN_BAZARR"
-validate_subdomain_label "SUBDOMAIN_IMMICH" "$SUBDOMAIN_IMMICH"
-validate_subdomain_label "SUBDOMAIN_HOMEPAGE" "$SUBDOMAIN_HOMEPAGE"
-validate_subdomain_label "SUBDOMAIN_PORTAINER" "$SUBDOMAIN_PORTAINER"
-validate_subdomain_label "SUBDOMAIN_DUPLICATI" "$SUBDOMAIN_DUPLICATI"
-validate_subdomain_label "SUBDOMAIN_UPTIME" "$SUBDOMAIN_UPTIME"
-validate_subdomain_label "SUBDOMAIN_HOMEASSISTANT" "$SUBDOMAIN_HOMEASSISTANT"
+validate_host_prefix "NPM_SUBDOMAIN" "$NPM_SUBDOMAIN"
+validate_host_prefix "SUBDOMAIN_PIHOLE" "$SUBDOMAIN_PIHOLE"
+validate_host_prefix "SUBDOMAIN_JELLYFIN" "$SUBDOMAIN_JELLYFIN"
+validate_host_prefix "SUBDOMAIN_SONARR" "$SUBDOMAIN_SONARR"
+validate_host_prefix "SUBDOMAIN_RADARR" "$SUBDOMAIN_RADARR"
+validate_host_prefix "SUBDOMAIN_PROWLARR" "$SUBDOMAIN_PROWLARR"
+validate_host_prefix "SUBDOMAIN_QBITTORRENT" "$SUBDOMAIN_QBITTORRENT"
+validate_host_prefix "SUBDOMAIN_SABNZBD" "$SUBDOMAIN_SABNZBD"
+validate_host_prefix "SUBDOMAIN_OVERSEERR" "$SUBDOMAIN_OVERSEERR"
+validate_host_prefix "SUBDOMAIN_BAZARR" "$SUBDOMAIN_BAZARR"
+validate_host_prefix "SUBDOMAIN_IMMICH" "$SUBDOMAIN_IMMICH"
+validate_host_prefix "SUBDOMAIN_HOMEPAGE" "$SUBDOMAIN_HOMEPAGE"
+validate_host_prefix "SUBDOMAIN_PORTAINER" "$SUBDOMAIN_PORTAINER"
+validate_host_prefix "SUBDOMAIN_DUPLICATI" "$SUBDOMAIN_DUPLICATI"
+validate_host_prefix "SUBDOMAIN_UPTIME" "$SUBDOMAIN_UPTIME"
+validate_host_prefix "SUBDOMAIN_HOMEASSISTANT" "$SUBDOMAIN_HOMEASSISTANT"
 
 validate_unique_subdomains \
   "$NPM_SUBDOMAIN" \

@@ -120,6 +120,14 @@ If the app is exposed through NPM, also update all user-facing access guidance t
 - Tailscale/Split DNS notes if users should reach it remotely by the same domain
 - Cloudflare wildcard/domain examples if the service changes certificate or hostname guidance
 
+Use the shared hostname model for new services instead of hardcoding names in docs or scripts:
+
+- add `SUBDOMAIN_<SERVICE_NAME>` to `.env.example`
+- build user-facing hostnames as `<SUBDOMAIN_<SERVICE_NAME>>.<DOMAIN_NAME>` in docs/examples
+- if the app needs a host allowlist env var, default it from the same pattern in compose
+- update validation if the new variable must be checked centrally
+- if you introduce a new grouped hostname pattern like `service.download`, update NPM certificate guidance so users know they also need `*.download.<DOMAIN_NAME>` coverage
+
 ## 5. If it is a VPN-sidecar service
 
 If the service runs behind Gluetun:
@@ -129,6 +137,7 @@ If the service runs behind Gluetun:
 3. add an NPM proxy-host example for it
 4. add its domain to Pi-hole local DNS examples if users should reach it by domain
 5. document the correct hostname behavior in app docs
+6. if you use grouped hostnames, prefer multi-level prefixes such as `service.download` via `SUBDOMAIN_<SERVICE>` instead of hardcoded full domains
 
 Remember:
 
@@ -205,11 +214,13 @@ Use this every time:
 - [ ] image tag variable added if service should support manual pinning
 - [ ] `scripts/ops/print-image-lock-env.sh` updated if service is pin-capable
 - [ ] `.env.example` updated if new env vars were introduced
+- [ ] `DOMAIN_NAME` and `SUBDOMAIN_*` conventions reused instead of hardcoded domains
 - [ ] `scripts/ops/container-health.sh` still gives useful output for the new service
 - [ ] `scripts/ops/safe-recreate-container.sh` still works for the new service
 - [ ] backup docs/checks updated if new persistent data exists
 - [ ] setup/app/operations docs updated if user-facing behavior changed
 - [ ] NPM/Pi-hole/Tailscale docs updated if the service is remotely exposed by domain
+- [ ] central validation updated if new hostname/env rules were introduced
 - [ ] `bash scripts/compose.validate.sh` passes
 
 If you follow that checklist, future additions should not break the operational model added in this repo.

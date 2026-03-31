@@ -17,8 +17,8 @@ Before you start, keep these terms in mind: NAS IP (your NAS address), Router/Ga
 5. [5. Step 5 - Install The Macvlan Bridge](#5-step-5-install-the-macvlan-bridge)
 6. [6. Step 6 - Validate The Compose Config](#6-step-6-validate-the-compose-config)
 7. [7. Step 7 - Start The Stack](#7-step-7-start-the-stack)
-8. [8. Step 8 - Configure Each App](#8-step-8-configure-each-app)
-9. [9. Step 9 - Configure DNS, HTTPS, and Remote Access](#9-step-9-configure-dns-https-and-remote-access)
+8. [8. Step 8 - Configure DNS, HTTPS, and Remote Access](#8-step-8-configure-dns-https-and-remote-access)
+9. [9. Step 9 - Configure Each App](#9-step-9-configure-each-app)
 10. [10. Step 10 - Turn On Monitoring, Safety Checks, and Backups](#10-step-10-turn-on-monitoring-safety-checks-and-backups)
 11. [11. Step 11 - Final Acceptance Checklist](#11-step-11-final-acceptance-checklist)
 
@@ -218,7 +218,7 @@ If you use the manual path, the reference tables below tell you what each value 
 | `TZ` | Time zone for all containers | Match your city format from IANA TZ database | `grep '^TZ=' /volume2/docker/.env` | `TZ=America/Toronto` |
 | `COMPOSE_PROJECT_NAME` | Compose project namespace used by scripts | Keep `nas`, or set a custom project name | `grep '^COMPOSE_PROJECT_NAME=' /volume2/docker/.env` | `COMPOSE_PROJECT_NAME=nas` |
 | `DOMAIN_NAME` | Base domain used by DNS/NPM helper scripts | Your DNS zone root (no protocol), for example `homehub.party` | `grep '^DOMAIN_NAME=' /volume2/docker/.env` | `DOMAIN_NAME=homehub.party` |
-| `SUBDOMAIN_*` | App hostname labels used by DNS/NPM helper scripts | Set to your preferred names (for example `SUBDOMAIN_JELLYFIN=tvmedia`) | `grep '^SUBDOMAIN_' /volume2/docker/.env` | `SUBDOMAIN_JELLYFIN=tvmedia` |
+| `SUBDOMAIN_*` | App hostname prefixes used by DNS/NPM helper scripts | Set to your preferred names (for example `SUBDOMAIN_JELLYFIN=tvmedia` or `SUBDOMAIN_SONARR=sonarr.download`) | `grep '^SUBDOMAIN_' /volume2/docker/.env` | `SUBDOMAIN_JELLYFIN=tvmedia` |
 | `HOMEPAGE_ALLOWED_HOSTS` | Hostname(s) Homepage accepts through reverse proxy | Use your Homepage URL host (comma-separated if multiple) | `grep '^HOMEPAGE_ALLOWED_HOSTS=' /volume2/docker/.env` | `HOMEPAGE_ALLOWED_HOSTS=<SUBDOMAIN_HOMEPAGE>.<DOMAIN_NAME>` |
 | `SABNZBD_HOST_WHITELIST` | Hostname(s) SABnzbd accepts through reverse proxy | Use your SABnzbd URL host (comma-separated if multiple) | `grep '^SABNZBD_HOST_WHITELIST=' /volume2/docker/.env` | `SABNZBD_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>` |
 | `LAN_PARENT` | NAS network interface | Interface used by default route (often `eth0`) | `grep '^LAN_PARENT=' /volume2/docker/.env` | `LAN_PARENT=eth0` |
@@ -378,43 +378,19 @@ If a container is stuck in `created`, `exited`, or keeps restarting, the safe re
 bash scripts/ops/safe-recreate-container.sh <container-name>
 ```
 
-Before configuring qBittorrent, SABnzbd, Sonarr, Radarr, or Prowlarr, finish Step 9 first so NPM, DNS, SSL, and Tailscale access are already working.
+Before configuring qBittorrent, SABnzbd, Sonarr, Radarr, or Prowlarr, finish DNS, NPM, SSL, and Tailscale setup first so their normal hostnames are already working.
 
-## 8. Step 8 - Configure Each App
+## 8. Step 8 - Configure DNS, HTTPS, and Remote Access
 
-Use the dedicated guide:
+This step should be finished before you start the per-app guide. The normal sequence is:
 
-- [APP-CONFIG.md](APP-CONFIG.md)
-
-Important access note:
-
-- qBittorrent, SABnzbd, Sonarr, Radarr, and Prowlarr are intentionally not exposed directly on your LAN.
-- The normal setup path is: finish Pi-hole + NPM + SSL + Tailscale first, then configure those apps through their NPM hostnames.
-- If NPM is not working yet, stop here and finish Step 9 before continuing with the app guide.
-
-Recommended order:
-
-1. Pi-hole
+1. Pi-hole DNS
 2. Nginx Proxy Manager
 3. Tailscale remote access
-4. Jellyfin
-5. qBittorrent
-6. SABnzbd
-7. Sonarr
-8. Radarr
-9. Prowlarr
-10. Overseerr
-11. Bazarr
-12. Immich
-13. Utility apps
 
-Why this order:
+After those three are working, move on to Step 9 and configure each app through its normal hostname.
 
-- DNS, proxy, SSL, and remote access first; app UIs after access is working.
-
-## 9. Step 9 - Configure DNS, HTTPS, and Remote Access
-
-### 9A) Pi-hole DNS
+### 8A) Pi-hole DNS
 
 Open:
 
@@ -446,6 +422,7 @@ Tip:
 
 - Why this points to NAS IP: Nginx Proxy Manager listens on NAS port 80/443 in this stack, so service hostnames must resolve to the NAS IP first, then NPM routes to the correct container.
 - Hostname labels are fully customizable. Set `SUBDOMAIN_*` values in `.env` if you prefer names like `tvmedia.<DOMAIN_NAME>` instead of `jellyfin.<DOMAIN_NAME>`.
+- Multi-level prefixes are supported too. Example: `SUBDOMAIN_SONARR=sonarr.download` becomes `sonarr.download.<DOMAIN_NAME>`.
 - CNAME is also valid if you prefer cleaner management. Example pattern:
   - `<SUBDOMAIN_NPM>.<DOMAIN_NAME>` -> A record -> NAS IP
   - `<SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME>` -> CNAME -> `<SUBDOMAIN_NPM>.<DOMAIN_NAME>`
@@ -453,7 +430,7 @@ Tip:
   - repeat for other app hostnames
 - For non-public/local use only, names like `jellyfin.home` also work in Pi-hole local DNS.
 
-### 9B) Nginx Proxy Manager
+### 8B) Nginx Proxy Manager
 
 Open:
 
@@ -489,11 +466,43 @@ dns_cloudflare_api_token = YOUR_CLOUDFLARE_API_TOKEN
 8. Save and wait for the certificate to be issued.
 9. After the certificate is ready, create your proxy hosts.
 
+Important wildcard scope rule:
+
+- `*.<DOMAIN_NAME>` covers `app.<DOMAIN_NAME>` only.
+- It does not cover nested names like `sonarr.download.<DOMAIN_NAME>`.
+- If you use grouped or multi-level hostnames, add extra certificate names such as `*.download.<DOMAIN_NAME>` and `download.<DOMAIN_NAME>`.
+
+Example if you use download-group hostnames:
+
+- `*.<DOMAIN_NAME>`
+- `<DOMAIN_NAME>`
+- `*.download.<DOMAIN_NAME>`
+- `download.<DOMAIN_NAME>`
+
+Certificate planning examples:
+
+| Hostname style you use | Add these certificate names in NPM |
+| --- | --- |
+| Flat hosts only (example `jellyfin.<DOMAIN_NAME>`) | `*.<DOMAIN_NAME>`, `<DOMAIN_NAME>` |
+| Download group (example `sonarr.download.<DOMAIN_NAME>`) | `*.download.<DOMAIN_NAME>`, `download.<DOMAIN_NAME>` |
+| Media group (example `jellyfin.media.<DOMAIN_NAME>`) | `*.media.<DOMAIN_NAME>`, `media.<DOMAIN_NAME>` |
+| Admin group (example `homepage.admin.<DOMAIN_NAME>`) | `*.admin.<DOMAIN_NAME>`, `admin.<DOMAIN_NAME>` |
+
+Tip: you can include multiple groups in one certificate. Just add every wildcard/root pair you actually use.
+
+About automation:
+
+- The helper scripts in this repo create Pi-hole DNS records and NPM proxy hosts.
+- They do not create or renew NPM certificates.
+- Certificate issuance is still done in NPM and uses the Cloudflare DNS token there.
+- After the certificate exists, the scripts can attach it to proxy hosts using `--npm-cert-id`.
+
 Why this is the recommended path:
 
 - it works without opening router ports for certificate issuance
 - it gives you one wildcard cert for all homelab subdomains
 - it lets you use the same hostnames locally and over Tailscale
+- it keeps Cloudflare API credentials inside NPM instead of spreading them into helper scripts
 
 Forwarding rules:
 
@@ -556,11 +565,11 @@ Tip:
 - Replace `--npm-cert-id 1` with your real NPM certificate id.
 - Keep `--update-existing` when you want the script to fix already-created NPM hosts.
 
-### 9C) Tailscale
+### 8C) Tailscale
 
 Goal:
 
-- Access your homelab services remotely using the same hostnames (for example `jellyfin.domain.com`).
+- Access your homelab services remotely using the same hostnames (for example `<SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME>`).
 
 Before you start:
 
@@ -616,7 +625,7 @@ docker exec tailscale tailscale up --accept-dns=false --accept-routes=false --ad
 - DNS settings:
   - keep MagicDNS enabled
   - keep your normal/global DNS unchanged at first
-  - add Split DNS for your domain only (for example `domain.com`)
+  - add Split DNS for your domain only (for example `<DOMAIN_NAME>`)
   - point only that Split DNS suffix to Pi-hole IP (`PIHOLE_MACVLAN_IP`)
 
 4. On mobile clients (Android/iOS):
@@ -630,13 +639,13 @@ docker exec tailscale tailscale up --accept-dns=false --accept-routes=false --ad
 5. Validate from NAS first (must pass before client testing):
 
 ```bash
-dig @PIHOLE_MACVLAN_IP jellyfin.domain.com +short
+dig @PIHOLE_MACVLAN_IP <SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME> +short
 ```
 
 6. Validate from remote client:
 
 - open `http://PIHOLE_MACVLAN_IP/admin` (proves DNS server is reachable over Tailscale)
-- then open your service URL, for example `https://jellyfin.domain.com`
+- then open your service URL, for example `https://<SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME>`
 
 Common issues and fixes:
 
@@ -652,6 +661,38 @@ cd /volume2/docker
 bash scripts/ops/container-health.sh
 docker logs --tail 80 npm
 ```
+
+## 9. Step 9 - Configure Each App
+
+Do this only after Step 8 is complete and you can successfully reach your services through Pi-hole and NPM.
+
+Use the dedicated guide:
+
+- [APP-CONFIG.md](APP-CONFIG.md)
+
+Important access note:
+
+- qBittorrent, SABnzbd, Sonarr, Radarr, and Prowlarr are intentionally not exposed directly on your LAN.
+- The normal setup path is: finish Pi-hole + NPM + SSL + Tailscale first, then configure those apps through their NPM hostnames.
+- If NPM is not working yet, stop here and go back to Step 8 before continuing with the app guide.
+
+Recommended order:
+
+1. Jellyfin
+2. qBittorrent
+3. SABnzbd
+4. Sonarr
+5. Radarr
+6. Prowlarr
+7. Overseerr
+8. Bazarr
+9. Immich
+10. Utility apps
+
+Why this order:
+
+- access, DNS, proxy, SSL, and remote access are already finished in Step 8
+- downloader and ARR configuration works best after their normal hostnames are already reachable
 
 ## 10. Step 10 - Turn On Monitoring, Safety Checks, and Backups
 

@@ -39,6 +39,17 @@ cd /volume2/docker
 bash scripts/ops/preflight-full.sh
 ```
 
+If you changed hostnames or domain settings (`DOMAIN_NAME`, `SUBDOMAIN_*`, `HOMEPAGE_ALLOWED_HOSTS`, `SABNZBD_HOST_WHITELIST`), run this quick checklist:
+
+```bash
+cd /volume2/docker
+bash scripts/compose.validate.sh
+bash scripts/ops/add-all-proxy-dns-hosts.sh --dns-target NAS_IP --npm-email NPM_ADMIN_EMAIL --npm-password 'NPM_ADMIN_PASSWORD' --npm-cert-id YOUR_CERT_ID --update-existing --apply
+bash scripts/docker-compose-restart.sh homepage sabnzbd
+```
+
+This validates env values, updates Pi-hole/NPM mappings, and refreshes allowlist-driven services.
+
 One-time script permissions on the NAS:
 
 ```bash

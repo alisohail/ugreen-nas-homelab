@@ -25,6 +25,8 @@ Back up these at minimum:
 - `the path from PHOTOS_ROOT` if using Immich photo storage, for example `/volume1/photos/`
 - `the media library under HHD_VOLUME_ROOT + MEDIA_ROOT` if you want the actual media files backed up too, for example `/volume1/docker-media/data/media/`
 
+Important: `.env` now contains hostname-routing settings too, including `DOMAIN_NAME`, `SUBDOMAIN_*`, `HOMEPAGE_ALLOWED_HOSTS`, and `SABNZBD_HOST_WHITELIST`. If those values are lost, your Pi-hole and NPM hostnames may stop matching the proxy configuration you expect.
+
 ## 2. Recommended backup layout
 
 Use more than one backup job:
@@ -83,6 +85,7 @@ This checks:
 - backup root has free space
 - recent backup artifact exists
 - backup-related containers are healthy enough to trust
+- your custom domain-routing env values are still present and valid once you run `bash scripts/compose.validate.sh`
 
 ## 7. Restore order
 
@@ -112,6 +115,8 @@ After restore, verify:
 - `docker ps` shows expected containers
 - Pi-hole answers DNS on the IP set in `PIHOLE_MACVLAN_IP`
 - NPM still has its proxy hosts and certificates
+- your restored `.env` still contains the intended `DOMAIN_NAME` and `SUBDOMAIN_*` values
+- custom hostnames such as `<SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME>` still resolve to the expected NAS IP or CNAME target
 - Tailscale reconnects
 - Immich can see the existing photos
 - Home Assistant opens normally

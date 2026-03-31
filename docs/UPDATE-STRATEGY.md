@@ -94,6 +94,15 @@ When you want to update:
 4. restart only the affected stack or container
 5. run health and leak checks again
 
+If you change hostname-routing values in `.env` instead of image tags, treat that as infrastructure work too. This includes:
+
+- `DOMAIN_NAME`
+- any `SUBDOMAIN_*` variable
+- `HOMEPAGE_ALLOWED_HOSTS`
+- `SABNZBD_HOST_WHITELIST`
+
+After those changes, re-run your Pi-hole/NPM host automation (or update records manually), then recreate affected services if their allowlist env changed.
+
 Affected stack mapping for `bash scripts/docker-compose-restart.sh`:
 
 | If you changed | Restart choice |
@@ -202,6 +211,7 @@ Before update:
 - backup is healthy
 - compose validation passes
 - you know which services are changing
+- if hostname/domain values changed, Pi-hole and NPM changes are planned too
 
 After update:
 
@@ -217,3 +227,9 @@ If the update touched NPM, Pi-hole, or Tailscale, also re-check:
 - Cloudflare-issued certificate still exists in NPM
 - Pi-hole still resolves your service domains to the intended NAS IP
 - Tailscale split DNS still works for your domain
+
+If the change touched `DOMAIN_NAME`, `SUBDOMAIN_*`, `HOMEPAGE_ALLOWED_HOSTS`, or `SABNZBD_HOST_WHITELIST`, also re-check:
+
+- `bash scripts/ops/add-all-proxy-dns-hosts.sh --update-existing` has been rerun if you use the script-driven path
+- Homepage still opens on `<SUBDOMAIN_HOMEPAGE>.<DOMAIN_NAME>`
+- SABnzbd still opens on `<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>`

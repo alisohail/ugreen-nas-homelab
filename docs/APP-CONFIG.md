@@ -71,7 +71,7 @@ grep -E '^(PIHOLE_MACVLAN_IP|SONARR_PORT|RADARR_PORT|PROWLARR_PORT|TORRENT_PORT|
 Tip:
 
 - If one app cannot connect to another, confirm both host and port are exactly as listed in this guide.
-- Finish Step 9 in [docs/SETUP.md](docs/SETUP.md) before configuring Gluetun-backed app UIs. This guide assumes NPM hostnames are already working.
+- Finish Step 8 in [docs/SETUP.md](docs/SETUP.md) before configuring Gluetun-backed app UIs. This guide assumes NPM hostnames are already working.
 
 ## 2. Configuration order
 
@@ -86,8 +86,8 @@ Follow this order to avoid circular setup issues:
 7. Overseerr (requests)
 8. Bazarr (subtitles)
 9. Immich (photos)
-10. Pi-hole (DNS)
-11. Nginx Proxy Manager (reverse proxy)
+
+Pi-hole, Nginx Proxy Manager, SSL, and Tailscale are handled earlier in Step 8 of [docs/SETUP.md](docs/SETUP.md). This guide starts after those access prerequisites are already working.
 12. Utility apps (Homepage, Portainer, Duplicati, Uptime Kuma, Home Assistant)
 
 ## 3. Path model used by this stack
@@ -128,6 +128,7 @@ Why localhost for some services: qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr,
 ### 4B) NPM proxy routing map (browser access)
 
 You can customize hostname labels in `.env` using `SUBDOMAIN_*` variables and set the shared base domain with `DOMAIN_NAME`.
+Multi-level prefixes are supported, so `SUBDOMAIN_SONARR=sonarr.download` becomes `sonarr.download.<DOMAIN_NAME>`.
 
 | Domain in browser | NPM Forward Host | NPM Forward Port |
 | --- | --- | --- |
@@ -403,6 +404,19 @@ Notes:
 - Router port forwarding for 80/443 is not required for DNS-01 certificate issuance.
 - Public A records to your WAN IP are not required for local-only or Tailscale-only usage.
 - A wildcard certificate is the simplest choice for this stack because it covers all your app subdomains.
+- Nested wildcard groups need their own entries. Example: `*.<DOMAIN_NAME>` does not cover `sonarr.download.<DOMAIN_NAME>`; for that, also add `*.download.<DOMAIN_NAME>`.
+- The helper scripts create DNS records and NPM proxy hosts only. Certificate creation is still done manually in NPM, which is the preferred path for now.
+
+Certificate planning examples:
+
+| Hostname style you use | Add these certificate names in NPM |
+| --- | --- |
+| Flat hosts only (example `jellyfin.<DOMAIN_NAME>`) | `*.<DOMAIN_NAME>`, `<DOMAIN_NAME>` |
+| Download group (example `sonarr.download.<DOMAIN_NAME>`) | `*.download.<DOMAIN_NAME>`, `download.<DOMAIN_NAME>` |
+| Media group (example `jellyfin.media.<DOMAIN_NAME>`) | `*.media.<DOMAIN_NAME>`, `media.<DOMAIN_NAME>` |
+| Admin group (example `homepage.admin.<DOMAIN_NAME>`) | `*.admin.<DOMAIN_NAME>`, `admin.<DOMAIN_NAME>` |
+
+Tip: you can include multiple groups in one certificate. Add each wildcard/root pair you actually use.
 
 If issuance fails:
 
@@ -452,7 +466,7 @@ Use these values when creating NPM proxy hosts.
 
 | Public hostname (use HTTPS) | Forward Scheme in NPM | Forward hostname/IP | Forward port | Notes |
 | --- | --- | --- | --- | --- |
-| `<SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME>` | `http` | `jellyfin` | `8096` | Enable WebSocket |
+| `<SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME>` | `http` | `jellyfin` | `8096` | WebSocket disabled by default |
 | `<SUBDOMAIN_SONARR>.<DOMAIN_NAME>` | `http` | `gluetun` | `8989` | VPN-routed app |
 | `<SUBDOMAIN_RADARR>.<DOMAIN_NAME>` | `http` | `gluetun` | `7878` | VPN-routed app |
 | `<SUBDOMAIN_PROWLARR>.<DOMAIN_NAME>` | `http` | `gluetun` | `9696` | VPN-routed app |
@@ -460,7 +474,7 @@ Use these values when creating NPM proxy hosts.
 | `<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>` | `http` | `gluetun` | `8080` | VPN-routed app |
 | `<SUBDOMAIN_OVERSEERR>.<DOMAIN_NAME>` | `http` | `seerr` | `5055` |  |
 | `<SUBDOMAIN_BAZARR>.<DOMAIN_NAME>` | `http` | `bazarr` | `6767` |  |
-| `<SUBDOMAIN_IMMICH>.<DOMAIN_NAME>` | `http` | `immich-server` | `2283` | Enable WebSocket |
+| `<SUBDOMAIN_IMMICH>.<DOMAIN_NAME>` | `http` | `immich-server` | `2283` | WebSocket disabled by default |
 | `<SUBDOMAIN_HOMEPAGE>.<DOMAIN_NAME>` | `http` | `homepage` | `3000` |  |
 | `<SUBDOMAIN_PORTAINER>.<DOMAIN_NAME>` | `http` | `portainer` | `9000` |  |
 | `<SUBDOMAIN_DUPLICATI>.<DOMAIN_NAME>` | `http` | `duplicati` | `8200` |  |
@@ -485,7 +499,8 @@ Use these values when creating NPM proxy hosts.
    - portainer:9000
    - duplicati:8200
    - uptime-kuma:3001
-- Enable WebSocket support for Jellyfin and Immich proxy hosts.
+- Keep WebSocket support disabled by default.
+- Enable WebSocket only for Home Assistant (`<SUBDOMAIN_HOMEASSISTANT>.<DOMAIN_NAME>`) to match the helper scripts.
 
 Tip:
 

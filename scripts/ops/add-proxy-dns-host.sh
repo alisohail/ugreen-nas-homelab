@@ -45,7 +45,7 @@ Usage:
     --apply
 
 Required:
-  --subdomain        Subdomain only (example: qbittorrent)
+  --subdomain        Host prefix only (example: qbittorrent or qbittorrent.download)
   --forward-host     NPM upstream host (example: gluetun)
   --forward-port     NPM upstream port (example: 8085)
   --npm-email        NPM admin email
@@ -106,9 +106,9 @@ is_valid_domain() {
   [[ "$value" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$ ]]
 }
 
-is_valid_subdomain_label() {
+is_valid_host_prefix() {
   local value="$1"
-  [[ "$value" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]]
+  [[ "$value" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$ ]]
 }
 
 while [ $# -gt 0 ]; do
@@ -229,9 +229,10 @@ if ! is_valid_domain "$DOMAIN"; then
   exit 1
 fi
 
-if ! is_valid_subdomain_label "$SUBDOMAIN"; then
-  echo "ERROR: invalid subdomain label '$SUBDOMAIN'"
-  echo "       Allowed: lowercase letters, numbers, and hyphen; cannot start/end with hyphen"
+if ! is_valid_host_prefix "$SUBDOMAIN"; then
+  echo "ERROR: invalid host prefix '$SUBDOMAIN'"
+  echo "       Allowed: lowercase letters, numbers, hyphen, and dot separators"
+  echo "       Example valid values: sonarr, sonarr-download, sonarr.download"
   exit 1
 fi
 

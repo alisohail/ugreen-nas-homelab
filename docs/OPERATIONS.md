@@ -132,6 +132,32 @@ bash scripts/compose.validate.sh
 bash scripts/docker-compose-restart.sh
 ```
 
+### Hostname or domain changes
+
+If you change any of these:
+
+- `DOMAIN_NAME`
+- any `SUBDOMAIN_*` value
+- `HOMEPAGE_ALLOWED_HOSTS`
+- `SABNZBD_HOST_WHITELIST`
+
+Do this in order:
+
+```bash
+cd /volume2/docker
+bash scripts/compose.validate.sh
+bash scripts/ops/add-all-proxy-dns-hosts.sh --dns-target NAS_IP --npm-email NPM_ADMIN_EMAIL --npm-password 'NPM_ADMIN_PASSWORD' --npm-cert-id YOUR_CERT_ID --update-existing --apply
+bash scripts/docker-compose-restart.sh homepage sabnzbd
+```
+
+What this does:
+
+- validates the new hostname values
+- updates Pi-hole DNS and NPM proxy host mappings
+- restarts Homepage and SABnzbd so their host allowlist env vars are refreshed
+
+If you changed only hostnames and not the allowlist values for Homepage or SABnzbd, you can restart just the containers that were actually affected.
+
 ### macvlan-related values
 
 If you change any of these:
@@ -174,7 +200,7 @@ bash scripts/ops/vpn-leak-test.sh
 
 What it checks:
 
-- qBittorrent is using `container:gluetun`
+- qBittorrent is sharing Gluetun's network namespace (`container:gluetun` or Docker's internal `container:<gluetun-id>` form)
 - qBittorrent public IP matches Gluetun public IP
 - qBittorrent public IP does not match your host public IP
 
