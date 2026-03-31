@@ -3,10 +3,10 @@
 # Writes directly to Pi-hole's config files via docker exec — no API/password needed.
 #
 # Files written inside the pihole container:
-#   /etc/pihole/custom.list                     — A records
+#   /etc/dnsmasq.d/04-pihole-custom-hosts.conf  — A record (address= directive)
 #   /etc/dnsmasq.d/05-pihole-custom-cname.conf  — CNAME records
 #
-# After writing, reloads Pi-hole DNS with: pihole restartdns reload
+# After writing, reloads Pi-hole DNS with: pihole reloaddns
 
 set -euo pipefail
 
@@ -50,7 +50,8 @@ DNS records created:
 All app hostnames resolve via the single A record. If your NAS IP changes,
 you only need to update one record.
 
-Works with Pi-hole v5 and v6 (writes files directly, no API version concerns).
+Requires FTLCONF_misc_etc_dnsmasq_d=true in Pi-hole environment (already set
+in compose/core.yml). Works with Pi-hole v5 and v6.
 EOF
 }
 
@@ -170,15 +171,15 @@ echo ""
 if [ "$APPLY" = false ]; then
   echo "--- DRY RUN (pass --apply to make changes) ---"
   echo ""
-  echo "  Would write to /etc/pihole/custom.list:"
-  echo "    $NAS_IP $NPM_FQDN"
+  echo "  Would write to /etc/dnsmasq.d/04-pihole-custom-hosts.conf:"
+  echo "    address=/${NPM_FQDN}/${NAS_IP}"
   echo ""
   echo "  Would write to /etc/dnsmasq.d/05-pihole-custom-cname.conf:"
   for sub in "${CNAME_SUBDOMAINS[@]}"; do
     echo "    cname=${sub}.${DOMAIN},${NPM_FQDN}"
   done
   echo ""
-  echo "  Would run: pihole restartdns reload"
+  echo "  Would run: pihole reloaddns"
   echo ""
   echo "Re-run with --apply to make these changes."
   exit 0
@@ -186,39 +187,31 @@ fi
 
 # ── Build file contents ───────────────────────────────────────────────────────
 
-# A record line for custom.list
-A_LINE="${NAS_IP} ${NPM_FQDN}"
+# A record as dnsmasq address directive
+HOSTS_CONTENT="# Managed by pihole-dns-setup.sh — do not edit manually.
+address=/${NPM_FQDN}/${NAS_IP}
+"
 
 # CNAME block for dnsmasq
-CNAME_BLOCK=""
+CNAME_CONTENT="# Managed by pihole-dns-setup.sh — do not edit manually.
+# CNAME records for homelab stack -> ${NPM_FQDN}
+"
 for sub in "${CNAME_SUBDOMAINS[@]}"; do
-  CNAME_BLOCK+="cname=${sub}.${DOMAIN},${NPM_FQDN}"$'\n'
+  CNAME_CONTENT+="cname=${sub}.${DOMAIN},${NPM_FQDN}
+"
 done
 
 # ── Write A record ────────────────────────────────────────────────────────────
 
-echo "Writing A record to /etc/pihole/custom.list..."
-
-# Remove any existing line for this hostname, then append fresh
-pihole_exec sh -c "
-  grep -v ' ${NPM_FQDN}\$' /etc/pihole/custom.list > /tmp/custom.list.tmp 2>/dev/null || true
-  echo '${A_LINE}' >> /tmp/custom.list.tmp
-  mv /tmp/custom.list.tmp /etc/pihole/custom.list
-"
-echo "  [ok] $A_LINE"
+echo "Writing A record to /etc/dnsmasq.d/04-pihole-custom-hosts.conf..."
+printf '%s' "$HOSTS_CONTENT" | docker exec -i "$PIHOLE_CONTAINER" sh -c 'cat > /etc/dnsmasq.d/04-pihole-custom-hosts.conf'
+echo "  [ok] address=/${NPM_FQDN}/${NAS_IP}"
 echo ""
 
 # ── Write CNAME records ───────────────────────────────────────────────────────
 
 echo "Writing CNAME records to /etc/dnsmasq.d/05-pihole-custom-cname.conf..."
-
-# Write the whole file — owned entirely by this stack
-pihole_exec sh -c "cat > /etc/dnsmasq.d/05-pihole-custom-cname.conf" <<EOF
-# Managed by pihole-dns-setup.sh — do not edit manually.
-# CNAME records for homelab stack -> $NPM_FQDN
-${CNAME_BLOCK}
-EOF
-
+printf '%s' "$CNAME_CONTENT" | docker exec -i "$PIHOLE_CONTAINER" sh -c 'cat > /etc/dnsmasq.d/05-pihole-custom-cname.conf'
 for sub in "${CNAME_SUBDOMAINS[@]}"; do
   echo "  [ok] cname=${sub}.${DOMAIN} -> ${NPM_FQDN}"
 done
