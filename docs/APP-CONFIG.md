@@ -337,12 +337,21 @@ Important scope note:
 
 ### 15A) Option 1 - Script-driven setup (recommended)
 
-Use this when you want NPM proxy hosts created automatically.
-Pi-hole DNS entries stay manual (Step 8A in SETUP).
+Use this when you want both Pi-hole DNS and NPM proxy hosts created automatically.
 
-Step 1: Create your wildcard certificate in NPM first (Section 15B), then note cert id.
+Step 1: Create Pi-hole DNS entries (UI-visible, via Pi-hole API):
 
-Step 2: Run bulk setup (CNAME model):
+```bash
+cd /volume2/docker
+bash scripts/ops/pihole-dns-setup.sh \
+   --nas-ip NAS_IP \
+   --pihole-password 'PIHOLE_PASSWORD' \
+   --apply
+```
+
+Step 2: Create your wildcard certificate in NPM first (Section 15B), then note cert id.
+
+Step 3: Run bulk setup (CNAME model):
 
 ```bash
 cd /volume2/docker
@@ -365,6 +374,7 @@ What this script does:
 Tip:
 
 - Run once without `--apply` first to preview.
+- Use `PIHOLE_PASSWORD` from `.secrets.env`.
 - If hosts already exist, add `--update-existing` to force the script to apply current mapping/SSL/websocket settings.
 
 ### 15B) Option 2 - Manual setup

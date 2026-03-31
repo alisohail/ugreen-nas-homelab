@@ -154,7 +154,7 @@ What this does:
 
 - validates the new hostname values
 - updates NPM proxy host mappings
-- Pi-hole DNS entries remain manual in Pi-hole admin
+- keeps Pi-hole DNS in sync when you run `scripts/ops/pihole-dns-setup.sh`
 - restarts Homepage and SABnzbd so their host allowlist env vars are refreshed
 
 If you changed only hostnames and not the allowlist values for Homepage or SABnzbd, you can restart just the containers that were actually affected.

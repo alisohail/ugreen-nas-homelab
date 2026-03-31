@@ -44,11 +44,12 @@ If you changed hostnames or domain settings (`DOMAIN_NAME`, `SUBDOMAIN_*`, `HOME
 ```bash
 cd /volume2/docker
 bash scripts/compose.validate.sh
+bash scripts/ops/pihole-dns-setup.sh --nas-ip NAS_IP --pihole-password 'PIHOLE_PASSWORD' --apply
 bash scripts/ops/add-all-proxy-dns-hosts.sh --dns-target NAS_IP --npm-email NPM_ADMIN_EMAIL --npm-password 'NPM_ADMIN_PASSWORD' --npm-cert-id YOUR_CERT_ID --update-existing --apply
 bash scripts/docker-compose-restart.sh homepage sabnzbd
 ```
 
-This validates env values, updates NPM proxy mappings, and refreshes allowlist-driven services. Pi-hole DNS remains a manual step.
+This validates env values, syncs Pi-hole DNS + NPM proxy mappings, and refreshes allowlist-driven services.
 
 One-time script permissions on the NAS:
 

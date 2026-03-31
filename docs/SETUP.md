@@ -461,7 +461,7 @@ Example local DNS records:
 | `<SUBDOMAIN_PIHOLE>.<DOMAIN_NAME>` | Pi-hole macvlan IP |
 
 > **Optional script:** `scripts/ops/pihole-dns-setup.sh` can add all of these DNS records automatically.
-> It writes directly to Pi-hole's config files via `docker exec` — no password or API needed.
+> It uses the Pi-hole v6 API config endpoints, so created records show in the Pi-hole UI.
 > See the automation section at the bottom of Step 8 for the full command.
 > Otherwise, add them manually here and continue.
 
@@ -540,7 +540,7 @@ Tip: you can include multiple groups in one certificate. Just add every wildcard
 About automation:
 
 - The helper scripts in this repo create NPM proxy hosts.
-- Pi-hole DNS records are managed manually in Pi-hole.
+- `scripts/ops/pihole-dns-setup.sh` can create Pi-hole DNS records through API (UI-visible).
 - They do not create or renew NPM certificates.
 - Certificate issuance is still done in NPM and uses the Cloudflare DNS token there.
 - After the certificate exists, the scripts can attach it to proxy hosts using `--npm-cert-id`.
@@ -577,16 +577,19 @@ Run each without `--apply` first to preview what will happen.
 
 **Step 1 — Pi-hole DNS records** (`scripts/ops/pihole-dns-setup.sh`):
 
-Writes directly to Pi-hole's config files via `docker exec`. No password needed. Works with Pi-hole v5 and v6.
+Creates DNS records through Pi-hole v6 API config endpoints so records are visible in the Pi-hole UI.
 
 ```bash
 cd /volume2/docker
 bash scripts/ops/pihole-dns-setup.sh \
   --nas-ip NAS_IP \
+  --pihole-password 'PIHOLE_PASSWORD' \
   --apply
 ```
 
-Replace `NAS_IP` with your NAS IP address. `DOMAIN_NAME` and all `SUBDOMAIN_*` values are read from `.env` automatically.
+Replace `NAS_IP` with your NAS IP address.
+Replace `PIHOLE_PASSWORD` with the value from `.secrets.env`.
+`DOMAIN_NAME`, `PIHOLE_MACVLAN_IP`, and all `SUBDOMAIN_*` values are read from `.env` automatically.
 
 **Step 2 — NPM proxy hosts** (`scripts/ops/add-all-proxy-dns-hosts.sh`):
 

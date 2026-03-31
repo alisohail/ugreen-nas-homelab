@@ -14,6 +14,7 @@ NAS_IP=""
 NPM_SUBDOMAIN=""
 PIHOLE_URL=""
 PIHOLE_PASSWORD=""
+PIHOLE_CONTAINER="pihole"
 
 usage() {
   cat <<'EOF'
@@ -36,6 +37,7 @@ Optional:
   --domain           Base domain (default: DOMAIN_NAME from .env)
   --npm-subdomain    NPM host prefix (default: SUBDOMAIN_NPM or npm)
   --pihole-url       Pi-hole API URL (default: http://PIHOLE_MACVLAN_IP/api)
+  --pihole-container Pi-hole container name for legacy cleanup (default: pihole)
   --env-file         Path to .env file
   --apply            Execute changes (default: dry-run)
   -h, --help         Show this help
@@ -72,7 +74,13 @@ pihole_auth_sid() {
     -H "Content-Type: application/json" \
     -d "$(jq -nc --arg password "$PIHOLE_PASSWORD" '{password:$password}')")
 
-  printf '%s' "$response" | jq -r '.session.sid // empty'
+  printf '%s' "$response" | jq -r '.session.sid // .sid // .session.id // empty'
+}
+
+pihole_auth_debug() {
+  curl -sS -X POST "$PIHOLE_URL/auth" \
+    -H "Content-Type: application/json" \
+    -d "$(jq -nc --arg password "$PIHOLE_PASSWORD" '{password:$password}')"
 }
 
 api_put_array_item() {
@@ -102,6 +110,27 @@ api_put_array_item() {
   return 1
 }
 
+cleanup_legacy_files() {
+  if ! command -v docker >/dev/null 2>&1; then
+    return 0
+  fi
+
+  if ! docker ps --format '{{.Names}}' | grep -Fxq "$PIHOLE_CONTAINER"; then
+    return 0
+  fi
+
+  for f in /etc/dnsmasq.d/04-pihole-custom-hosts.conf /etc/dnsmasq.d/05-pihole-custom-cname.conf; do
+    if docker exec "$PIHOLE_CONTAINER" sh -c "test -f '$f'" >/dev/null 2>&1; then
+      if docker exec "$PIHOLE_CONTAINER" sh -c "grep -q 'Managed by pihole-dns-setup.sh' '$f'" >/dev/null 2>&1; then
+        docker exec "$PIHOLE_CONTAINER" sh -c "rm -f '$f'"
+        echo "  [cleanup] removed legacy file: $f"
+      else
+        echo "  [warn] legacy file exists but not script-managed, left untouched: $f"
+      fi
+    fi
+  done
+}
+
 # ── Argument parsing ──────────────────────────────────────────────────────────
 
 while [ $# -gt 0 ]; do
@@ -111,6 +140,7 @@ while [ $# -gt 0 ]; do
     --npm-subdomain) NPM_SUBDOMAIN="${2:-}";    shift 2 ;;
     --pihole-url)    PIHOLE_URL="${2:-}";       shift 2 ;;
     --pihole-password) PIHOLE_PASSWORD="${2:-}"; shift 2 ;;
+    --pihole-container) PIHOLE_CONTAINER="${2:-}"; shift 2 ;;
     --env-file)      ENV_FILE="${2:-}";         shift 2 ;;
     --apply)         APPLY=true;                shift   ;;
     -h|--help) usage; exit 0 ;;
@@ -214,6 +244,10 @@ if [ "$APPLY" = false ]; then
     echo "    ${sub}.${DOMAIN},${NPM_FQDN}"
   done
   echo ""
+  echo "  Would remove legacy file-mode records if present:"
+  echo "    /etc/dnsmasq.d/04-pihole-custom-hosts.conf"
+  echo "    /etc/dnsmasq.d/05-pihole-custom-cname.conf"
+  echo ""
   echo "  Would POST /action/restartdns"
   echo ""
   echo "Re-run with --apply to make these changes."
@@ -225,11 +259,17 @@ fi
 echo "Authenticating to Pi-hole API..."
 SID="$(pihole_auth_sid)"
 if [ -z "$SID" ]; then
+  AUTH_DEBUG="$(pihole_auth_debug)"
   echo "ERROR: failed to authenticate with Pi-hole API"
   echo "       Check --pihole-password and --pihole-url"
+  echo "       API response: $AUTH_DEBUG"
   exit 1
 fi
 echo "  [ok] Authenticated"
+echo ""
+
+echo "Cleaning up old file-mode DNS config (if present)..."
+cleanup_legacy_files
 echo ""
 
 echo "Adding A record via API..."
