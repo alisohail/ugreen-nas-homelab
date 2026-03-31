@@ -130,5 +130,7 @@ services:
       - internal
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/immich/cache:/cache
+    healthcheck:
+      disable: true
     restart: unless-stopped
     logging: *default-logging

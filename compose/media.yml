@@ -75,10 +75,10 @@ services:
       - deunhealth.restart.on.unhealthy=true
     healthcheck:
       test: ["CMD", "/gluetun-entrypoint", "healthcheck"]
-      interval: 1m
-      timeout: 10s
-      retries: 3
-      start_period: 30s  # Give VPN time to establish connection
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 180s  # VPN handshake/provider endpoints can take a few minutes
 
   # ---------------------------------------------------------------------------
   # qBittorrent — Torrent client (runs inside Gluetun's network namespace).

@@ -20,9 +20,10 @@ NPM_EMAIL=""
 NPM_PASSWORD=""
 NPM_CERT_ID="0"
 FORCE_SSL=true
-WEBSOCKETS=true
+WEBSOCKETS=false
 BLOCK_EXPLOITS=false
 HTTP2=true
+UPDATE_EXISTING=false
 
 usage() {
   cat <<'EOF'
@@ -60,9 +61,10 @@ Optional:
   --npm-url          NPM API URL (default: http://127.0.0.1:81/api)
   --npm-cert-id      NPM certificate id (0 means no SSL, default: 0)
   --force-ssl        true/false (default: true)
-  --websockets       true/false (default: true)
+  --websockets       true/false (default: false)
   --block-exploits   true/false (default: false)
   --http2            true/false (default: true)
+  --update-existing  Update existing NPM proxy host instead of skipping it
   --apply            Execute changes (otherwise dry-run)
   --env-file         Use a specific .env file
   -h, --help         Show this help
@@ -70,7 +72,7 @@ Optional:
 Notes:
 - This script updates Pi-hole local DNS using pihole CLI inside container 'pihole'.
 - This script creates NPM proxy hosts through NPM API on container 'npm'.
-- If a proxy host for the same domain already exists, script will not overwrite it.
+- Existing proxy hosts are skipped unless you pass --update-existing.
 EOF
 }
 
@@ -164,6 +166,10 @@ while [ $# -gt 0 ]; do
     --http2)
       HTTP2="${2:-}"
       shift 2
+      ;;
+    --update-existing)
+      UPDATE_EXISTING=true
+      shift
       ;;
     --apply)
       APPLY=true
@@ -264,6 +270,7 @@ echo "NPM force ssl    : $FORCE_SSL"
 echo "NPM websockets   : $WEBSOCKETS"
 echo "NPM block exploit: $BLOCK_EXPLOITS"
 echo "NPM http2        : $HTTP2"
+echo "NPM update existing: $UPDATE_EXISTING"
 
 if [ "$APPLY" != true ]; then
   echo ""
@@ -274,13 +281,13 @@ fi
 echo ""
 echo "[1/3] Updating Pi-hole local DNS..."
 docker exec pihole pihole -a removecustomdns "$FULL_HOST" >/dev/null 2>&1 || true
-docker exec pihole pihole -a removecname "$FULL_HOST" >/dev/null 2>&1 || true
+docker exec pihole pihole -a removecustomcname "$FULL_HOST" >/dev/null 2>&1 || true
 
 if [ "$DNS_MODE" = "a" ]; then
   docker exec pihole pihole -a addcustomdns "$FULL_HOST" "$DNS_TARGET" >/dev/null
   echo "Pi-hole DNS updated: $FULL_HOST -> $DNS_TARGET (A)"
 else
-  docker exec pihole pihole -a addcname "$FULL_HOST" "$DNS_CNAME_TARGET" >/dev/null
+  docker exec pihole pihole -a addcustomcname "$FULL_HOST" "$DNS_CNAME_TARGET" >/dev/null
   echo "Pi-hole DNS updated: $FULL_HOST -> $DNS_CNAME_TARGET (CNAME)"
 fi
 
@@ -302,9 +309,50 @@ HOSTS_RESPONSE="$(curl -fsS "$NPM_URL/nginx/proxy-hosts" -H "Authorization: Bear
 EXISTING_ID="$(printf '%s' "$HOSTS_RESPONSE" | jq -r --arg host "$FULL_HOST" '.[] | select((.domain_names // []) | index($host)) | .id' | head -n1)"
 
 if [ -n "$EXISTING_ID" ] && [ "$EXISTING_ID" != "null" ]; then
-  echo "Proxy host already exists for $FULL_HOST (id=$EXISTING_ID). Leaving it unchanged."
-  echo "Done."
-  exit 0
+  if [ "$UPDATE_EXISTING" = true ]; then
+    UPDATE_PAYLOAD="$(jq -nc \
+      --argjson id "$EXISTING_ID" \
+      --arg domain "$FULL_HOST" \
+      --arg scheme "$FORWARD_SCHEME" \
+      --arg fhost "$FORWARD_HOST" \
+      --argjson fport "$FORWARD_PORT" \
+      --argjson cert "$NPM_CERT_ID" \
+      --argjson force_ssl "$FORCE_SSL" \
+      --argjson websockets "$WEBSOCKETS" \
+      --argjson block_exploits "$BLOCK_EXPLOITS" \
+      --argjson http2 "$HTTP2" \
+      '{
+          id: $id,
+          domain_names: [$domain],
+          forward_scheme: $scheme,
+          forward_host: $fhost,
+          forward_port: $fport,
+          access_list_id: 0,
+          certificate_id: $cert,
+          ssl_forced: $force_ssl,
+          caching_enabled: false,
+          block_exploits: $block_exploits,
+          allow_websocket_upgrade: $websockets,
+          http2_support: $http2,
+          hsts_enabled: false,
+          hsts_subdomains: false,
+          advanced_config: ""
+       }')"
+
+    curl -fsS -X PUT "$NPM_URL/nginx/proxy-hosts/$EXISTING_ID" \
+      -H "Authorization: Bearer $NPM_TOKEN" \
+      -H 'Content-Type: application/json' \
+      -d "$UPDATE_PAYLOAD" >/dev/null
+
+    echo "NPM proxy host updated: $FULL_HOST (id=$EXISTING_ID)"
+    echo "Done."
+    exit 0
+  else
+    echo "Proxy host already exists for $FULL_HOST (id=$EXISTING_ID). Leaving it unchanged."
+    echo "Tip: re-run with --update-existing to force upstream/SSL/websocket settings."
+    echo "Done."
+    exit 0
+  fi
 fi
 
 CREATE_PAYLOAD="$(jq -nc \

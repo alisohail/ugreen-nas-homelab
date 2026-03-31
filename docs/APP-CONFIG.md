@@ -319,6 +319,7 @@ bash scripts/ops/add-all-proxy-dns-hosts.sh \
    --npm-email NPM_ADMIN_EMAIL \
    --npm-password 'NPM_ADMIN_PASSWORD' \
    --npm-cert-id 1 \
+   --update-existing \
    --apply
 ```
 
@@ -329,11 +330,13 @@ What this script does:
   - CNAME: each app hostname -> `npm.yourdomain.com`
 - NPM proxy hosts:
   - Creates all standard app hosts for this compose layout
+   - Sets WebSocket support off by default, and on only for Home Assistant (`ha`)
 
 Tip:
 
 - Run once without `--apply` first to preview.
 - Use `scripts/ops/add-proxy-dns-host.sh` for one-off hosts.
+- If hosts already exist, add `--update-existing` to force the script to apply current mapping/SSL/websocket settings.
 
 ### 15B) Option 2 - Manual setup
 
@@ -496,7 +499,14 @@ bash scripts/ops/safe-recreate-container.sh duplicati
 
 1. Access: `http://NAS_IP:8123` (host-network service; fixed port in this stack).
 2. Complete onboarding and create user.
-3. If behind NPM, configure trusted proxies in Home Assistant settings.
+3. If behind NPM, configure trusted proxies using this helper:
+
+```bash
+cd /volume2/docker
+bash scripts/ops/fix-homeassistant-proxy.sh --config-file /volume2/docker/config/homeassistant/configuration.yaml --proxies 172.20.0.11 --restart
+```
+
+4. If you use a different NPM IP/subnet in the proxy network, pass that value instead of `172.20.0.11`.
 
 ## 17. Troubleshooting quick checks
 

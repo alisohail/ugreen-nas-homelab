@@ -15,6 +15,7 @@ NPM_PASSWORD=""
 NPM_CERT_ID="0"
 NPM_URL="http://127.0.0.1:81/api"
 NPM_SUBDOMAIN="npm"
+UPDATE_EXISTING=false
 
 usage() {
   cat <<'EOF'
@@ -43,6 +44,7 @@ Optional:
   --npm-subdomain    Subdomain used as CNAME target for all apps (default: npm)
   --npm-cert-id      NPM certificate id (default: 0)
   --npm-url          NPM API URL (default: http://127.0.0.1:81/api)
+  --update-existing  Update existing NPM proxy hosts instead of skipping
   --apply            Execute changes (otherwise dry-run)
   --env-file         Use specific .env file
   -h, --help         Show this help
@@ -94,6 +96,10 @@ while [ $# -gt 0 ]; do
     --npm-url)
       NPM_URL="${2:-}"
       shift 2
+      ;;
+    --update-existing)
+      UPDATE_EXISTING=true
+      shift
       ;;
     --apply)
       APPLY=true
@@ -165,6 +171,7 @@ echo "DNS target  : $DNS_TARGET"
 echo "NPM cert id : $NPM_CERT_ID"
 echo "NPM URL     : $NPM_URL"
 echo "Apply mode  : $APPLY"
+echo "Update existing hosts: $UPDATE_EXISTING"
 echo "NPM DNS A   : $NPM_FQDN -> $DNS_TARGET"
 echo "App DNS CNAME target: $NPM_FQDN"
 echo "Included    : ${#SERVICE_MAP[@]} services"
@@ -204,8 +211,18 @@ for mapping in "${SERVICE_MAP[@]}"; do
     )
   fi
 
+  if [ "$subdomain" = "ha" ]; then
+    CMD+=(--websockets true)
+  else
+    CMD+=(--websockets false)
+  fi
+
   if [ "$APPLY" = true ]; then
     CMD+=(--apply)
+  fi
+
+  if [ "$UPDATE_EXISTING" = true ]; then
+    CMD+=(--update-existing)
   fi
 
   "${CMD[@]}"

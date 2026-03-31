@@ -525,6 +525,7 @@ bash scripts/ops/add-all-proxy-dns-hosts.sh \
   --npm-email NPM_ADMIN_EMAIL \
   --npm-password 'NPM_ADMIN_PASSWORD' \
   --npm-cert-id 1 \
+  --update-existing \
   --apply
 ```
 
@@ -539,6 +540,7 @@ bash scripts/ops/add-all-proxy-dns-hosts.sh \
   --npm-email your-npm-admin-email \
   --npm-password 'your-npm-admin-password' \
   --npm-cert-id 1 \
+  --update-existing \
   --apply
 ```
 
@@ -546,6 +548,7 @@ Tip:
 
 - Run the same command once without `--apply` first to preview changes.
 - Replace `--npm-cert-id 1` with your real NPM certificate id.
+- Keep `--update-existing` when you want the script to fix already-created NPM hosts.
 
 ### 9C) Tailscale
 

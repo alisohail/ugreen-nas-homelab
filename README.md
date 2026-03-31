@@ -160,6 +160,7 @@ flowchart LR
 | `scripts/ops/container-health.sh` | Show running, exited, healthy, unhealthy, or missing container state for this compose project |
 | `scripts/ops/add-proxy-dns-host.sh` | Create/update one Pi-hole local DNS record and one NPM proxy host for a service domain |
 | `scripts/ops/add-all-proxy-dns-hosts.sh` | Bulk-create all standard Pi-hole DNS + NPM proxy hosts for this stack |
+| `scripts/ops/fix-homeassistant-proxy.sh` | Configure Home Assistant trusted proxy settings for NPM reverse proxy (and optionally restart HA) |
 | `scripts/ops/fresh-install-reset.sh` | Destructive fresh-install reset: remove containers, networks, macvlan host setup, and app configs while keeping media, photos, and backups |
 | `scripts/ops/safe-recreate-container.sh` | Remove and recreate one or more named containers using the full compose file set |
 | `scripts/ops/print-image-lock-env.sh` | Print env vars that freeze the currently running image tags |
