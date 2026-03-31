@@ -271,8 +271,8 @@ echo "  Env file     : $ENV_FILE"
 echo "  Secrets file : $SECRETS_FILE"
 echo ""
 
-docker compose --project-name "${COMPOSE_PROJECT_NAME:-nas}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "${FILES[@]}" up -d --remove-orphans
+docker compose --project-name "${COMPOSE_PROJECT_NAME:-homelab}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "${FILES[@]}" up -d --remove-orphans
 
 echo ""
 echo "=== Running containers ==="
-docker compose --project-name "${COMPOSE_PROJECT_NAME:-nas}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "${FILES[@]}" ps
+docker compose --project-name "${COMPOSE_PROJECT_NAME:-homelab}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "${FILES[@]}" ps

@@ -164,7 +164,7 @@ services:
     networks:
       - proxy
     environment:
-      - HOMEPAGE_ALLOWED_HOSTS=${HOMEPAGE_ALLOWED_HOSTS:-${SUBDOMAIN_HOMEPAGE:-homepage}.${DOMAIN_NAME:-yourdomain.com}}
+      - HOMEPAGE_ALLOWED_HOSTS=${HOMEPAGE_ALLOWED_HOSTS:-${SUBDOMAIN_HOMEPAGE:-homepage}.${DOMAIN_NAME:-domain.com}}
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/homepage:/app/config
       - /var/run/docker.sock:/var/run/docker.sock:ro

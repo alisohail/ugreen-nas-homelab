@@ -162,7 +162,7 @@ collect_external_docker_subnets() {
 
   project_name="$(get_env_value COMPOSE_PROJECT_NAME)"
   if [ -z "$project_name" ]; then
-    project_name="nas"
+    project_name="homelab"
   fi
 
   while IFS= read -r network_id; do

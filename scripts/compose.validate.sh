@@ -98,7 +98,7 @@ run_config_check() {
   shift
 
   echo "=== Validating: $label ==="
-  docker compose --project-name "${COMPOSE_PROJECT_NAME:-nas}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "$@" config >/dev/null
+  docker compose --project-name "${COMPOSE_PROJECT_NAME:-homelab}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "$@" config >/dev/null
   echo "OK: $label"
   echo ""
 }

@@ -209,15 +209,15 @@ If you use the manual path, the reference tables below tell you what each value 
 
 - Docker internal subnets (`PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`) are usually fine as-is.
 - Most ports are already set and usually do not need changing.
-- `COMPOSE_PROJECT_NAME` can stay as `nas` unless you intentionally want a different stack namespace.
+- `COMPOSE_PROJECT_NAME` can stay as `homelab` unless you intentionally want a different stack namespace.
 
 ### 4D) Values you must verify
 
 | Variable | What it means | How to find it | Command example | Example |
 | --- | --- | --- | --- | --- |
 | `TZ` | Time zone for all containers | Match your city format from IANA TZ database | `grep '^TZ=' /volume2/docker/.env` | `TZ=America/Toronto` |
-| `COMPOSE_PROJECT_NAME` | Compose project namespace used by scripts | Keep `nas`, or set a custom project name | `grep '^COMPOSE_PROJECT_NAME=' /volume2/docker/.env` | `COMPOSE_PROJECT_NAME=nas` |
-| `DOMAIN_NAME` | Base domain used by DNS/NPM helper scripts | Your DNS zone root (no protocol), for example `homehub.party` | `grep '^DOMAIN_NAME=' /volume2/docker/.env` | `DOMAIN_NAME=homehub.party` |
+| `COMPOSE_PROJECT_NAME` | Compose project namespace used by scripts | Keep `homelab`, or set a custom project name | `grep '^COMPOSE_PROJECT_NAME=' /volume2/docker/.env` | `COMPOSE_PROJECT_NAME=homelab` |
+| `DOMAIN_NAME` | Base domain used by DNS/NPM helper scripts | Your DNS zone root (no protocol), for example `domain.com` | `grep '^DOMAIN_NAME=' /volume2/docker/.env` | `DOMAIN_NAME=domain.com` |
 | `SUBDOMAIN_*` | App hostname prefixes used by DNS/NPM helper scripts | Set to your preferred names (for example `SUBDOMAIN_JELLYFIN=tvmedia` or `SUBDOMAIN_SONARR=sonarr.download`) | `grep '^SUBDOMAIN_' /volume2/docker/.env` | `SUBDOMAIN_JELLYFIN=tvmedia` |
 | `HOMEPAGE_ALLOWED_HOSTS` | Hostname(s) Homepage accepts through reverse proxy | Use your Homepage URL host (comma-separated if multiple) | `grep '^HOMEPAGE_ALLOWED_HOSTS=' /volume2/docker/.env` | `HOMEPAGE_ALLOWED_HOSTS=<SUBDOMAIN_HOMEPAGE>.<DOMAIN_NAME>` |
 | `SABNZBD_HOST_WHITELIST` | Hostname(s) SABnzbd accepts through reverse proxy | Use your SABnzbd URL host (comma-separated if multiple) | `grep '^SABNZBD_HOST_WHITELIST=' /volume2/docker/.env` | `SABNZBD_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>` |

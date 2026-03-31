@@ -18,7 +18,7 @@ Usage:
 What it does:
 - removes the named container(s)
 - recreates them with the full compose file set
-- uses COMPOSE_PROJECT_NAME from .env, falling back to nas
+- uses COMPOSE_PROJECT_NAME from .env, falling back to homelab
 EOF
 }
 
@@ -53,7 +53,7 @@ if [ ! -f "$ENV_FILE" ] || [ ! -f "$SECRETS_FILE" ]; then
 fi
 
 project_name="$(get_env_value COMPOSE_PROJECT_NAME)"
-[ -z "$project_name" ] && project_name="nas"
+[ -z "$project_name" ] && project_name="homelab"
 
 containers=("$@")
 

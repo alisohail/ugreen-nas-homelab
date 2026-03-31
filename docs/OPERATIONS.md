@@ -111,15 +111,15 @@ docker ps --format "table {{.Names}}\t{{.Status}}"
 
 ### Check compose project identity
 
-The scripts use `COMPOSE_PROJECT_NAME` from `.env` (default `nas`).
+The scripts use `COMPOSE_PROJECT_NAME` from `.env` (default `homelab`).
 
 ```bash
 grep '^COMPOSE_PROJECT_NAME=' /volume2/docker/.env
 docker compose ls
-docker ps --filter "label=com.docker.compose.project=nas"
+docker ps --filter "label=com.docker.compose.project=homelab"
 ```
 
-If you changed `COMPOSE_PROJECT_NAME` to something else, replace `nas` in the last command.
+If you changed `COMPOSE_PROJECT_NAME` to something else, replace `homelab` in the last command.
 
 ## 3. After changing config
 

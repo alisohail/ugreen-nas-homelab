@@ -196,7 +196,7 @@ if [ -f "$SECRETS_FILE" ]; then
 fi
 set +a
 
-PROJECT_NAME="${COMPOSE_PROJECT_NAME:-nas}"
+PROJECT_NAME="${COMPOSE_PROJECT_NAME:-homelab}"
 SSD_ROOT="${SSD_VOLUME_ROOT:-/volume2}"
 HHD_ROOT="${HHD_VOLUME_ROOT:-/volume1}"
 CONFIG_SUFFIX="${CONFIG_ROOT:-/docker/config}"

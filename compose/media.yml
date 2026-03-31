@@ -113,7 +113,7 @@ services:
       - PUID=${PUID}
       - PGID=${PGID}
       - TZ=${TZ}
-      - HOST_WHITELIST_ENTRIES=${SABNZBD_HOST_WHITELIST:-${SUBDOMAIN_SABNZBD:-sabnzbd}.${DOMAIN_NAME:-yourdomain.com}}
+      - HOST_WHITELIST_ENTRIES=${SABNZBD_HOST_WHITELIST:-${SUBDOMAIN_SABNZBD:-sabnzbd}.${DOMAIN_NAME:-domain.com}}
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/sabnzbd:/config
       - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data

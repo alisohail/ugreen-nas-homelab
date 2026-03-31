@@ -35,7 +35,7 @@ Usage:
   bash scripts/ops/add-proxy-dns-host.sh \
     --subdomain qbittorrent \
     --dns-mode cname \
-    --dns-cname-target npm.yourdomain.com \
+    --dns-cname-target npm.domain.com \
     --dns-target 192.168.68.10 \
     --forward-host gluetun \
     --forward-port 8085 \
@@ -52,11 +52,11 @@ Required:
   --npm-password     NPM admin password
 
 Optional:
-  --domain           Base domain (example: yourdomain.com)
+  --domain           Base domain (example: domain.com)
                      default: DOMAIN_NAME from .env
   --dns-mode         a or cname (default: a)
   --dns-target       Required for --dns-mode a (usually NAS_IP)
-  --dns-cname-target Required for --dns-mode cname (example: npm.yourdomain.com)
+  --dns-cname-target Required for --dns-mode cname (example: npm.domain.com)
   --forward-scheme   http or https (default: http)
   --npm-url          NPM API URL (default: http://127.0.0.1:81/api)
   --npm-cert-id      NPM certificate id (0 means no SSL, default: 0)

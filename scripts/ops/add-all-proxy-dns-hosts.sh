@@ -39,7 +39,7 @@ Required:
   --npm-password     NPM admin password
 
 Optional:
-  --domain           Base domain (example: yourdomain.com)
+  --domain           Base domain (example: domain.com)
                      default: DOMAIN_NAME from .env
   --npm-subdomain    Host prefix used as CNAME target for all apps (default: npm)
   --npm-cert-id      NPM certificate id (default: 0)
