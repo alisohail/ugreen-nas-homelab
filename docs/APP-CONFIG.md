@@ -271,17 +271,20 @@ Compose already wires Immich to Postgres and Redis on internal network.
 1. Access: `http://PIHOLE_MACVLAN_IP/admin` (`PIHOLE_MACVLAN_IP` from `.env`).
 2. Login with PIHOLE_PASSWORD from your secrets file.
 3. Set upstream DNS providers.
-4. Add Local DNS records for your service domains.
+4. Choose your DNS/proxy setup path in Section 15 (script path is recommended).
 5. Optionally set router DHCP DNS to Pi-hole IP for whole-LAN ad blocking.
 
-### 14A) Real domain model with Pi-hole + NPM (important)
+### 14A) Real domain model (important)
 
-If you use a real domain (example: `yourdomain.com`), use this pattern:
+Use one of these patterns for local domain resolution:
 
-1. Use NPM + Let's Encrypt with DNS-01 challenge to issue certificates for your domain.
-2. You do not need public A records to your home WAN IP for this local-only model.
-3. In Pi-hole Local DNS, create service hostnames and point them to `NAS_IP`.
-4. NPM receives traffic on `NAS_IP:80/443` and routes each hostname to the correct container.
+1. CNAME model (recommended):
+   - `npm.yourdomain.com` -> A -> `NAS_IP`
+   - app hostnames -> CNAME -> `npm.yourdomain.com`
+2. A-record model (manual fallback):
+   - each app hostname -> A -> `NAS_IP`
+
+Both models work with this stack because NPM receives traffic on `NAS_IP:80/443` and routes by hostname.
 
 Why this helps:
 
@@ -293,69 +296,19 @@ Important scope note:
 - This pattern is for internal/LAN (and VPN) access.
 - If you want public internet access from anywhere, then add public DNS records and proper router/firewall rules.
 
-### 14B) Pi-hole Local DNS records table (for this stack)
-
-In Pi-hole: Local DNS -> DNS Records, add entries like this.
-
-| Hostname | Target in Pi-hole | Why |
-| --- | --- | --- |
-| `jellyfin.yourdomain.com` | `NAS_IP` | Routed by NPM to Jellyfin |
-| `sonarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Sonarr |
-| `radarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Radarr |
-| `prowlarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Prowlarr |
-| `qbittorrent.yourdomain.com` | `NAS_IP` | Routed by NPM to qBittorrent |
-| `sabnzbd.yourdomain.com` | `NAS_IP` | Routed by NPM to SABnzbd |
-| `overseerr.yourdomain.com` | `NAS_IP` | Routed by NPM to Overseerr |
-| `bazarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Bazarr |
-| `immich.yourdomain.com` | `NAS_IP` | Routed by NPM to Immich |
-| `homepage.yourdomain.com` | `NAS_IP` | Routed by NPM to Homepage |
-| `portainer.yourdomain.com` | `NAS_IP` | Routed by NPM to Portainer |
-| `duplicati.yourdomain.com` | `NAS_IP` | Routed by NPM to Duplicati |
-| `uptime.yourdomain.com` | `NAS_IP` | Routed by NPM to Uptime Kuma |
-| `ha.yourdomain.com` | `NAS_IP` | Routed by NPM to Home Assistant |
-| `pihole.yourdomain.com` | `NAS_IP` | Routed by NPM to Pi-hole for trusted HTTPS |
-
-Tip:
-
-- Replace `yourdomain.com`, `NAS_IP`, and `PIHOLE_MACVLAN_IP` with your real values.
-
-If your NAS uses DHCP and IP changes, Pi-hole and local DNS will become unreliable. Prefer static/reserved NAS IP.
-
 ## 15. Nginx Proxy Manager
 
 1. Access: `http://NAS_IP:81` (NPM admin port is fixed to `81` in this stack).
 2. Change default admin credentials immediately.
-3. Configure Let's Encrypt first (recommended), then add proxy hosts.
+3. Choose one setup path below and follow only that path.
 
-### 15A0) Optional automation script for DNS + NPM host
+### 15A) Option 1 - Script-driven setup (recommended)
 
-If you want to avoid manual entry, use:
+Use this when you want Pi-hole DNS and NPM proxy hosts created automatically.
 
-```bash
-cd /volume2/docker
-bash scripts/ops/add-proxy-dns-host.sh \
-   --domain yourdomain.com \
-   --subdomain qbittorrent \
-   --dns-target NAS_IP \
-   --forward-host gluetun \
-   --forward-port 8085 \
-   --npm-email NPM_ADMIN_EMAIL \
-   --npm-password 'NPM_ADMIN_PASSWORD' \
-   --npm-cert-id 1 \
-   --apply
-```
+Step 1: Create your wildcard certificate in NPM first (Section 15B), then note cert id.
 
-Replace values before running:
-
-- `NAS_IP`: your NAS LAN IP (the same IP NPM listens on)
-- `NPM_ADMIN_EMAIL` and `NPM_ADMIN_PASSWORD`: your NPM login
-- `--npm-cert-id`: certificate id from NPM API (use `0` if you only want HTTP first)
-
-Tip:
-
-- Run without `--apply` first to preview (dry run).
-
-Bulk option (all standard service URLs in one command):
+Step 2: Run bulk setup (CNAME model):
 
 ```bash
 cd /volume2/docker
@@ -369,17 +322,24 @@ bash scripts/ops/add-all-proxy-dns-hosts.sh \
    --apply
 ```
 
-DNS pattern used by the bulk helper:
+What this script does:
 
-- A record: `npm.yourdomain.com -> NAS_IP`
-- CNAME records: each app hostname (for example `sonarr.yourdomain.com`) -> `npm.yourdomain.com`
+- Pi-hole DNS:
+  - A: `npm.yourdomain.com` -> `NAS_IP`
+  - CNAME: each app hostname -> `npm.yourdomain.com`
+- NPM proxy hosts:
+  - Creates all standard app hosts for this compose layout
 
-What this bulk helper adds:
+Tip:
 
-- npm, pihole, jellyfin, sonarr, radarr, prowlarr, qbittorrent, sabnzbd, overseerr
-- bazarr, immich, homepage, portainer, duplicati, uptime, home assistant
+- Run once without `--apply` first to preview.
+- Use `scripts/ops/add-proxy-dns-host.sh` for one-off hosts.
 
-### 15A) Let's Encrypt certificate setup (with your domain)
+### 15B) Option 2 - Manual setup
+
+Use this if you want to add DNS and proxy hosts by hand.
+
+#### 15B.1) Let's Encrypt certificate setup (Cloudflare)
 
 Use this section if you use Cloudflare for your domain and want trusted HTTPS with the simplest supported path.
 
@@ -416,7 +376,29 @@ If issuance fails:
 - Confirm the credential text is exactly `dns_cloudflare_api_token = YOUR_TOKEN`.
 - Confirm you selected DNS Challenge, not HTTP Challenge.
 
-### 15B) Add proxy hosts
+#### 15B.2) Add Pi-hole Local DNS entries manually
+
+In Pi-hole: Local DNS -> DNS Records, add entries like this.
+
+| Hostname | Target in Pi-hole | Why |
+| --- | --- | --- |
+| `jellyfin.yourdomain.com` | `NAS_IP` | Routed by NPM to Jellyfin |
+| `sonarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Sonarr |
+| `radarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Radarr |
+| `prowlarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Prowlarr |
+| `qbittorrent.yourdomain.com` | `NAS_IP` | Routed by NPM to qBittorrent |
+| `sabnzbd.yourdomain.com` | `NAS_IP` | Routed by NPM to SABnzbd |
+| `overseerr.yourdomain.com` | `NAS_IP` | Routed by NPM to Overseerr |
+| `bazarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Bazarr |
+| `immich.yourdomain.com` | `NAS_IP` | Routed by NPM to Immich |
+| `homepage.yourdomain.com` | `NAS_IP` | Routed by NPM to Homepage |
+| `portainer.yourdomain.com` | `NAS_IP` | Routed by NPM to Portainer |
+| `duplicati.yourdomain.com` | `NAS_IP` | Routed by NPM to Duplicati |
+| `uptime.yourdomain.com` | `NAS_IP` | Routed by NPM to Uptime Kuma |
+| `ha.yourdomain.com` | `NAS_IP` | Routed by NPM to Home Assistant |
+| `pihole.yourdomain.com` | `NAS_IP` | Routed by NPM to Pi-hole for trusted HTTPS |
+
+#### 15B.3) Add NPM proxy hosts manually
 
 1. Go to Hosts -> Proxy Hosts -> Add Proxy Host.
 2. For each app, set Domain Names, Scheme, Forward Hostname/IP, and Forward Port.
@@ -430,7 +412,7 @@ Important HTTPS note:
 - NPM terminates TLS at the proxy using your Let's Encrypt certificate.
 - Only use `https` as Forward Scheme if the backend container itself is configured for HTTPS.
 
-### 15C) Real domain proxy hosts table (for this stack)
+### 15C) Real domain proxy hosts table (source of truth)
 
 Use these values when creating NPM proxy hosts.
 
