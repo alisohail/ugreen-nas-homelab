@@ -605,6 +605,28 @@ Tip:
 - Replace `--npm-cert-id 1` with your real NPM certificate id.
 - Keep `--update-existing` when you want the script to fix already-created NPM hosts.
 
+Troubleshooting if NPM hosts are created but Pi-hole DNS stays empty:
+
+- Cause: Pi-hole DNS backend mismatch (legacy CLI vs newer image behavior), or Pi-hole was not recreated yet after config updates.
+- Quick fix: pull latest repo changes, recreate Pi-hole, then rerun the bulk script.
+
+```bash
+cd /volume2/docker
+docker compose --env-file .env --env-file .secrets.env \
+  -f compose/base.yml -f compose/core.yml up -d pihole
+
+bash scripts/ops/add-all-proxy-dns-hosts.sh \
+  --dns-target NAS_IP \
+  --npm-subdomain npm \
+  --npm-email NPM_ADMIN_EMAIL \
+  --npm-password 'NPM_ADMIN_PASSWORD' \
+  --npm-cert-id 1 \
+  --update-existing \
+  --apply
+
+docker exec pihole sh -c "echo 'A records:'; cat /etc/pihole/custom.list 2>/dev/null; echo; echo 'CNAME records:'; cat /etc/dnsmasq.d/05-pihole-custom-cname.conf 2>/dev/null"
+```
+
 ### 8C) Tailscale
 
 Goal:

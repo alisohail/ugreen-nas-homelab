@@ -42,6 +42,7 @@ services:
       - FTLCONF_LOCAL_IPV4=${PIHOLE_MACVLAN_IP}
       - FTLCONF_webserver_api_password=${PIHOLE_PASSWORD}
       - FTLCONF_dns_listeningMode=all
+      - FTLCONF_misc_etc_dnsmasq_d=true
     cap_add:
       - NET_ADMIN
     volumes:

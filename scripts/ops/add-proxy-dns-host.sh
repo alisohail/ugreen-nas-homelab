@@ -289,6 +289,12 @@ if ! docker ps --format '{{.Names}}' | grep -Fxq npm; then
   exit 1
 fi
 
+PIHOLE_ADMIN_HELP="$(docker exec pihole sh -c 'pihole -a -h 2>&1 || true')"
+DNS_BACKEND="file"
+if printf '%s' "$PIHOLE_ADMIN_HELP" | grep -Eq 'addcustomdns|addcustomcname'; then
+  DNS_BACKEND="legacy-cli"
+fi
+
 echo "=== Proxy + DNS Host Setup ==="
 echo "Domain           : $FULL_HOST"
 if [ "$DNS_MODE" = "a" ]; then
@@ -296,6 +302,7 @@ if [ "$DNS_MODE" = "a" ]; then
 else
   echo "Pi-hole DNS (CNAME): $FULL_HOST -> $DNS_CNAME_TARGET"
 fi
+echo "Pi-hole DNS backend: $DNS_BACKEND"
 echo "NPM forward      : $FORWARD_SCHEME://$FORWARD_HOST:$FORWARD_PORT"
 echo "NPM cert id      : $NPM_CERT_ID"
 echo "NPM force ssl    : $FORCE_SSL"
@@ -312,18 +319,36 @@ fi
 
 echo ""
 echo "[1/3] Updating Pi-hole local DNS..."
-docker exec pihole pihole -a removecustomdns "$FULL_HOST" >/dev/null 2>&1 || true
-docker exec pihole pihole -a removecustomcname "$FULL_HOST" >/dev/null 2>&1 || true
+if [ "$DNS_BACKEND" = "legacy-cli" ]; then
+  docker exec pihole pihole -a removecustomdns "$FULL_HOST" >/dev/null 2>&1 || true
+  docker exec pihole pihole -a removecustomcname "$FULL_HOST" >/dev/null 2>&1 || true
 
-if [ "$DNS_MODE" = "a" ]; then
-  docker exec pihole pihole -a addcustomdns "$FULL_HOST" "$DNS_TARGET" >/dev/null
-  echo "Pi-hole DNS updated: $FULL_HOST -> $DNS_TARGET (A)"
+  if [ "$DNS_MODE" = "a" ]; then
+    docker exec pihole pihole -a addcustomdns "$FULL_HOST" "$DNS_TARGET" >/dev/null
+    echo "Pi-hole DNS updated: $FULL_HOST -> $DNS_TARGET (A)"
+  else
+    docker exec pihole pihole -a addcustomcname "$FULL_HOST" "$DNS_CNAME_TARGET" >/dev/null
+    echo "Pi-hole DNS updated: $FULL_HOST -> $DNS_CNAME_TARGET (CNAME)"
+  fi
 else
-  docker exec pihole pihole -a addcustomcname "$FULL_HOST" "$DNS_CNAME_TARGET" >/dev/null
-  echo "Pi-hole DNS updated: $FULL_HOST -> $DNS_CNAME_TARGET (CNAME)"
+  # Pi-hole v6-compatible fallback: manage custom DNS files directly.
+  FULL_HOST_SED="${FULL_HOST//./\\.}"
+  if [ "$DNS_MODE" = "a" ]; then
+    docker exec pihole sh -c "touch /etc/pihole/custom.list /etc/dnsmasq.d/05-pihole-custom-cname.conf"
+    docker exec pihole sh -c "sed -i '/[[:space:]]$FULL_HOST_SED\$/d' /etc/pihole/custom.list"
+    docker exec pihole sh -c "sed -i '/^cname=$FULL_HOST_SED,/d' /etc/dnsmasq.d/05-pihole-custom-cname.conf"
+    docker exec pihole sh -c "printf '%s %s\\n' '$DNS_TARGET' '$FULL_HOST' >> /etc/pihole/custom.list"
+    echo "Pi-hole DNS updated via file backend: $FULL_HOST -> $DNS_TARGET (A)"
+  else
+    docker exec pihole sh -c "touch /etc/pihole/custom.list /etc/dnsmasq.d/05-pihole-custom-cname.conf"
+    docker exec pihole sh -c "sed -i '/[[:space:]]$FULL_HOST_SED\$/d' /etc/pihole/custom.list"
+    docker exec pihole sh -c "sed -i '/^cname=$FULL_HOST_SED,/d' /etc/dnsmasq.d/05-pihole-custom-cname.conf"
+    docker exec pihole sh -c "printf 'cname=%s,%s\\n' '$FULL_HOST' '$DNS_CNAME_TARGET' >> /etc/dnsmasq.d/05-pihole-custom-cname.conf"
+    echo "Pi-hole DNS updated via file backend: $FULL_HOST -> $DNS_CNAME_TARGET (CNAME)"
+  fi
 fi
 
-docker exec pihole pihole restartdns reload >/dev/null
+docker exec pihole sh -c 'pihole restartdns reload >/dev/null 2>&1 || pihole reloaddns >/dev/null 2>&1 || true'
 
 echo "[2/3] Authenticating to NPM API..."
 TOKEN_RESPONSE="$(curl -fsS -X POST "$NPM_URL/tokens" \
