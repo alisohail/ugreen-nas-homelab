@@ -180,6 +180,18 @@ After qBittorrent is configured, verify it is still behind the VPN:
 bash scripts/ops/vpn-leak-test.sh
 ```
 
+### Troubleshooting: "Unauthorized" WebUI error
+
+If the qBittorrent WebUI shows **Unauthorized** when accessed through NPM, run the fix script:
+
+```bash
+bash scripts/ops/fix-qbittorrent-webui.sh --restart
+```
+
+This stops the container, adds `WebUI\HostHeaderValidation=false` to `qBittorrent.conf`, then starts it back up. A timestamped backup of the conf file is created before any changes are made.
+
+> **Why stop the container first?** qBittorrent writes its full config to disk when it shuts down, so any edits made while it is running are silently overwritten. The script handles this automatically.
+
 ## 7. SABnzbd (optional)
 
 1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
@@ -190,6 +202,24 @@ bash scripts/ops/vpn-leak-test.sh
 4. Copy API key (Config -> General).
 
 Do not use relative paths in SABnzbd folders.
+
+### Troubleshooting: "Access denied - Hostname verification failed"
+
+If you see hostname verification errors when using NPM (for example `sabnzbd.homehub.party`), allow that host in your env file and recreate SABnzbd:
+
+```bash
+nano /volume2/docker/.env
+# add or update:
+# SABNZBD_HOST_WHITELIST=sabnzbd.yourdomain.com
+
+docker compose --env-file /volume2/docker/.env --env-file /volume2/docker/.secrets.env \
+   -f /volume2/docker/compose/base.yml \
+   -f /volume2/docker/compose/core.yml \
+   -f /volume2/docker/compose/media.yml \
+   up -d --no-deps --force-recreate sabnzbd
+```
+
+Use a comma-separated list if you have multiple hostnames.
 
 ## 8. Sonarr
 

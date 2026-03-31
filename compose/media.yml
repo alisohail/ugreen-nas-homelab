@@ -113,6 +113,7 @@ services:
       - PUID=${PUID}
       - PGID=${PGID}
       - TZ=${TZ}
+      - HOST_WHITELIST_ENTRIES=${SABNZBD_HOST_WHITELIST:-sabnzbd.homehub.party}
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/sabnzbd:/config
       - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data

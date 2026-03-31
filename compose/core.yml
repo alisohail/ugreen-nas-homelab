@@ -163,6 +163,8 @@ services:
     container_name: homepage
     networks:
       - proxy
+    environment:
+      - HOMEPAGE_ALLOWED_HOSTS=${HOMEPAGE_ALLOWED_HOSTS:-homepage.homehub.party}
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/homepage:/app/config
       - /var/run/docker.sock:/var/run/docker.sock:ro
