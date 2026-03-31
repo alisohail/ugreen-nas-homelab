@@ -227,7 +227,7 @@ echo ""
 # ── Reload DNS ────────────────────────────────────────────────────────────────
 
 echo "Reloading Pi-hole DNS..."
-pihole_exec pihole restartdns reload
+pihole_exec pihole reloaddns
 echo "  [ok] DNS reloaded"
 echo ""
 
