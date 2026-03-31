@@ -51,12 +51,6 @@ services:
     logging: *default-logging
     labels:
       - deunhealth.restart.on.unhealthy=true
-    healthcheck:
-      test: ["CMD", "dig", "@127.0.0.1", "-p", "53", "google.com", "+short"]
-      interval: 30s
-      timeout: 10s
-      retries: 2
-      start_period: 30s
 
   # ---------------------------------------------------------------------------
   # Nginx Proxy Manager — HTTPS reverse proxy with Let's Encrypt (DNS-01).
@@ -80,12 +74,6 @@ services:
     restart: unless-stopped
     labels:
       - deunhealth.restart.on.unhealthy=true
-    healthcheck:
-      test: ["CMD-SHELL", "wget --spider -q http://localhost:81 || curl -fsS http://localhost:81 >/dev/null"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 120s
     logging: *default-logging
 
   # ---------------------------------------------------------------------------
@@ -113,12 +101,6 @@ services:
     restart: unless-stopped
     labels:
       - deunhealth.restart.on.unhealthy=true
-    healthcheck:
-      test: ["CMD", "tailscale", "status"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
     logging: *default-logging
 
   # ---------------------------------------------------------------------------
@@ -135,12 +117,6 @@ services:
     restart: unless-stopped
     labels:
       - deunhealth.restart.on.unhealthy=true
-    healthcheck:
-      test: ["CMD-SHELL", "wget --spider -q http://localhost:9000 || curl -fsS http://localhost:9000 >/dev/null"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 120s
     logging: *default-logging
 
   # ---------------------------------------------------------------------------
@@ -158,12 +134,6 @@ services:
       - TZ=${TZ}
     restart: unless-stopped
     logging: *default-logging
-    healthcheck:
-      test: ["CMD", "/app", "healthcheck"]
-      interval: 60s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
 
   # ---------------------------------------------------------------------------
   # Watchtower — Automatic container image updates.
@@ -199,11 +169,5 @@ services:
     labels:
       - com.centurylinklabs.watchtower.enable=true
       - deunhealth.restart.on.unhealthy=true
-    healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
     restart: unless-stopped
     logging: *default-logging

@@ -73,12 +73,6 @@ services:
     logging: *default-logging
     labels:
       - deunhealth.restart.on.unhealthy=true
-    healthcheck:
-      test: ["CMD", "/gluetun-entrypoint", "healthcheck"]
-      interval: 30s
-      timeout: 15s
-      retries: 5
-      start_period: 180s  # VPN handshake/provider endpoints can take a few minutes
 
   # ---------------------------------------------------------------------------
   # qBittorrent — Torrent client (runs inside Gluetun's network namespace).
@@ -103,12 +97,6 @@ services:
     logging: *default-logging
     labels:
       - deunhealth.restart.on.unhealthy=true
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8085/"]
-      interval: 2m
-      timeout: 15s
-      retries: 4
-      start_period: 60s
 
   # ---------------------------------------------------------------------------
   # SABnzbd — Usenet downloader (runs inside Gluetun's network namespace).
@@ -132,12 +120,6 @@ services:
     logging: *default-logging
     labels:
       - deunhealth.restart.on.unhealthy=true
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/"]
-      interval: 3m
-      timeout: 15s
-      retries: 4
-      start_period: 60s
 
   # ---------------------------------------------------------------------------
   # Prowlarr — Indexer manager (runs inside Gluetun's network namespace).
@@ -160,12 +142,6 @@ services:
     logging: *default-logging
     labels:
       - deunhealth.restart.on.unhealthy=true
-    healthcheck:
-      test: ["CMD", "curl", "-sf", "http://localhost:9696/"]
-      interval: 2m
-      timeout: 15s
-      retries: 3
-      start_period: 60s
 
   # ---------------------------------------------------------------------------
   # Flaresolverr — Cloudflare bypass proxy for Prowlarr (inside Gluetun).
@@ -184,15 +160,6 @@ services:
       - deunhealth.restart.on.unhealthy=true
     restart: unless-stopped
     logging: *default-logging
-    healthcheck:
-      # Actually test Chrome by making a solve request (catches Chrome crashes)
-      test: ["CMD", "curl", "-sf", "-X", "POST", "-H", "Content-Type: application/json",
-             "-d", "{\"cmd\":\"request.get\",\"url\":\"http://localhost:8191/\",\"maxTimeout\":30000}",
-             "http://localhost:8191/v1"]
-      interval: 10m
-      timeout: 60s
-      retries: 2
-      start_period: 60s
 
   # ---------------------------------------------------------------------------
   # Sonarr — TV series automation (runs inside Gluetun's network namespace).
@@ -216,12 +183,6 @@ services:
     logging: *default-logging
     labels:
       - deunhealth.restart.on.unhealthy=true
-    healthcheck:
-      test: ["CMD", "curl", "-sf", "http://localhost:8989/"]
-      interval: 2m
-      timeout: 15s
-      retries: 3
-      start_period: 60s
 
   # ---------------------------------------------------------------------------
   # Radarr — Movie automation (runs inside Gluetun's network namespace).
@@ -245,12 +206,6 @@ services:
     logging: *default-logging
     labels:
       - deunhealth.restart.on.unhealthy=true
-    healthcheck:
-      test: ["CMD", "curl", "-sf", "http://localhost:7878/"]
-      interval: 2m
-      timeout: 15s
-      retries: 3
-      start_period: 60s
 
   # ---------------------------------------------------------------------------
   # Jellyfin — Media server. Exposes ports directly for local LAN playback
@@ -273,12 +228,6 @@ services:
       - deunhealth.restart.on.unhealthy=true
     restart: unless-stopped
     logging: *default-logging
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8096/health"]
-      interval: 1m
-      timeout: 30s
-      retries: 2
-      start_period: 30s
 
   # ---------------------------------------------------------------------------
   # Overseerr — Media request management for Jellyfin.
@@ -298,12 +247,6 @@ services:
       - deunhealth.restart.on.unhealthy=true
     restart: unless-stopped
     logging: *default-logging
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5055/api/v1/status"]
-      interval: 2m
-      timeout: 10s
-      retries: 3
-      start_period: 20s
 
   # ---------------------------------------------------------------------------
   # Bazarr — Subtitle management for Sonarr/Radarr.
@@ -328,12 +271,6 @@ services:
       - deunhealth.restart.on.unhealthy=true
     restart: unless-stopped
     logging: *default-logging
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:6767/"]
-      interval: 3m
-      timeout: 10s
-      retries: 2
-      start_period: 60s
 
   # ---------------------------------------------------------------------------
   # Recyclarr — Syncs Sonarr/Radarr quality profiles from TRaSH-Guides.
@@ -350,10 +287,4 @@ services:
     labels:
       - deunhealth.restart.on.unhealthy=true
     logging: *default-logging
-    healthcheck:
-      test: ["CMD", "recyclarr", "--version"]
-      interval: 1m30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
     restart: unless-stopped
