@@ -289,9 +289,8 @@ Check:
 
 - `VPN_SERVICE_PROVIDER`
 - `VPN_TYPE`
-- `VPN_COUNTRIES`
-- `VPN_USER`
-- `VPN_PWD`
+- `/volume2/docker/config/media/gluetun/wg0.conf` exists and has valid TorGuard WireGuard content
+- `wg0.conf` matches your intended TorGuard endpoint/profile
 
 ### A container keeps restarting
 

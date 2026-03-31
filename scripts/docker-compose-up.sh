@@ -127,7 +127,7 @@ run_preflight_checks() {
     require_env_var "$var"
   done
 
-  for var in PIHOLE_PASSWORD TS_AUTHKEY VPN_USER VPN_PWD IMMICH_DB_PASSWORD DUPLICATI_SETTINGS_ENCRYPTION_KEY; do
+  for var in PIHOLE_PASSWORD TS_AUTHKEY IMMICH_DB_PASSWORD DUPLICATI_SETTINGS_ENCRYPTION_KEY; do
     require_env_var "$var"
   done
 
@@ -163,6 +163,39 @@ if [ ! -d "$COMPOSE_DIR" ]; then
 fi
 
 run_preflight_checks
+
+wait_for_gluetun_ready() {
+  local timeout_seconds="${GLUETUN_WAIT_TIMEOUT:-180}"
+  local elapsed=0
+  local sleep_step=3
+  local status health
+
+  echo "=== Waiting for gluetun readiness (timeout: ${timeout_seconds}s) ==="
+
+  while [ "$elapsed" -lt "$timeout_seconds" ]; do
+    status="$(docker inspect --format '{{.State.Status}}' gluetun 2>/dev/null || true)"
+    health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' gluetun 2>/dev/null || true)"
+
+    if [ "$status" = "running" ] && { [ "$health" = "healthy" ] || [ "$health" = "none" ]; }; then
+      echo "Gluetun ready: status=$status health=$health"
+      return 0
+    fi
+
+    if [ "$status" = "exited" ] || [ "$status" = "dead" ]; then
+      echo "ERROR: gluetun failed early (status=$status health=${health:-unknown})"
+      docker logs --tail 100 gluetun 2>/dev/null || true
+      return 1
+    fi
+
+    echo "Waiting... gluetun status=${status:-missing} health=${health:-unknown} (${elapsed}s/${timeout_seconds}s)"
+    sleep "$sleep_step"
+    elapsed=$((elapsed + sleep_step))
+  done
+
+  echo "ERROR: timed out waiting for gluetun readiness after ${timeout_seconds}s"
+  docker logs --tail 100 gluetun 2>/dev/null || true
+  return 1
+}
 
 echo "==============================="
 echo "   Docker Stack Installer"
@@ -270,6 +303,12 @@ echo "  Compose dir  : $COMPOSE_DIR"
 echo "  Env file     : $ENV_FILE"
 echo "  Secrets file : $SECRETS_FILE"
 echo ""
+
+if [[ " ${STACKS[*]} " == *" media "* ]]; then
+  echo "=== Media stack selected: starting gluetun first ==="
+  docker compose --project-name "${COMPOSE_PROJECT_NAME:-homelab}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "${FILES[@]}" up -d gluetun
+  wait_for_gluetun_ready
+fi
 
 docker compose --project-name "${COMPOSE_PROJECT_NAME:-homelab}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "${FILES[@]}" up -d --remove-orphans
 

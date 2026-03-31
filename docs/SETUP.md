@@ -246,8 +246,6 @@ If your router uses a different subnet (for example `192.168.1.x`), replace all 
 ```env
 PIHOLE_PASSWORD=change-this
 TS_AUTHKEY=tskey-example
-VPN_USER=your-vpn-username
-VPN_PWD=your-vpn-password
 IMMICH_DB_PASSWORD=change-this-too
 DUPLICATI_SETTINGS_ENCRYPTION_KEY=change-this-duplicati-key
 ```
@@ -255,8 +253,38 @@ DUPLICATI_SETTINGS_ENCRYPTION_KEY=change-this-duplicati-key
 Where do I find these?
 
 - `TS_AUTHKEY`: Tailscale admin -> Settings -> Keys
-- `VPN_USER` and `VPN_PWD`: VPN account dashboard
 - `PIHOLE_PASSWORD`, `IMMICH_DB_PASSWORD`, and `DUPLICATI_SETTINGS_ENCRYPTION_KEY`: create strong values yourself
+
+TorGuard WireGuard config file setup (required for Gluetun):
+
+1. Open TorGuard WireGuard guide and follow the config generation steps:
+  - https://blog.torguard.net/fun-with-gluetun-how-to-use-torguard-wireguard-in-docker/
+2. Download your `wg0.conf` from TorGuard members area.
+3. Place it on the NAS at:
+  - `/volume2/docker/config/media/gluetun/wg0.conf`
+4. Ensure the file is readable by Docker.
+
+How to upload `wg0.conf` to the NAS:
+
+Option A (SCP from your local machine):
+
+```bash
+scp /path/to/wg0.conf root@YOUR_NAS_IP:/volume2/docker/config/media/gluetun/wg0.conf
+```
+
+Option B (copy/paste in NAS shell editor):
+
+```bash
+nano /volume2/docker/config/media/gluetun/wg0.conf
+```
+
+Then paste the full TorGuard-generated config, save, and exit.
+
+Quick permission check:
+
+```bash
+ls -l /volume2/docker/config/media/gluetun/wg0.conf
+```
 
 TS_AUTHKEY settings (important to avoid auth loops):
 
@@ -280,7 +308,10 @@ Quick check commands:
 grep -E '^(TZ|COMPOSE_PROJECT_NAME|LAN_PARENT|MACVLAN_SUBNET|MACVLAN_GATEWAY|MACVLAN_IP_RANGE|PIHOLE_MACVLAN_IP|HOST_MACVLAN_IP|LAN_SUBNET)=' /volume2/docker/.env
 
 # Confirm required secret keys exist without printing secret values
-grep -E '^(PIHOLE_PASSWORD|TS_AUTHKEY|VPN_USER|VPN_PWD|IMMICH_DB_PASSWORD|DUPLICATI_SETTINGS_ENCRYPTION_KEY)=' /volume2/docker/.secrets.env | sed 's/=.*$/=***set***/'
+grep -E '^(PIHOLE_PASSWORD|TS_AUTHKEY|IMMICH_DB_PASSWORD|DUPLICATI_SETTINGS_ENCRYPTION_KEY)=' /volume2/docker/.secrets.env | sed 's/=.*$/=***set***/'
+
+# Confirm TorGuard WireGuard config file is present
+test -f /volume2/docker/config/media/gluetun/wg0.conf && echo "wg0.conf found"
 ```
 
 Keep [compose/helper/hwaccel.ml.yml](../compose/helper/hwaccel.ml.yml) in place even if you don't plan to run the photo stack. The validation script (`scripts/compose.validate.sh`) expects this file to exist, and it is also required by `compose/photo.yml` if you enable the photo stack.
@@ -354,6 +385,7 @@ docker ps --format "table {{.Names}}\t{{.Status}}"
 Tip:
 
 - First startup may take a few minutes while images download.
+- If media stack is included, the startup script now waits for Gluetun to become ready before launching the rest of Gluetun-dependent services.
 
 Check health right away:
 
