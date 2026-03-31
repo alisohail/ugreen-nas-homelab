@@ -224,6 +224,28 @@ docker compose --env-file /volume2/docker/.env --env-file /volume2/docker/.secre
 
 Use a comma-separated list if you have multiple hostnames.
 
+If the error still happens after the recreate, SABnzbd is usually still using the saved value inside `/config/sabnzbd.ini`.
+
+Check what it currently has:
+
+   docker exec sabnzbd grep -n '^host_whitelist' /config/sabnzbd.ini || true
+
+Set the exact hostname you use in your browser (wildcards like * do NOT work) Replace SUBDOMAIN_SABNZBD and DOMAIN_NAME with proper values:
+
+```bash
+   docker exec sabnzbd sed -i 's/^host_whitelist.*/host_whitelist = <SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>/' /config/sabnzbd.ini
+   docker restart sabnzbd
+```
+
+If you use more than one hostname, separate them with commas:
+
+```bash
+   docker exec sabnzbd sed -i 's/^host_whitelist.*/host_whitelist = <SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>,another.domain.com/' /config/sabnzbd.ini
+   docker restart sabnzbd
+```
+
+Note: SABnzbd does not support * as a wildcard. You must list each allowed hostname explicitly.
+
 ## 8. Sonarr
 
 1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
