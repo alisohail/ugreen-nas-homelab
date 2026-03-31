@@ -1,12 +1,6 @@
 #!/bin/bash
 # Add Pi-hole DNS A and CNAME records for all stack services.
-# Writes directly to Pi-hole's config files via docker exec — no API/password needed.
-#
-# Files written inside the pihole container:
-#   /etc/dnsmasq.d/04-pihole-custom-hosts.conf  — A record (address= directive)
-#   /etc/dnsmasq.d/05-pihole-custom-cname.conf  — CNAME records
-#
-# After writing, reloads Pi-hole DNS with: pihole reloaddns
+# API mode only: writes through Pi-hole v6 config API so records appear in UI.
 
 set -euo pipefail
 
@@ -18,27 +12,30 @@ APPLY=false
 DOMAIN=""
 NAS_IP=""
 NPM_SUBDOMAIN=""
-PIHOLE_CONTAINER="pihole"
+PIHOLE_URL=""
+PIHOLE_PASSWORD=""
 
 usage() {
   cat <<'EOF'
 Add Pi-hole DNS A and CNAME records for all stack services.
 
-Writes directly to Pi-hole config files via docker exec.
-No password or API needed. Default mode is dry-run (no changes made).
+Uses Pi-hole v6 API config endpoints so records are visible in the UI.
+Default mode is dry-run (no changes made).
 
 Usage:
   bash scripts/ops/pihole-dns-setup.sh \
     --nas-ip 192.168.68.100 \
+    --pihole-password 'your-password' \
     --apply
 
 Required:
   --nas-ip           NAS IP address (used for the base A record)
+  --pihole-password  Pi-hole admin password
 
 Optional:
   --domain           Base domain (default: DOMAIN_NAME from .env)
   --npm-subdomain    NPM host prefix (default: SUBDOMAIN_NPM or npm)
-  --container        Pi-hole container name (default: pihole)
+  --pihole-url       Pi-hole API URL (default: http://PIHOLE_MACVLAN_IP/api)
   --env-file         Path to .env file
   --apply            Execute changes (default: dry-run)
   -h, --help         Show this help
@@ -50,8 +47,7 @@ DNS records created:
 All app hostnames resolve via the single A record. If your NAS IP changes,
 you only need to update one record.
 
-Requires FTLCONF_misc_etc_dnsmasq_d=true in Pi-hole environment (already set
-in compose/core.yml). Works with Pi-hole v5 and v6.
+Requires Pi-hole v6 API.
 EOF
 }
 
@@ -66,8 +62,44 @@ require_nonempty() {
   fi
 }
 
-pihole_exec() {
-  docker exec "$PIHOLE_CONTAINER" "$@"
+urlencode() {
+  printf '%s' "$1" | jq -sRr @uri
+}
+
+pihole_auth_sid() {
+  local response
+  response=$(curl -sS -X POST "$PIHOLE_URL/auth" \
+    -H "Content-Type: application/json" \
+    -d "$(jq -nc --arg password "$PIHOLE_PASSWORD" '{password:$password}')")
+
+  printf '%s' "$response" | jq -r '.session.sid // empty'
+}
+
+api_put_array_item() {
+  local element="$1"
+  local value="$2"
+  local sid="$3"
+
+  local encoded_value response http_code body err_msg
+  encoded_value="$(urlencode "$value")"
+  response=$(curl -sS -X PUT -w '\n%{http_code}' \
+    "$PIHOLE_URL/config/${element}/${encoded_value}?sid=${sid}&restart=false")
+
+  http_code=$(printf '%s' "$response" | tail -n1)
+  body=$(printf '%s' "$response" | sed '$d')
+  err_msg=$(printf '%s' "$body" | jq -r '.error.message // empty' 2>/dev/null || true)
+
+  if [[ "$http_code" =~ ^2[0-9][0-9]$ ]]; then
+    return 0
+  fi
+
+  if printf '%s' "$err_msg" | grep -qi "already present"; then
+    return 2
+  fi
+
+  echo "ERROR: API call failed for $element value '$value' (HTTP $http_code)"
+  [ -n "$body" ] && echo "       Response: $body"
+  return 1
 }
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
@@ -77,7 +109,8 @@ while [ $# -gt 0 ]; do
     --nas-ip)        NAS_IP="${2:-}";           shift 2 ;;
     --domain)        DOMAIN="${2:-}";           shift 2 ;;
     --npm-subdomain) NPM_SUBDOMAIN="${2:-}";    shift 2 ;;
-    --container)     PIHOLE_CONTAINER="${2:-}"; shift 2 ;;
+    --pihole-url)    PIHOLE_URL="${2:-}";       shift 2 ;;
+    --pihole-password) PIHOLE_PASSWORD="${2:-}"; shift 2 ;;
     --env-file)      ENV_FILE="${2:-}";         shift 2 ;;
     --apply)         APPLY=true;                shift   ;;
     -h|--help) usage; exit 0 ;;
@@ -102,6 +135,7 @@ fi
 
 [ -z "$DOMAIN" ]        && DOMAIN="${DOMAIN_NAME:-}"
 [ -z "$NPM_SUBDOMAIN" ] && NPM_SUBDOMAIN="${SUBDOMAIN_NPM:-npm}"
+[ -z "$PIHOLE_URL" ]    && PIHOLE_URL="http://${PIHOLE_MACVLAN_IP:-}/api"
 
 SUBDOMAIN_PIHOLE="${SUBDOMAIN_PIHOLE:-pihole}"
 SUBDOMAIN_JELLYFIN="${SUBDOMAIN_JELLYFIN:-jellyfin}"
@@ -121,19 +155,20 @@ SUBDOMAIN_HOMEASSISTANT="${SUBDOMAIN_HOMEASSISTANT:-ha}"
 
 # ── Validate ──────────────────────────────────────────────────────────────────
 
-if ! command -v docker >/dev/null 2>&1; then
-  echo "ERROR: docker not found"
+if ! command -v curl >/dev/null 2>&1; then
+  echo "ERROR: curl not found"
+  exit 1
+fi
+
+if ! command -v jq >/dev/null 2>&1; then
+  echo "ERROR: jq not found"
   exit 1
 fi
 
 require_nonempty "--nas-ip"                        "$NAS_IP"
 require_nonempty "--domain (or DOMAIN_NAME in .env)" "$DOMAIN"
-
-if ! docker ps --format '{{.Names}}' | grep -Fxq "$PIHOLE_CONTAINER"; then
-  echo "ERROR: container '$PIHOLE_CONTAINER' is not running"
-  echo "       Use --container NAME if your Pi-hole container has a different name."
-  exit 1
-fi
+require_nonempty "--pihole-password"               "$PIHOLE_PASSWORD"
+require_nonempty "--pihole-url (or PIHOLE_MACVLAN_IP in .env)" "$PIHOLE_URL"
 
 NPM_FQDN="${NPM_SUBDOMAIN}.${DOMAIN}"
 
@@ -158,7 +193,7 @@ CNAME_SUBDOMAINS=(
 # ── Summary ───────────────────────────────────────────────────────────────────
 
 echo "=== Pi-hole DNS Setup ==="
-echo "Container    : $PIHOLE_CONTAINER"
+echo "Pi-hole URL  : $PIHOLE_URL"
 echo "Domain       : $DOMAIN"
 echo "NAS IP       : $NAS_IP"
 echo "A record     : $NPM_FQDN  ->  $NAS_IP"
@@ -171,57 +206,73 @@ echo ""
 if [ "$APPLY" = false ]; then
   echo "--- DRY RUN (pass --apply to make changes) ---"
   echo ""
-  echo "  Would write to /etc/dnsmasq.d/04-pihole-custom-hosts.conf:"
-  echo "    address=/${NPM_FQDN}/${NAS_IP}"
+  echo "  Would PUT /config/dns/hosts/<value>:"
+  echo "    ${NAS_IP} ${NPM_FQDN}"
   echo ""
-  echo "  Would write to /etc/dnsmasq.d/05-pihole-custom-cname.conf:"
+  echo "  Would PUT /config/dns/cnameRecords/<value>:"
   for sub in "${CNAME_SUBDOMAINS[@]}"; do
-    echo "    cname=${sub}.${DOMAIN},${NPM_FQDN}"
+    echo "    ${sub}.${DOMAIN},${NPM_FQDN}"
   done
   echo ""
-  echo "  Would run: pihole reloaddns"
+  echo "  Would POST /action/restartdns"
   echo ""
   echo "Re-run with --apply to make these changes."
   exit 0
 fi
 
-# ── Build file contents ───────────────────────────────────────────────────────
+# ── Apply via API ─────────────────────────────────────────────────────────────
 
-# A record as dnsmasq address directive
-HOSTS_CONTENT="# Managed by pihole-dns-setup.sh — do not edit manually.
-address=/${NPM_FQDN}/${NAS_IP}
-"
+echo "Authenticating to Pi-hole API..."
+SID="$(pihole_auth_sid)"
+if [ -z "$SID" ]; then
+  echo "ERROR: failed to authenticate with Pi-hole API"
+  echo "       Check --pihole-password and --pihole-url"
+  exit 1
+fi
+echo "  [ok] Authenticated"
+echo ""
 
-# CNAME block for dnsmasq
-CNAME_CONTENT="# Managed by pihole-dns-setup.sh — do not edit manually.
-# CNAME records for homelab stack -> ${NPM_FQDN}
-"
+echo "Adding A record via API..."
+A_VALUE="${NAS_IP} ${NPM_FQDN}"
+if api_put_array_item "dns/hosts" "$A_VALUE" "$SID"; then
+  echo "  [added]  $A_VALUE"
+else
+  rc=$?
+  if [ "$rc" = "2" ]; then
+    echo "  [exists] $A_VALUE"
+  else
+    exit 1
+  fi
+fi
+echo ""
+
+echo "Adding CNAME records via API..."
 for sub in "${CNAME_SUBDOMAINS[@]}"; do
-  CNAME_CONTENT+="cname=${sub}.${DOMAIN},${NPM_FQDN}
-"
-done
-
-# ── Write A record ────────────────────────────────────────────────────────────
-
-echo "Writing A record to /etc/dnsmasq.d/04-pihole-custom-hosts.conf..."
-printf '%s' "$HOSTS_CONTENT" | docker exec -i "$PIHOLE_CONTAINER" sh -c 'cat > /etc/dnsmasq.d/04-pihole-custom-hosts.conf'
-echo "  [ok] address=/${NPM_FQDN}/${NAS_IP}"
-echo ""
-
-# ── Write CNAME records ───────────────────────────────────────────────────────
-
-echo "Writing CNAME records to /etc/dnsmasq.d/05-pihole-custom-cname.conf..."
-printf '%s' "$CNAME_CONTENT" | docker exec -i "$PIHOLE_CONTAINER" sh -c 'cat > /etc/dnsmasq.d/05-pihole-custom-cname.conf'
-for sub in "${CNAME_SUBDOMAINS[@]}"; do
-  echo "  [ok] cname=${sub}.${DOMAIN} -> ${NPM_FQDN}"
+  cname_value="${sub}.${DOMAIN},${NPM_FQDN}"
+  if api_put_array_item "dns/cnameRecords" "$cname_value" "$SID"; then
+    echo "  [added]  $cname_value"
+  else
+    rc=$?
+    if [ "$rc" = "2" ]; then
+      echo "  [exists] $cname_value"
+    else
+      exit 1
+    fi
+  fi
 done
 echo ""
 
-# ── Reload DNS ────────────────────────────────────────────────────────────────
+echo "Restarting Pi-hole DNS via API..."
+RESTART_HTTP_PAYLOAD="$(curl -sS -X POST -w '\n%{http_code}' "$PIHOLE_URL/action/restartdns?sid=$SID")"
+RESTART_STATUS="$(printf '%s' "$RESTART_HTTP_PAYLOAD" | tail -n1)"
+RESTART_BODY="$(printf '%s' "$RESTART_HTTP_PAYLOAD" | sed '$d')"
 
-echo "Reloading Pi-hole DNS..."
-pihole_exec pihole reloaddns
-echo "  [ok] DNS reloaded"
+if ! [[ "$RESTART_STATUS" =~ ^2[0-9][0-9]$ ]]; then
+  echo "ERROR: failed to restart DNS via API (HTTP $RESTART_STATUS)"
+  [ -n "$RESTART_BODY" ] && echo "       Response: $RESTART_BODY"
+  exit 1
+fi
+
+echo "  [ok] DNS restarted"
 echo ""
-
-echo "Done. Verify in Pi-hole admin -> Local DNS -> DNS Records / CNAME Records."
+echo "Done. Records are created through Pi-hole API and should appear in Local DNS UI."
