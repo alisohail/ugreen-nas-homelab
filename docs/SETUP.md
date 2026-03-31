@@ -245,13 +245,14 @@ TS_AUTHKEY=tskey-example
 VPN_USER=your-vpn-username
 VPN_PWD=your-vpn-password
 IMMICH_DB_PASSWORD=change-this-too
+DUPLICATI_SETTINGS_ENCRYPTION_KEY=change-this-duplicati-key
 ```
 
 Where do I find these?
 
 - `TS_AUTHKEY`: Tailscale admin -> Settings -> Keys
 - `VPN_USER` and `VPN_PWD`: VPN account dashboard
-- `PIHOLE_PASSWORD` and `IMMICH_DB_PASSWORD`: create strong passwords yourself
+- `PIHOLE_PASSWORD`, `IMMICH_DB_PASSWORD`, and `DUPLICATI_SETTINGS_ENCRYPTION_KEY`: create strong values yourself
 
 TS_AUTHKEY settings (important to avoid auth loops):
 
@@ -275,7 +276,7 @@ Quick check commands:
 grep -E '^(TZ|COMPOSE_PROJECT_NAME|LAN_PARENT|MACVLAN_SUBNET|MACVLAN_GATEWAY|MACVLAN_IP_RANGE|PIHOLE_MACVLAN_IP|HOST_MACVLAN_IP|LAN_SUBNET)=' /volume2/docker/.env
 
 # Confirm required secret keys exist without printing secret values
-grep -E '^(PIHOLE_PASSWORD|TS_AUTHKEY|VPN_USER|VPN_PWD|IMMICH_DB_PASSWORD)=' /volume2/docker/.secrets.env | sed 's/=.*$/=***set***/'
+grep -E '^(PIHOLE_PASSWORD|TS_AUTHKEY|VPN_USER|VPN_PWD|IMMICH_DB_PASSWORD|DUPLICATI_SETTINGS_ENCRYPTION_KEY)=' /volume2/docker/.secrets.env | sed 's/=.*$/=***set***/'
 ```
 
 Keep [compose/helper/hwaccel.ml.yml](../compose/helper/hwaccel.ml.yml) in place even if you don't plan to run the photo stack. The validation script (`scripts/compose.validate.sh`) expects this file to exist, and it is also required by `compose/photo.yml` if you enable the photo stack.
@@ -506,6 +507,45 @@ Forwarding rules:
 Why some apps use `gluetun`:
 
 - Those apps run through Gluetun's network namespace by design.
+
+Optional automation (recommended if you want less manual entry):
+
+You can auto-create Pi-hole DNS + NPM proxy hosts with one command.
+This helper uses the CNAME model:
+
+- A record: `npm.yourdomain.com` -> `NAS_IP`
+- CNAME records: app hostnames -> `npm.yourdomain.com`
+
+```bash
+cd /volume2/docker
+bash scripts/ops/add-all-proxy-dns-hosts.sh \
+  --domain yourdomain.com \
+  --dns-target NAS_IP \
+  --npm-subdomain npm \
+  --npm-email NPM_ADMIN_EMAIL \
+  --npm-password 'NPM_ADMIN_PASSWORD' \
+  --npm-cert-id 1 \
+  --apply
+```
+
+Example for your current domain style:
+
+```bash
+cd /volume2/docker
+bash scripts/ops/add-all-proxy-dns-hosts.sh \
+  --domain homehub.party \
+  --dns-target 192.168.68.10 \
+  --npm-subdomain npm \
+  --npm-email your-npm-admin-email \
+  --npm-password 'your-npm-admin-password' \
+  --npm-cert-id 1 \
+  --apply
+```
+
+Tip:
+
+- Run the same command once without `--apply` first to preview changes.
+- Replace `--npm-cert-id 1` with your real NPM certificate id.
 
 ### 9C) Tailscale
 

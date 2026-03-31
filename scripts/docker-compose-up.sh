@@ -127,7 +127,7 @@ run_preflight_checks() {
     require_env_var "$var"
   done
 
-  for var in PIHOLE_PASSWORD TS_AUTHKEY VPN_USER VPN_PWD IMMICH_DB_PASSWORD; do
+  for var in PIHOLE_PASSWORD TS_AUTHKEY VPN_USER VPN_PWD IMMICH_DB_PASSWORD DUPLICATI_SETTINGS_ENCRYPTION_KEY; do
     require_env_var "$var"
   done
 
@@ -178,7 +178,7 @@ echo "     Includes: Pi-hole, NPM, Tailscale, Immich"
 echo ""
 echo "  3) Utility      (core + utility)"
 echo "     Includes: Pi-hole, NPM, Tailscale, Home Assistant,"
-echo "               Dozzle, Duplicati, Uptime Kuma"
+echo "               Duplicati, Uptime Kuma"
 echo ""
 echo "  4) All          (core + media + photo + utility)"
 echo "     Installs everything"
@@ -221,7 +221,6 @@ ensure_owned_dir "${CONFIG_BASE}/homepage"
 ensure_owned_dir "${CONFIG_BASE}/duplicati"
 ensure_owned_dir "${CONFIG_BASE}/homeassistant"
 ensure_owned_dir "${CONFIG_BASE}/uptime-kuma"
-ensure_owned_dir "${CONFIG_BASE}/dozzle"
 ensure_owned_dir "${CONFIG_BASE}/pihole/etc-pihole"
 ensure_owned_dir "${CONFIG_BASE}/pihole/etc-dnsmasq.d"
 ensure_owned_dir "${BACKUP_BASE}"

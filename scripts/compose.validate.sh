@@ -50,7 +50,7 @@ run_preflight_checks() {
   source "$SECRETS_FILE"
   set +a
 
-  for var in PIHOLE_PASSWORD TS_AUTHKEY VPN_USER VPN_PWD IMMICH_DB_PASSWORD; do
+  for var in PIHOLE_PASSWORD TS_AUTHKEY VPN_USER VPN_PWD IMMICH_DB_PASSWORD DUPLICATI_SETTINGS_ENCRYPTION_KEY; do
     require_env_var "$var"
   done
 }

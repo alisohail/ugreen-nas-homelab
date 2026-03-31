@@ -100,7 +100,7 @@ Affected stack mapping for `bash scripts/docker-compose-restart.sh`:
 | --- | --- |
 | ARR, downloaders, Jellyfin, or Gluetun (`SONARR_IMAGE_TAG`, `RADARR_IMAGE_TAG`, `QBITTORRENT_IMAGE_TAG`, `SABNZBD_IMAGE_TAG`, `PROWLARR_IMAGE_TAG`, `BAZARR_IMAGE_TAG`, `RECYCLARR_IMAGE_TAG`, `JELLYFIN_IMAGE_TAG`, `GLUETUN_IMAGE_TAG`) | `1) ARR Stack (core + media)` |
 | Immich services (`IMMICH_VERSION`, `IMMICH_POSTGRES_IMAGE_TAG`, `IMMICH_REDIS_IMAGE_TAG`) | `2) Photos (core + photo)` |
-| Utility apps (`HOMEASSISTANT_IMAGE_TAG`, `DOZZLE_IMAGE_TAG`, `DUPLICATI_IMAGE_TAG`, `UPTIME_KUMA_IMAGE_TAG`) | `3) Utility (core + utility)` |
+| Utility apps (`HOMEASSISTANT_IMAGE_TAG`, `DUPLICATI_IMAGE_TAG`, `UPTIME_KUMA_IMAGE_TAG`) | `3) Utility (core + utility)` |
 | Shared core services (`PIHOLE_IMAGE_TAG`, `NPM_IMAGE_TAG`, `TAILSCALE_IMAGE_TAG`, `PORTAINER_IMAGE_TAG`, `DEUNHEALTH_IMAGE_TAG`, `WATCHTOWER_IMAGE_TAG`, `HOMEPAGE_IMAGE_TAG`) or mixed changes across stacks | `4) All` |
 
 You can also restart specific containers directly, for example:
@@ -136,7 +136,6 @@ Service name reference (use these exact names with `scripts/docker-compose-resta
 | Photos | `immich-server` |
 | Photos | `immich-machine-learning` |
 | Utility | `homeassistant` |
-| Utility | `dozzle` |
 | Utility | `duplicati` |
 | Utility | `uptime-kuma` |
 

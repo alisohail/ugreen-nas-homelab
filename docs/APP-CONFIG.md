@@ -88,7 +88,7 @@ Follow this order to avoid circular setup issues:
 9. Immich (photos)
 10. Pi-hole (DNS)
 11. Nginx Proxy Manager (reverse proxy)
-12. Utility apps (Homepage, Portainer, Dozzle, Duplicati, Uptime Kuma, Home Assistant)
+12. Utility apps (Homepage, Portainer, Duplicati, Uptime Kuma, Home Assistant)
 
 ## 3. Path model used by this stack
 
@@ -102,24 +102,50 @@ This is hardlink-friendly and matches TRaSH guidance.
 
 ## 4. Connection map (important)
 
-Use these hostnames inside app settings:
+Use this section as your source of truth when entering host and port values.
 
-| From app | To app | Host/URL to enter | Port | Notes |
+### 4A) App-to-app API mapping (inside app settings)
+
+| From app | To app | Host/URL to enter | Port | Why |
 | --- | --- | --- | --- | --- |
-| Sonarr | qBittorrent | `localhost` | `8085` | Same network namespace via Gluetun |
-| Radarr | qBittorrent | `localhost` | `8085` | Same network namespace via Gluetun |
-| Sonarr | SABnzbd | `localhost` | `8080` | Optional usenet |
-| Radarr | SABnzbd | `localhost` | `8080` | Optional usenet |
-| Prowlarr | Sonarr | `localhost` | `8989` |  |
-| Prowlarr | Radarr | `localhost` | `7878` |  |
-| Prowlarr | FlareSolverr | `http://localhost` | `8191` | URL form in Prowlarr |
-| Overseerr | Jellyfin | `jellyfin` | `8096` | Container-to-container |
-| Overseerr | Sonarr | `gluetun` | `8989` | Sonarr lives behind Gluetun |
-| Overseerr | Radarr | `gluetun` | `7878` | Radarr lives behind Gluetun |
-| Bazarr | Sonarr | `gluetun` | `8989` |  |
-| Bazarr | Radarr | `gluetun` | `7878` |  |
+| Sonarr | qBittorrent | `localhost` | `8085` | Same `network_mode: service:gluetun` namespace |
+| Radarr | qBittorrent | `localhost` | `8085` | Same `network_mode: service:gluetun` namespace |
+| Sonarr | SABnzbd | `localhost` | `8080` | Same `network_mode: service:gluetun` namespace |
+| Radarr | SABnzbd | `localhost` | `8080` | Same `network_mode: service:gluetun` namespace |
+| Prowlarr | Sonarr | `http://localhost` | `8989` | Same `network_mode: service:gluetun` namespace |
+| Prowlarr | Radarr | `http://localhost` | `7878` | Same `network_mode: service:gluetun` namespace |
+| Prowlarr | FlareSolverr | `http://localhost` | `8191` | Same `network_mode: service:gluetun` namespace |
+| Overseerr | Jellyfin | `http://jellyfin` | `8096` | Both on `proxy` network |
+| Overseerr | Sonarr | `http://gluetun` | `8989` | Sonarr endpoint is exposed by Gluetun |
+| Overseerr | Radarr | `http://gluetun` | `7878` | Radarr endpoint is exposed by Gluetun |
+| Bazarr | Sonarr | `http://gluetun` | `8989` | Sonarr endpoint is exposed by Gluetun |
+| Bazarr | Radarr | `http://gluetun` | `7878` | Radarr endpoint is exposed by Gluetun |
+| Immich Server | Postgres | `immich-postgres` | `5432` | Internal network service name |
+| Immich Server | Redis | `immich-redis` | `6379` | Internal network service name |
 
-Why localhost for some services: qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr, and FlareSolverr all share gluetun network namespace.
+Why localhost for some services: qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr, and FlareSolverr all run in Gluetun's shared network namespace.
+
+### 4B) NPM proxy routing map (browser access)
+
+| Domain in browser | NPM Forward Host | NPM Forward Port |
+| --- | --- | --- |
+| `sonarr.yourdomain.com` | `gluetun` | `8989` |
+| `radarr.yourdomain.com` | `gluetun` | `7878` |
+| `prowlarr.yourdomain.com` | `gluetun` | `9696` |
+| `qbittorrent.yourdomain.com` | `gluetun` | `8085` |
+| `sabnzbd.yourdomain.com` | `gluetun` | `8080` |
+| `jellyfin.yourdomain.com` | `jellyfin` | `8096` |
+| `overseerr.yourdomain.com` | `seerr` | `5055` |
+| `bazarr.yourdomain.com` | `bazarr` | `6767` |
+| `immich.yourdomain.com` | `immich-server` | `2283` |
+| `homepage.yourdomain.com` | `homepage` | `3000` |
+| `portainer.yourdomain.com` | `portainer` | `9000` |
+| `duplicati.yourdomain.com` | `duplicati` | `8200` |
+| `uptime.yourdomain.com` | `uptime-kuma` | `3001` |
+| `ha.yourdomain.com` | `NAS_IP` | `8123` |
+| `pihole.yourdomain.com` | `pihole` | `80` |
+
+For HTTPS via NPM, make `pihole.yourdomain.com` resolve to `NAS_IP` (or CNAME it to `npm.yourdomain.com`) so traffic reaches NPM first.
 
 ## 5. Jellyfin
 
@@ -284,11 +310,10 @@ In Pi-hole: Local DNS -> DNS Records, add entries like this.
 | `immich.yourdomain.com` | `NAS_IP` | Routed by NPM to Immich |
 | `homepage.yourdomain.com` | `NAS_IP` | Routed by NPM to Homepage |
 | `portainer.yourdomain.com` | `NAS_IP` | Routed by NPM to Portainer |
-| `dozzle.yourdomain.com` | `NAS_IP` | Routed by NPM to Dozzle |
 | `duplicati.yourdomain.com` | `NAS_IP` | Routed by NPM to Duplicati |
 | `uptime.yourdomain.com` | `NAS_IP` | Routed by NPM to Uptime Kuma |
 | `ha.yourdomain.com` | `NAS_IP` | Routed by NPM to Home Assistant |
-| `pihole.yourdomain.com` | `PIHOLE_MACVLAN_IP` | Direct to Pi-hole admin |
+| `pihole.yourdomain.com` | `NAS_IP` | Routed by NPM to Pi-hole for trusted HTTPS |
 
 Tip:
 
@@ -301,6 +326,58 @@ If your NAS uses DHCP and IP changes, Pi-hole and local DNS will become unreliab
 1. Access: `http://NAS_IP:81` (NPM admin port is fixed to `81` in this stack).
 2. Change default admin credentials immediately.
 3. Configure Let's Encrypt first (recommended), then add proxy hosts.
+
+### 15A0) Optional automation script for DNS + NPM host
+
+If you want to avoid manual entry, use:
+
+```bash
+cd /volume2/docker
+bash scripts/ops/add-proxy-dns-host.sh \
+   --domain yourdomain.com \
+   --subdomain qbittorrent \
+   --dns-target NAS_IP \
+   --forward-host gluetun \
+   --forward-port 8085 \
+   --npm-email NPM_ADMIN_EMAIL \
+   --npm-password 'NPM_ADMIN_PASSWORD' \
+   --npm-cert-id 1 \
+   --apply
+```
+
+Replace values before running:
+
+- `NAS_IP`: your NAS LAN IP (the same IP NPM listens on)
+- `NPM_ADMIN_EMAIL` and `NPM_ADMIN_PASSWORD`: your NPM login
+- `--npm-cert-id`: certificate id from NPM API (use `0` if you only want HTTP first)
+
+Tip:
+
+- Run without `--apply` first to preview (dry run).
+
+Bulk option (all standard service URLs in one command):
+
+```bash
+cd /volume2/docker
+bash scripts/ops/add-all-proxy-dns-hosts.sh \
+   --domain yourdomain.com \
+   --dns-target NAS_IP \
+   --npm-subdomain npm \
+   --npm-email NPM_ADMIN_EMAIL \
+   --npm-password 'NPM_ADMIN_PASSWORD' \
+   --npm-cert-id 1 \
+   --apply
+```
+
+DNS pattern used by the bulk helper:
+
+- A record: `npm.yourdomain.com -> NAS_IP`
+- CNAME records: each app hostname (for example `sonarr.yourdomain.com`) -> `npm.yourdomain.com`
+
+What this bulk helper adds:
+
+- npm, pihole, jellyfin, sonarr, radarr, prowlarr, qbittorrent, sabnzbd, overseerr
+- bazarr, immich, homepage, portainer, duplicati, uptime, home assistant
 
 ### 15A) Let's Encrypt certificate setup (with your domain)
 
@@ -370,10 +447,10 @@ Use these values when creating NPM proxy hosts.
 | `immich.yourdomain.com` | `http` | `immich-server` | `2283` | Enable WebSocket |
 | `homepage.yourdomain.com` | `http` | `homepage` | `3000` |  |
 | `portainer.yourdomain.com` | `http` | `portainer` | `9000` |  |
-| `dozzle.yourdomain.com` | `http` | `dozzle` | `8080` |  |
 | `duplicati.yourdomain.com` | `http` | `duplicati` | `8200` |  |
 | `uptime.yourdomain.com` | `http` | `uptime-kuma` | `3001` |  |
 | `ha.yourdomain.com` | `http` | `NAS_IP` | `8123` | Home Assistant host mode |
+| `pihole.yourdomain.com` | `http` | `pihole` | `80` | Open as `https://pihole.yourdomain.com/admin` |
 
 ### 15D) Forward targets quick list
 
@@ -390,7 +467,6 @@ Use these values when creating NPM proxy hosts.
    - immich-server:2283
    - homepage:3000
    - portainer:9000
-   - dozzle:8080
    - duplicati:8200
    - uptime-kuma:3001
 - Enable WebSocket support for Jellyfin and Immich proxy hosts.
@@ -413,18 +489,20 @@ Home Assistant runs in host mode. In NPM, forward Home Assistant to NAS_IP:8123,
 1. Access through NPM proxy host (container internal port is `9000`; direct host port is not published).
 2. Create admin user and connect local Docker endpoint.
 
-### Dozzle
-
-1. Access through NPM proxy host (container internal port is `8080`; direct host port is not published).
-2. Use it for quick live log inspection.
-
 ### Duplicati
 
 1. Access through NPM proxy host (container internal port is `8200`; direct host port is not published).
-2. Create backup job:
+2. Before first start, ensure `.secrets.env` includes `DUPLICATI_SETTINGS_ENCRYPTION_KEY` (any long random string).
+3. If Duplicati shows `Missing encryption key`, add/update `DUPLICATI_SETTINGS_ENCRYPTION_KEY` and recreate only Duplicati:
+
+```bash
+bash scripts/ops/safe-recreate-container.sh duplicati
+```
+
+4. Create backup job:
    - Source: config root mount (/source in container)
    - Destination: /backups or remote target
-3. Enable encryption and schedule nightly backups.
+5. Enable encryption and schedule nightly backups.
 
 ### Uptime Kuma
 

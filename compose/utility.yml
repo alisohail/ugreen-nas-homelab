@@ -1,7 +1,7 @@
 ###############################################################################
 # utility.yml — Monitoring, backup, and home automation services.
 #
-# Includes: Home Assistant, Dozzle, Duplicati, Uptime Kuma
+# Includes: Home Assistant, Duplicati, Uptime Kuma
 #
 # Requires core.yml.
 # Combine with base.yml + core.yml:
@@ -50,28 +50,6 @@ services:
     logging: *default-logging
 
   # ---------------------------------------------------------------------------
-  # Dozzle — Real-time Docker log viewer (browser UI).
-  # ---------------------------------------------------------------------------
-  dozzle:
-    image: amir20/dozzle:${DOZZLE_IMAGE_TAG:-latest}
-    container_name: dozzle
-    networks:
-      - proxy
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    labels:
-      - com.centurylinklabs.watchtower.enable=true
-      - deunhealth.restart.on.unhealthy=true
-    healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-    restart: unless-stopped
-    logging: *default-logging
-
-  # ---------------------------------------------------------------------------
   # Duplicati — Encrypted cloud backup for config directories.
   # Source is mounted read-only so Duplicati can't accidentally modify configs.
   # ---------------------------------------------------------------------------
@@ -80,6 +58,8 @@ services:
     container_name: duplicati
     networks:
       - proxy
+    environment:
+      - SETTINGS_ENCRYPTION_KEY=${DUPLICATI_SETTINGS_ENCRYPTION_KEY}
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/duplicati:/config
       - ${HHD_VOLUME_ROOT}${BACKUP_ROOT}:/backups

@@ -70,7 +70,6 @@ flowchart LR
 		immich[Immich Server]
 		homepage[Homepage]
 		portainer[Portainer]
-		dozzle[Dozzle]
 		duplicati[Duplicati]
 		kuma[Uptime Kuma]
 		gluetun[Gluetun]
@@ -117,7 +116,6 @@ flowchart LR
 	npm --> immich
 	npm --> homepage
 	npm --> portainer
-	npm --> dozzle
 	npm --> duplicati
 	npm --> kuma
 	npm --> gluetun
@@ -145,7 +143,7 @@ flowchart LR
 | `compose/core.yml` | Core services | Pi-hole, NPM, Tailscale, Portainer, Watchtower, Homepage, Deunhealth |
 | `compose/media.yml` | Media stack | Gluetun, qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr, Bazarr, Jellyfin, Overseerr, Recyclarr |
 | `compose/photo.yml` | Photo stack | Immich server, machine learning, Postgres, Redis |
-| `compose/utility.yml` | Utility stack | Home Assistant, Dozzle, Duplicati, Uptime Kuma |
+| `compose/utility.yml` | Utility stack | Home Assistant, Duplicati, Uptime Kuma |
 
 ## 5. Included Helper Scripts
 
@@ -160,6 +158,8 @@ flowchart LR
 | `scripts/ops/vpn-leak-test.sh` | Confirm qBittorrent is using Gluetun and not your host IP |
 | `scripts/ops/backup-verify.sh` | Check backup paths, writability, recent artifacts, and health |
 | `scripts/ops/container-health.sh` | Show running, exited, healthy, unhealthy, or missing container state for this compose project |
+| `scripts/ops/add-proxy-dns-host.sh` | Create/update one Pi-hole local DNS record and one NPM proxy host for a service domain |
+| `scripts/ops/add-all-proxy-dns-hosts.sh` | Bulk-create all standard Pi-hole DNS + NPM proxy hosts for this stack |
 | `scripts/ops/fresh-install-reset.sh` | Destructive fresh-install reset: remove containers, networks, macvlan host setup, and app configs while keeping media, photos, and backups |
 | `scripts/ops/safe-recreate-container.sh` | Remove and recreate one or more named containers using the full compose file set |
 | `scripts/ops/print-image-lock-env.sh` | Print env vars that freeze the currently running image tags |

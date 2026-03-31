@@ -24,7 +24,6 @@ declare -A IMAGE_VAR_BY_CONTAINER=(
   [immich-postgres]=IMMICH_POSTGRES_IMAGE_TAG
   [immich-redis]=IMMICH_REDIS_IMAGE_TAG
   [homeassistant]=HOMEASSISTANT_IMAGE_TAG
-  [dozzle]=DOZZLE_IMAGE_TAG
   [duplicati]=DUPLICATI_IMAGE_TAG
   [uptime-kuma]=UPTIME_KUMA_IMAGE_TAG
 )
