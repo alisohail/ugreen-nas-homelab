@@ -127,12 +127,7 @@ chmod +x ./scripts/*.sh ./scripts/ops/*.sh
 
 Tip:
 
-- If `ssh root@YOUR_NAS_IP` fails, use `ssh YOUR_SSH_USER@YOUR_NAS_IP` then run `sudo -i`.
-
-## 3. Step 3 - Create Local Env Files
-
-Create real config files from templates:
-
+- Why this points to NAS IP:
 ```bash
 cd /volume2/docker
 cp .env.example .env
@@ -269,12 +264,17 @@ How to upload `wg0.conf` to the NAS:
 Option A (SCP from your local machine):
 
 ```bash
+# First create the directory on the NAS
+ssh root@YOUR_NAS_IP "mkdir -p /volume2/docker/config/media/gluetun"
 scp /path/to/wg0.conf root@YOUR_NAS_IP:/volume2/docker/config/media/gluetun/wg0.conf
 ```
 
 Option B (copy/paste in NAS shell editor):
 
+First create the directory, then open the file:
+
 ```bash
+mkdir -p /volume2/docker/config/media/gluetun
 nano /volume2/docker/config/media/gluetun/wg0.conf
 ```
 
@@ -422,6 +422,12 @@ This step should be finished before you start the per-app guide. The normal sequ
 
 After those three are working, move on to Step 9 and configure each app through its normal hostname.
 
+Quick path tip:
+
+There is a script (`scripts/ops/add-all-proxy-dns-hosts.sh`) that creates all Pi-hole DNS records and all NPM proxy hosts in one command.
+You still need to create the SSL certificate manually in NPM first (see 8B), but once that is done the script handles everything else for 8A and 8B.
+If you plan to use it, you can skip the manual DNS entry in 8A and the manual proxy host creation in 8B — jump straight to the [automation section](#optional-automation-recommended-if-you-want-less-manual-entry) after your certificate is ready.
+
 ### 8A) Pi-hole DNS
 
 Open:
@@ -449,6 +455,8 @@ Example local DNS records:
 | `<SUBDOMAIN_OVERSEERR>.<DOMAIN_NAME>` | NAS IP |
 | `<SUBDOMAIN_IMMICH>.<DOMAIN_NAME>` | NAS IP |
 | `<SUBDOMAIN_PIHOLE>.<DOMAIN_NAME>` | Pi-hole macvlan IP |
+
+> **Using the automation script?** Skip step 3 (adding DNS records manually). The `add-all-proxy-dns-hosts.sh` script in the automation section of 8B creates all Pi-hole records for you. You still need to complete steps 1 and 2 above.
 
 Tip:
 
@@ -788,3 +796,4 @@ You are done when all checks below are true:
 - Immich loads and uploads work
 
 If one item fails, fix that item first and re-run only that check before re-running full preflight.
+
