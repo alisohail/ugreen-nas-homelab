@@ -217,8 +217,10 @@ If you use the manual path, the reference tables below tell you what each value 
 | --- | --- | --- | --- | --- |
 | `TZ` | Time zone for all containers | Match your city format from IANA TZ database | `grep '^TZ=' /volume2/docker/.env` | `TZ=America/Toronto` |
 | `COMPOSE_PROJECT_NAME` | Compose project namespace used by scripts | Keep `nas`, or set a custom project name | `grep '^COMPOSE_PROJECT_NAME=' /volume2/docker/.env` | `COMPOSE_PROJECT_NAME=nas` |
-| `HOMEPAGE_ALLOWED_HOSTS` | Hostname(s) Homepage accepts through reverse proxy | Use your Homepage URL host (comma-separated if multiple) | `grep '^HOMEPAGE_ALLOWED_HOSTS=' /volume2/docker/.env` | `HOMEPAGE_ALLOWED_HOSTS=homepage.yourdomain.com` |
-| `SABNZBD_HOST_WHITELIST` | Hostname(s) SABnzbd accepts through reverse proxy | Use your SABnzbd URL host (comma-separated if multiple) | `grep '^SABNZBD_HOST_WHITELIST=' /volume2/docker/.env` | `SABNZBD_HOST_WHITELIST=sabnzbd.yourdomain.com` |
+| `DOMAIN_NAME` | Base domain used by DNS/NPM helper scripts | Your DNS zone root (no protocol), for example `homehub.party` | `grep '^DOMAIN_NAME=' /volume2/docker/.env` | `DOMAIN_NAME=homehub.party` |
+| `SUBDOMAIN_*` | App hostname labels used by DNS/NPM helper scripts | Set to your preferred names (for example `SUBDOMAIN_JELLYFIN=tvmedia`) | `grep '^SUBDOMAIN_' /volume2/docker/.env` | `SUBDOMAIN_JELLYFIN=tvmedia` |
+| `HOMEPAGE_ALLOWED_HOSTS` | Hostname(s) Homepage accepts through reverse proxy | Use your Homepage URL host (comma-separated if multiple) | `grep '^HOMEPAGE_ALLOWED_HOSTS=' /volume2/docker/.env` | `HOMEPAGE_ALLOWED_HOSTS=<SUBDOMAIN_HOMEPAGE>.<DOMAIN_NAME>` |
+| `SABNZBD_HOST_WHITELIST` | Hostname(s) SABnzbd accepts through reverse proxy | Use your SABnzbd URL host (comma-separated if multiple) | `grep '^SABNZBD_HOST_WHITELIST=' /volume2/docker/.env` | `SABNZBD_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>` |
 | `LAN_PARENT` | NAS network interface | Interface used by default route (often `eth0`) | `grep '^LAN_PARENT=' /volume2/docker/.env` | `LAN_PARENT=eth0` |
 | `MACVLAN_SUBNET` | Your home network block | LAN subnet on your home router | `grep '^MACVLAN_SUBNET=' /volume2/docker/.env` | `MACVLAN_SUBNET=192.168.68.0/24` |
 | `MACVLAN_GATEWAY` | Router IP | Usually the default gateway | `grep '^MACVLAN_GATEWAY=' /volume2/docker/.env` | `MACVLAN_GATEWAY=192.168.68.1` |
@@ -430,23 +432,24 @@ Example local DNS records:
 
 | Hostname | Target |
 | --- | --- |
-| `jellyfin.domain.com` | NAS IP |
-| `sonarr.domain.com` | NAS IP |
-| `radarr.domain.com` | NAS IP |
-| `prowlarr.domain.com` | NAS IP |
-| `qbittorrent.domain.com` | NAS IP |
-| `sabnzbd.domain.com` | NAS IP |
-| `overseerr.domain.com` | NAS IP |
-| `immich.domain.com` | NAS IP |
-| `pihole.domain.com` | Pi-hole macvlan IP |
+| `<SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME>` | NAS IP |
+| `<SUBDOMAIN_SONARR>.<DOMAIN_NAME>` | NAS IP |
+| `<SUBDOMAIN_RADARR>.<DOMAIN_NAME>` | NAS IP |
+| `<SUBDOMAIN_PROWLARR>.<DOMAIN_NAME>` | NAS IP |
+| `<SUBDOMAIN_QBITTORRENT>.<DOMAIN_NAME>` | NAS IP |
+| `<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>` | NAS IP |
+| `<SUBDOMAIN_OVERSEERR>.<DOMAIN_NAME>` | NAS IP |
+| `<SUBDOMAIN_IMMICH>.<DOMAIN_NAME>` | NAS IP |
+| `<SUBDOMAIN_PIHOLE>.<DOMAIN_NAME>` | Pi-hole macvlan IP |
 
 Tip:
 
 - Why this points to NAS IP: Nginx Proxy Manager listens on NAS port 80/443 in this stack, so service hostnames must resolve to the NAS IP first, then NPM routes to the correct container.
+- Hostname labels are fully customizable. Set `SUBDOMAIN_*` values in `.env` if you prefer names like `tvmedia.<DOMAIN_NAME>` instead of `jellyfin.<DOMAIN_NAME>`.
 - CNAME is also valid if you prefer cleaner management. Example pattern:
-  - `npm.domain.com` -> A record -> NAS IP
-  - `jellyfin.domain.com` -> CNAME -> `npm.domain.com`
-  - `sonarr.domain.com` -> CNAME -> `npm.domain.com`
+  - `<SUBDOMAIN_NPM>.<DOMAIN_NAME>` -> A record -> NAS IP
+  - `<SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME>` -> CNAME -> `<SUBDOMAIN_NPM>.<DOMAIN_NAME>`
+  - `<SUBDOMAIN_SONARR>.<DOMAIN_NAME>` -> CNAME -> `<SUBDOMAIN_NPM>.<DOMAIN_NAME>`
   - repeat for other app hostnames
 - For non-public/local use only, names like `jellyfin.home` also work in Pi-hole local DNS.
 
@@ -473,7 +476,7 @@ Cloudflare DNS-01 setup (recommended normal path):
 5. Create the token and copy it.
 6. In NPM, go to `SSL Certificates` -> `Add SSL Certificate` -> `Let's Encrypt`.
 7. Enter these values:
-  - Domain Names: `*.yourdomain.com` and `yourdomain.com`
+  - Domain Names: `*.<DOMAIN_NAME>` and `<DOMAIN_NAME>`
   - Email Address: your real email
   - Use a DNS Challenge: enabled
   - DNS Provider: Cloudflare
@@ -515,13 +518,15 @@ Optional automation (recommended if you want less manual entry):
 You can auto-create Pi-hole DNS + NPM proxy hosts with one command.
 This helper uses the CNAME model:
 
-- A record: `npm.yourdomain.com` -> `NAS_IP`
-- CNAME records: app hostnames -> `npm.yourdomain.com`
+- A record: `<SUBDOMAIN_NPM>.<DOMAIN_NAME>` -> `NAS_IP`
+- CNAME records: app hostnames -> `<SUBDOMAIN_NPM>.<DOMAIN_NAME>`
+
+The helper reads `SUBDOMAIN_*` values from `.env`, so you can rename app hostnames once and reuse them everywhere.
+It also reads `DOMAIN_NAME` from `.env`, so `--domain` is optional if you keep that value updated.
 
 ```bash
 cd /volume2/docker
 bash scripts/ops/add-all-proxy-dns-hosts.sh \
-  --domain yourdomain.com \
   --dns-target NAS_IP \
   --npm-subdomain npm \
   --npm-email NPM_ADMIN_EMAIL \
@@ -536,7 +541,6 @@ Example for your current domain style:
 ```bash
 cd /volume2/docker
 bash scripts/ops/add-all-proxy-dns-hosts.sh \
-  --domain homehub.party \
   --dns-target 192.168.68.10 \
   --npm-subdomain npm \
   --npm-email your-npm-admin-email \

@@ -33,7 +33,6 @@ Default mode is dry-run (prints what would happen).
 
 Usage:
   bash scripts/ops/add-proxy-dns-host.sh \
-    --domain yourdomain.com \
     --subdomain qbittorrent \
     --dns-mode cname \
     --dns-cname-target npm.yourdomain.com \
@@ -46,7 +45,6 @@ Usage:
     --apply
 
 Required:
-  --domain           Base domain (example: yourdomain.com)
   --subdomain        Subdomain only (example: qbittorrent)
   --forward-host     NPM upstream host (example: gluetun)
   --forward-port     NPM upstream port (example: 8085)
@@ -54,6 +52,8 @@ Required:
   --npm-password     NPM admin password
 
 Optional:
+  --domain           Base domain (example: yourdomain.com)
+                     default: DOMAIN_NAME from .env
   --dns-mode         a or cname (default: a)
   --dns-target       Required for --dns-mode a (usually NAS_IP)
   --dns-cname-target Required for --dns-mode cname (example: npm.yourdomain.com)
@@ -99,6 +99,16 @@ is_bool() {
     true|false) return 0 ;;
     *) return 1 ;;
   esac
+}
+
+is_valid_domain() {
+  local value="$1"
+  [[ "$value" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$ ]]
+}
+
+is_valid_subdomain_label() {
+  local value="$1"
+  [[ "$value" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]]
 }
 
 while [ $# -gt 0 ]; do
@@ -202,6 +212,10 @@ if [ -f "$ENV_FILE" ]; then
   set +a
 fi
 
+if [ -z "$DOMAIN" ]; then
+  DOMAIN="${DOMAIN_NAME:-}"
+fi
+
 require_nonempty "--domain" "$DOMAIN"
 require_nonempty "--subdomain" "$SUBDOMAIN"
 require_nonempty "--forward-host" "$FORWARD_HOST"
@@ -209,12 +223,29 @@ require_nonempty "--forward-port" "$FORWARD_PORT"
 require_nonempty "--npm-email" "$NPM_EMAIL"
 require_nonempty "--npm-password" "$NPM_PASSWORD"
 
+if ! is_valid_domain "$DOMAIN"; then
+  echo "ERROR: invalid domain '$DOMAIN'"
+  echo "       Use a base domain like example.com (no protocol, no path)"
+  exit 1
+fi
+
+if ! is_valid_subdomain_label "$SUBDOMAIN"; then
+  echo "ERROR: invalid subdomain label '$SUBDOMAIN'"
+  echo "       Allowed: lowercase letters, numbers, and hyphen; cannot start/end with hyphen"
+  exit 1
+fi
+
 case "$DNS_MODE" in
   a)
     require_nonempty "--dns-target" "$DNS_TARGET"
     ;;
   cname)
     require_nonempty "--dns-cname-target" "$DNS_CNAME_TARGET"
+    if ! is_valid_domain "$DNS_CNAME_TARGET"; then
+      echo "ERROR: invalid CNAME target '$DNS_CNAME_TARGET'"
+      echo "       Use a hostname like npm.example.com"
+      exit 1
+    fi
     ;;
   *)
     echo "ERROR: --dns-mode must be a or cname"

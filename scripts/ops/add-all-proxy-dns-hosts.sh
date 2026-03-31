@@ -14,7 +14,7 @@ NPM_EMAIL=""
 NPM_PASSWORD=""
 NPM_CERT_ID="0"
 NPM_URL="http://127.0.0.1:81/api"
-NPM_SUBDOMAIN="npm"
+NPM_SUBDOMAIN=""
 UPDATE_EXISTING=false
 
 usage() {
@@ -26,7 +26,6 @@ Default mode is dry-run (no changes).
 
 Usage:
   bash scripts/ops/add-all-proxy-dns-hosts.sh \
-    --domain yourdomain.com \
     --dns-target 192.168.68.10 \
     --npm-subdomain npm \
     --npm-email admin@example.com \
@@ -35,12 +34,13 @@ Usage:
     --apply
 
 Required:
-  --domain           Base domain (example: yourdomain.com)
   --dns-target       DNS target for Pi-hole local DNS entries (usually NAS_IP)
   --npm-email        NPM admin email
   --npm-password     NPM admin password
 
 Optional:
+  --domain           Base domain (example: yourdomain.com)
+                     default: DOMAIN_NAME from .env
   --npm-subdomain    Subdomain used as CNAME target for all apps (default: npm)
   --npm-cert-id      NPM certificate id (default: 0)
   --npm-url          NPM API URL (default: http://127.0.0.1:81/api)
@@ -54,6 +54,7 @@ Notes:
 - Creates one A record for <npm-subdomain>.<domain> -> --dns-target.
 - Creates CNAME records for app subdomains -> <npm-subdomain>.<domain>.
 - Home Assistant forwards to NAS_IP:8123 (host-network service), using --dns-target as NAS_IP.
+- App subdomain defaults can be customized in .env (SUBDOMAIN_* variables).
 EOF
 }
 
@@ -65,6 +66,40 @@ require_nonempty() {
     usage
     exit 1
   fi
+}
+
+is_valid_domain() {
+  local value="$1"
+  [[ "$value" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$ ]]
+}
+
+is_valid_subdomain_label() {
+  local value="$1"
+  [[ "$value" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]]
+}
+
+validate_subdomain_label() {
+  local var_name="$1"
+  local value="$2"
+  if ! is_valid_subdomain_label "$value"; then
+    echo "ERROR: invalid subdomain label in $var_name='$value'"
+    echo "       Allowed: lowercase letters, numbers, and hyphen; cannot start/end with hyphen"
+    exit 1
+  fi
+}
+
+validate_unique_subdomains() {
+  local values=("$@")
+  local seen="|"
+  local value
+  for value in "${values[@]}"; do
+    if [[ "$seen" == *"|$value|"* ]]; then
+      echo "ERROR: duplicate subdomain label detected: '$value'"
+      echo "       Each SUBDOMAIN_* value must be unique to avoid DNS/NPM host collisions"
+      exit 1
+    fi
+    seen+="$value|"
+  done
 }
 
 while [ $# -gt 0 ]; do
@@ -133,11 +168,76 @@ if [ -f "$ENV_FILE" ]; then
   set +a
 fi
 
+if [ -z "$DOMAIN" ]; then
+  DOMAIN="${DOMAIN_NAME:-}"
+fi
+
+if [ -z "$NPM_SUBDOMAIN" ]; then
+  NPM_SUBDOMAIN="${SUBDOMAIN_NPM:-npm}"
+fi
+
+SUBDOMAIN_PIHOLE="${SUBDOMAIN_PIHOLE:-pihole}"
+SUBDOMAIN_JELLYFIN="${SUBDOMAIN_JELLYFIN:-jellyfin}"
+SUBDOMAIN_SONARR="${SUBDOMAIN_SONARR:-sonarr}"
+SUBDOMAIN_RADARR="${SUBDOMAIN_RADARR:-radarr}"
+SUBDOMAIN_PROWLARR="${SUBDOMAIN_PROWLARR:-prowlarr}"
+SUBDOMAIN_QBITTORRENT="${SUBDOMAIN_QBITTORRENT:-qbittorrent}"
+SUBDOMAIN_SABNZBD="${SUBDOMAIN_SABNZBD:-sabnzbd}"
+SUBDOMAIN_OVERSEERR="${SUBDOMAIN_OVERSEERR:-overseerr}"
+SUBDOMAIN_BAZARR="${SUBDOMAIN_BAZARR:-bazarr}"
+SUBDOMAIN_IMMICH="${SUBDOMAIN_IMMICH:-immich}"
+SUBDOMAIN_HOMEPAGE="${SUBDOMAIN_HOMEPAGE:-homepage}"
+SUBDOMAIN_PORTAINER="${SUBDOMAIN_PORTAINER:-portainer}"
+SUBDOMAIN_DUPLICATI="${SUBDOMAIN_DUPLICATI:-duplicati}"
+SUBDOMAIN_UPTIME="${SUBDOMAIN_UPTIME:-uptime}"
+SUBDOMAIN_HOMEASSISTANT="${SUBDOMAIN_HOMEASSISTANT:-ha}"
+
 require_nonempty "--domain" "$DOMAIN"
 require_nonempty "--dns-target" "$DNS_TARGET"
 require_nonempty "--npm-subdomain" "$NPM_SUBDOMAIN"
 require_nonempty "--npm-email" "$NPM_EMAIL"
 require_nonempty "--npm-password" "$NPM_PASSWORD"
+
+if ! is_valid_domain "$DOMAIN"; then
+  echo "ERROR: invalid domain '$DOMAIN'"
+  echo "       Use a base domain like example.com (no protocol, no path)"
+  exit 1
+fi
+
+validate_subdomain_label "NPM_SUBDOMAIN" "$NPM_SUBDOMAIN"
+validate_subdomain_label "SUBDOMAIN_PIHOLE" "$SUBDOMAIN_PIHOLE"
+validate_subdomain_label "SUBDOMAIN_JELLYFIN" "$SUBDOMAIN_JELLYFIN"
+validate_subdomain_label "SUBDOMAIN_SONARR" "$SUBDOMAIN_SONARR"
+validate_subdomain_label "SUBDOMAIN_RADARR" "$SUBDOMAIN_RADARR"
+validate_subdomain_label "SUBDOMAIN_PROWLARR" "$SUBDOMAIN_PROWLARR"
+validate_subdomain_label "SUBDOMAIN_QBITTORRENT" "$SUBDOMAIN_QBITTORRENT"
+validate_subdomain_label "SUBDOMAIN_SABNZBD" "$SUBDOMAIN_SABNZBD"
+validate_subdomain_label "SUBDOMAIN_OVERSEERR" "$SUBDOMAIN_OVERSEERR"
+validate_subdomain_label "SUBDOMAIN_BAZARR" "$SUBDOMAIN_BAZARR"
+validate_subdomain_label "SUBDOMAIN_IMMICH" "$SUBDOMAIN_IMMICH"
+validate_subdomain_label "SUBDOMAIN_HOMEPAGE" "$SUBDOMAIN_HOMEPAGE"
+validate_subdomain_label "SUBDOMAIN_PORTAINER" "$SUBDOMAIN_PORTAINER"
+validate_subdomain_label "SUBDOMAIN_DUPLICATI" "$SUBDOMAIN_DUPLICATI"
+validate_subdomain_label "SUBDOMAIN_UPTIME" "$SUBDOMAIN_UPTIME"
+validate_subdomain_label "SUBDOMAIN_HOMEASSISTANT" "$SUBDOMAIN_HOMEASSISTANT"
+
+validate_unique_subdomains \
+  "$NPM_SUBDOMAIN" \
+  "$SUBDOMAIN_PIHOLE" \
+  "$SUBDOMAIN_JELLYFIN" \
+  "$SUBDOMAIN_SONARR" \
+  "$SUBDOMAIN_RADARR" \
+  "$SUBDOMAIN_PROWLARR" \
+  "$SUBDOMAIN_QBITTORRENT" \
+  "$SUBDOMAIN_SABNZBD" \
+  "$SUBDOMAIN_OVERSEERR" \
+  "$SUBDOMAIN_BAZARR" \
+  "$SUBDOMAIN_IMMICH" \
+  "$SUBDOMAIN_HOMEPAGE" \
+  "$SUBDOMAIN_PORTAINER" \
+  "$SUBDOMAIN_DUPLICATI" \
+  "$SUBDOMAIN_UPTIME" \
+  "$SUBDOMAIN_HOMEASSISTANT"
 
 if ! [[ "$NPM_CERT_ID" =~ ^[0-9]+$ ]]; then
   echo "ERROR: --npm-cert-id must be numeric"
@@ -148,21 +248,21 @@ NPM_FQDN="${NPM_SUBDOMAIN}.${DOMAIN}"
 
 SERVICE_MAP=(
   "${NPM_SUBDOMAIN}|npm|81"
-  "pihole|pihole|80"
-  "jellyfin|jellyfin|8096"
-  "sonarr|gluetun|8989"
-  "radarr|gluetun|7878"
-  "prowlarr|gluetun|9696"
-  "qbittorrent|gluetun|8085"
-  "sabnzbd|gluetun|8080"
-  "overseerr|seerr|5055"
-  "bazarr|bazarr|6767"
-  "immich|immich-server|2283"
-  "homepage|homepage|3000"
-  "portainer|portainer|9000"
-  "duplicati|duplicati|8200"
-  "uptime|uptime-kuma|3001"
-  "ha|NAS_IP|8123"
+  "${SUBDOMAIN_PIHOLE}|pihole|80"
+  "${SUBDOMAIN_JELLYFIN}|jellyfin|8096"
+  "${SUBDOMAIN_SONARR}|gluetun|8989"
+  "${SUBDOMAIN_RADARR}|gluetun|7878"
+  "${SUBDOMAIN_PROWLARR}|gluetun|9696"
+  "${SUBDOMAIN_QBITTORRENT}|gluetun|8085"
+  "${SUBDOMAIN_SABNZBD}|gluetun|8080"
+  "${SUBDOMAIN_OVERSEERR}|seerr|5055"
+  "${SUBDOMAIN_BAZARR}|bazarr|6767"
+  "${SUBDOMAIN_IMMICH}|immich-server|2283"
+  "${SUBDOMAIN_HOMEPAGE}|homepage|3000"
+  "${SUBDOMAIN_PORTAINER}|portainer|9000"
+  "${SUBDOMAIN_DUPLICATI}|duplicati|8200"
+  "${SUBDOMAIN_UPTIME}|uptime-kuma|3001"
+  "${SUBDOMAIN_HOMEASSISTANT}|NAS_IP|8123"
 )
 
 echo "=== Bulk Proxy + DNS Setup ==="
@@ -211,7 +311,7 @@ for mapping in "${SERVICE_MAP[@]}"; do
     )
   fi
 
-  if [ "$subdomain" = "ha" ]; then
+  if [ "$subdomain" = "$SUBDOMAIN_HOMEASSISTANT" ]; then
     CMD+=(--websockets true)
   else
     CMD+=(--websockets false)

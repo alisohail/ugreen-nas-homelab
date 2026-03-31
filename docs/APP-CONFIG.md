@@ -127,25 +127,27 @@ Why localhost for some services: qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr,
 
 ### 4B) NPM proxy routing map (browser access)
 
+You can customize hostname labels in `.env` using `SUBDOMAIN_*` variables and set the shared base domain with `DOMAIN_NAME`.
+
 | Domain in browser | NPM Forward Host | NPM Forward Port |
 | --- | --- | --- |
-| `sonarr.yourdomain.com` | `gluetun` | `8989` |
-| `radarr.yourdomain.com` | `gluetun` | `7878` |
-| `prowlarr.yourdomain.com` | `gluetun` | `9696` |
-| `qbittorrent.yourdomain.com` | `gluetun` | `8085` |
-| `sabnzbd.yourdomain.com` | `gluetun` | `8080` |
-| `jellyfin.yourdomain.com` | `jellyfin` | `8096` |
-| `overseerr.yourdomain.com` | `seerr` | `5055` |
-| `bazarr.yourdomain.com` | `bazarr` | `6767` |
-| `immich.yourdomain.com` | `immich-server` | `2283` |
-| `homepage.yourdomain.com` | `homepage` | `3000` |
-| `portainer.yourdomain.com` | `portainer` | `9000` |
-| `duplicati.yourdomain.com` | `duplicati` | `8200` |
-| `uptime.yourdomain.com` | `uptime-kuma` | `3001` |
-| `ha.yourdomain.com` | `NAS_IP` | `8123` |
-| `pihole.yourdomain.com` | `pihole` | `80` |
+| `<SUBDOMAIN_SONARR>.<DOMAIN_NAME>` | `gluetun` | `8989` |
+| `<SUBDOMAIN_RADARR>.<DOMAIN_NAME>` | `gluetun` | `7878` |
+| `<SUBDOMAIN_PROWLARR>.<DOMAIN_NAME>` | `gluetun` | `9696` |
+| `<SUBDOMAIN_QBITTORRENT>.<DOMAIN_NAME>` | `gluetun` | `8085` |
+| `<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>` | `gluetun` | `8080` |
+| `<SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME>` | `jellyfin` | `8096` |
+| `<SUBDOMAIN_OVERSEERR>.<DOMAIN_NAME>` | `seerr` | `5055` |
+| `<SUBDOMAIN_BAZARR>.<DOMAIN_NAME>` | `bazarr` | `6767` |
+| `<SUBDOMAIN_IMMICH>.<DOMAIN_NAME>` | `immich-server` | `2283` |
+| `<SUBDOMAIN_HOMEPAGE>.<DOMAIN_NAME>` | `homepage` | `3000` |
+| `<SUBDOMAIN_PORTAINER>.<DOMAIN_NAME>` | `portainer` | `9000` |
+| `<SUBDOMAIN_DUPLICATI>.<DOMAIN_NAME>` | `duplicati` | `8200` |
+| `<SUBDOMAIN_UPTIME>.<DOMAIN_NAME>` | `uptime-kuma` | `3001` |
+| `<SUBDOMAIN_HOMEASSISTANT>.<DOMAIN_NAME>` | `NAS_IP` | `8123` |
+| `<SUBDOMAIN_PIHOLE>.<DOMAIN_NAME>` | `pihole` | `80` |
 
-For HTTPS via NPM, make `pihole.yourdomain.com` resolve to `NAS_IP` (or CNAME it to `npm.yourdomain.com`) so traffic reaches NPM first.
+For HTTPS via NPM, make `<SUBDOMAIN_PIHOLE>.<DOMAIN_NAME>` resolve to `NAS_IP` (or CNAME it to `<SUBDOMAIN_NPM>.<DOMAIN_NAME>`) so traffic reaches NPM first.
 
 ## 5. Jellyfin
 
@@ -159,7 +161,7 @@ For HTTPS via NPM, make `pihole.yourdomain.com` resolve to `NAS_IP` (or CNAME it
 
 ## 6. qBittorrent
 
-1. Access: via your NPM proxied hostname only (recommended, for example `https://qbittorrent.yourdomain.com`). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
+1. Access: via your NPM proxied hostname only (recommended, for example `https://<SUBDOMAIN_QBITTORRENT>.<DOMAIN_NAME>`). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Get temporary password:
 
 ```bash
@@ -205,12 +207,12 @@ Do not use relative paths in SABnzbd folders.
 
 ### Troubleshooting: "Access denied - Hostname verification failed"
 
-If you see hostname verification errors when using NPM (for example `sabnzbd.homehub.party`), allow that host in your env file and recreate SABnzbd:
+If you see hostname verification errors when using NPM (for example `<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>`), allow that host in your env file and recreate SABnzbd:
 
 ```bash
 nano /volume2/docker/.env
 # add or update:
-# SABNZBD_HOST_WHITELIST=sabnzbd.yourdomain.com
+# SABNZBD_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>
 
 docker compose --env-file /volume2/docker/.env --env-file /volume2/docker/.secrets.env \
    -f /volume2/docker/compose/base.yml \
@@ -309,8 +311,8 @@ Compose already wires Immich to Postgres and Redis on internal network.
 Use one of these patterns for local domain resolution:
 
 1. CNAME model (recommended):
-   - `npm.yourdomain.com` -> A -> `NAS_IP`
-   - app hostnames -> CNAME -> `npm.yourdomain.com`
+   - `<SUBDOMAIN_NPM>.<DOMAIN_NAME>` -> A -> `NAS_IP`
+   - app hostnames -> CNAME -> `<SUBDOMAIN_NPM>.<DOMAIN_NAME>`
 2. A-record model (manual fallback):
    - each app hostname -> A -> `NAS_IP`
 
@@ -343,7 +345,6 @@ Step 2: Run bulk setup (CNAME model):
 ```bash
 cd /volume2/docker
 bash scripts/ops/add-all-proxy-dns-hosts.sh \
-   --domain yourdomain.com \
    --dns-target NAS_IP \
    --npm-subdomain npm \
    --npm-email NPM_ADMIN_EMAIL \
@@ -356,8 +357,8 @@ bash scripts/ops/add-all-proxy-dns-hosts.sh \
 What this script does:
 
 - Pi-hole DNS:
-  - A: `npm.yourdomain.com` -> `NAS_IP`
-  - CNAME: each app hostname -> `npm.yourdomain.com`
+   - A: `<SUBDOMAIN_NPM>.<DOMAIN_NAME>` -> `NAS_IP`
+   - CNAME: each app hostname -> `<SUBDOMAIN_NPM>.<DOMAIN_NAME>`
 - NPM proxy hosts:
   - Creates all standard app hosts for this compose layout
    - Sets WebSocket support off by default, and on only for Home Assistant (`ha`)
@@ -383,7 +384,7 @@ Use this section if you use Cloudflare for your domain and want trusted HTTPS wi
 5. Create the token and copy it.
 6. In NPM, go to `SSL Certificates` -> `Add SSL Certificate` -> `Let's Encrypt`.
 7. Fill in:
-   - Domain Names: `*.yourdomain.com` and `yourdomain.com`
+   - Domain Names: `*.DOMAIN_NAME` and `DOMAIN_NAME` (replace `DOMAIN_NAME` with your real domain)
    - Email Address: your real email
    - Enable terms checkbox
    - Use DNS Challenge: enabled
@@ -415,21 +416,21 @@ In Pi-hole: Local DNS -> DNS Records, add entries like this.
 
 | Hostname | Target in Pi-hole | Why |
 | --- | --- | --- |
-| `jellyfin.yourdomain.com` | `NAS_IP` | Routed by NPM to Jellyfin |
-| `sonarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Sonarr |
-| `radarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Radarr |
-| `prowlarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Prowlarr |
-| `qbittorrent.yourdomain.com` | `NAS_IP` | Routed by NPM to qBittorrent |
-| `sabnzbd.yourdomain.com` | `NAS_IP` | Routed by NPM to SABnzbd |
-| `overseerr.yourdomain.com` | `NAS_IP` | Routed by NPM to Overseerr |
-| `bazarr.yourdomain.com` | `NAS_IP` | Routed by NPM to Bazarr |
-| `immich.yourdomain.com` | `NAS_IP` | Routed by NPM to Immich |
-| `homepage.yourdomain.com` | `NAS_IP` | Routed by NPM to Homepage |
-| `portainer.yourdomain.com` | `NAS_IP` | Routed by NPM to Portainer |
-| `duplicati.yourdomain.com` | `NAS_IP` | Routed by NPM to Duplicati |
-| `uptime.yourdomain.com` | `NAS_IP` | Routed by NPM to Uptime Kuma |
-| `ha.yourdomain.com` | `NAS_IP` | Routed by NPM to Home Assistant |
-| `pihole.yourdomain.com` | `NAS_IP` | Routed by NPM to Pi-hole for trusted HTTPS |
+| `<SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to Jellyfin |
+| `<SUBDOMAIN_SONARR>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to Sonarr |
+| `<SUBDOMAIN_RADARR>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to Radarr |
+| `<SUBDOMAIN_PROWLARR>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to Prowlarr |
+| `<SUBDOMAIN_QBITTORRENT>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to qBittorrent |
+| `<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to SABnzbd |
+| `<SUBDOMAIN_OVERSEERR>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to Overseerr |
+| `<SUBDOMAIN_BAZARR>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to Bazarr |
+| `<SUBDOMAIN_IMMICH>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to Immich |
+| `<SUBDOMAIN_HOMEPAGE>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to Homepage |
+| `<SUBDOMAIN_PORTAINER>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to Portainer |
+| `<SUBDOMAIN_DUPLICATI>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to Duplicati |
+| `<SUBDOMAIN_UPTIME>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to Uptime Kuma |
+| `<SUBDOMAIN_HOMEASSISTANT>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to Home Assistant |
+| `<SUBDOMAIN_PIHOLE>.<DOMAIN_NAME>` | `NAS_IP` | Routed by NPM to Pi-hole for trusted HTTPS |
 
 #### 15B.3) Add NPM proxy hosts manually
 
@@ -451,21 +452,21 @@ Use these values when creating NPM proxy hosts.
 
 | Public hostname (use HTTPS) | Forward Scheme in NPM | Forward hostname/IP | Forward port | Notes |
 | --- | --- | --- | --- | --- |
-| `jellyfin.yourdomain.com` | `http` | `jellyfin` | `8096` | Enable WebSocket |
-| `sonarr.yourdomain.com` | `http` | `gluetun` | `8989` | VPN-routed app |
-| `radarr.yourdomain.com` | `http` | `gluetun` | `7878` | VPN-routed app |
-| `prowlarr.yourdomain.com` | `http` | `gluetun` | `9696` | VPN-routed app |
-| `qbittorrent.yourdomain.com` | `http` | `gluetun` | `8085` | VPN-routed app |
-| `sabnzbd.yourdomain.com` | `http` | `gluetun` | `8080` | VPN-routed app |
-| `overseerr.yourdomain.com` | `http` | `seerr` | `5055` |  |
-| `bazarr.yourdomain.com` | `http` | `bazarr` | `6767` |  |
-| `immich.yourdomain.com` | `http` | `immich-server` | `2283` | Enable WebSocket |
-| `homepage.yourdomain.com` | `http` | `homepage` | `3000` |  |
-| `portainer.yourdomain.com` | `http` | `portainer` | `9000` |  |
-| `duplicati.yourdomain.com` | `http` | `duplicati` | `8200` |  |
-| `uptime.yourdomain.com` | `http` | `uptime-kuma` | `3001` |  |
-| `ha.yourdomain.com` | `http` | `NAS_IP` | `8123` | Home Assistant host mode |
-| `pihole.yourdomain.com` | `http` | `pihole` | `80` | Open as `https://pihole.yourdomain.com/admin` |
+| `<SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME>` | `http` | `jellyfin` | `8096` | Enable WebSocket |
+| `<SUBDOMAIN_SONARR>.<DOMAIN_NAME>` | `http` | `gluetun` | `8989` | VPN-routed app |
+| `<SUBDOMAIN_RADARR>.<DOMAIN_NAME>` | `http` | `gluetun` | `7878` | VPN-routed app |
+| `<SUBDOMAIN_PROWLARR>.<DOMAIN_NAME>` | `http` | `gluetun` | `9696` | VPN-routed app |
+| `<SUBDOMAIN_QBITTORRENT>.<DOMAIN_NAME>` | `http` | `gluetun` | `8085` | VPN-routed app |
+| `<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>` | `http` | `gluetun` | `8080` | VPN-routed app |
+| `<SUBDOMAIN_OVERSEERR>.<DOMAIN_NAME>` | `http` | `seerr` | `5055` |  |
+| `<SUBDOMAIN_BAZARR>.<DOMAIN_NAME>` | `http` | `bazarr` | `6767` |  |
+| `<SUBDOMAIN_IMMICH>.<DOMAIN_NAME>` | `http` | `immich-server` | `2283` | Enable WebSocket |
+| `<SUBDOMAIN_HOMEPAGE>.<DOMAIN_NAME>` | `http` | `homepage` | `3000` |  |
+| `<SUBDOMAIN_PORTAINER>.<DOMAIN_NAME>` | `http` | `portainer` | `9000` |  |
+| `<SUBDOMAIN_DUPLICATI>.<DOMAIN_NAME>` | `http` | `duplicati` | `8200` |  |
+| `<SUBDOMAIN_UPTIME>.<DOMAIN_NAME>` | `http` | `uptime-kuma` | `3001` |  |
+| `<SUBDOMAIN_HOMEASSISTANT>.<DOMAIN_NAME>` | `http` | `NAS_IP` | `8123` | Home Assistant host mode |
+| `<SUBDOMAIN_PIHOLE>.<DOMAIN_NAME>` | `http` | `pihole` | `80` | Open as `https://<SUBDOMAIN_PIHOLE>.<DOMAIN_NAME>/admin` |
 
 ### 15D) Forward targets quick list
 
