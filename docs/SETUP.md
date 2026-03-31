@@ -461,7 +461,7 @@ Example local DNS records:
 | `<SUBDOMAIN_PIHOLE>.<DOMAIN_NAME>` | Pi-hole macvlan IP |
 
 > **Optional script:** `scripts/ops/pihole-dns-setup.sh` can add all of these DNS records automatically.
-> It uses the Pi-hole v6 REST API, so it requires Pi-hole v6 (`pihole:latest` or a v6 tag).
+> It writes directly to Pi-hole's config files via `docker exec` — no password or API needed.
 > See the automation section at the bottom of Step 8 for the full command.
 > Otherwise, add them manually here and continue.
 
@@ -577,19 +577,16 @@ Run each without `--apply` first to preview what will happen.
 
 **Step 1 — Pi-hole DNS records** (`scripts/ops/pihole-dns-setup.sh`):
 
-Requires Pi-hole v6. Adds one A record and all app CNAME records in one command.
+Writes directly to Pi-hole's config files via `docker exec`. No password needed. Works with Pi-hole v5 and v6.
 
 ```bash
 cd /volume2/docker
 bash scripts/ops/pihole-dns-setup.sh \
   --nas-ip NAS_IP \
-  --pihole-password 'PIHOLE_ADMIN_PASSWORD' \
   --apply
 ```
 
-Replace `NAS_IP` with your NAS IP address and `PIHOLE_ADMIN_PASSWORD` with the password from `.secrets.env`.
-
-Tip: `PIHOLE_MACVLAN_IP` is read from `.env` automatically. You can override it with `--pihole-url http://PIHOLE_IP/api`.
+Replace `NAS_IP` with your NAS IP address. `DOMAIN_NAME` and all `SUBDOMAIN_*` values are read from `.env` automatically.
 
 **Step 2 — NPM proxy hosts** (`scripts/ops/add-all-proxy-dns-hosts.sh`):
 

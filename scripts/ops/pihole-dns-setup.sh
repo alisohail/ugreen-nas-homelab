@@ -1,6 +1,12 @@
 #!/bin/bash
 # Add Pi-hole DNS A and CNAME records for all stack services.
-# Targets Pi-hole v6 REST API.
+# Writes directly to Pi-hole's config files via docker exec — no API/password needed.
+#
+# Files written inside the pihole container:
+#   /etc/pihole/custom.list                     — A records
+#   /etc/dnsmasq.d/05-pihole-custom-cname.conf  — CNAME records
+#
+# After writing, reloads Pi-hole DNS with: pihole restartdns reload
 
 set -euo pipefail
 
@@ -11,31 +17,28 @@ ENV_FILE="$PROJECT_DIR/.env"
 APPLY=false
 DOMAIN=""
 NAS_IP=""
-PIHOLE_URL=""
-PIHOLE_PASSWORD=""
 NPM_SUBDOMAIN=""
+PIHOLE_CONTAINER="pihole"
 
 usage() {
   cat <<'EOF'
 Add Pi-hole DNS A and CNAME records for all stack services.
 
-Targets the Pi-hole v6 REST API. Default mode is dry-run (no changes made).
+Writes directly to Pi-hole config files via docker exec.
+No password or API needed. Default mode is dry-run (no changes made).
 
 Usage:
   bash scripts/ops/pihole-dns-setup.sh \
     --nas-ip 192.168.68.100 \
-    --pihole-password 'yourpassword' \
     --apply
 
 Required:
-  --nas-ip           NAS IP address (target for the base A record)
-  --pihole-password  Pi-hole admin password
+  --nas-ip           NAS IP address (used for the base A record)
 
 Optional:
   --domain           Base domain (default: DOMAIN_NAME from .env)
   --npm-subdomain    NPM host prefix (default: SUBDOMAIN_NPM or npm)
-  --pihole-url       Pi-hole API base URL
-                     (default: http://PIHOLE_MACVLAN_IP/api from .env)
+  --container        Pi-hole container name (default: pihole)
   --env-file         Path to .env file
   --apply            Execute changes (default: dry-run)
   -h, --help         Show this help
@@ -44,186 +47,39 @@ DNS records created:
   A record:    <npm-subdomain>.<domain>   ->  <nas-ip>
   CNAME each:  <app>.<domain>             ->  <npm-subdomain>.<domain>
 
-All app hostnames resolve via the single A record so only one IP needs to
-change if your NAS IP ever moves. Traffic is proxied by NPM.
+All app hostnames resolve via the single A record. If your NAS IP changes,
+you only need to update one record.
 
-Pi-hole v6 note:
-  This script uses the Pi-hole v6 REST API (/api/customdns, /api/customcname).
-  It does NOT work with Pi-hole v5 or earlier.
+Works with Pi-hole v5 and v6 (writes files directly, no API version concerns).
 EOF
 }
 
+# ── Helpers ───────────────────────────────────────────────────────────────────
+
 require_nonempty() {
-  local var_name="$1"
-  local var_value="$2"
-  if [ -z "$var_value" ]; then
-    echo "ERROR: missing required value: $var_name"
+  if [ -z "$2" ]; then
+    echo "ERROR: missing required value: $1"
     echo ""
     usage
     exit 1
   fi
 }
 
-check_deps() {
-  local missing=0
-  for cmd in curl jq; do
-    if ! command -v "$cmd" &>/dev/null; then
-      echo "ERROR: required tool not found: $cmd"
-      missing=1
-    fi
-  done
-  if [ "$missing" = "1" ]; then
-    echo "       Install missing tools and retry."
-    exit 1
-  fi
+pihole_exec() {
+  docker exec "$PIHOLE_CONTAINER" "$@"
 }
 
-pihole_auth() {
-  local url="$1"
-  local password="$2"
-
-  local response
-  response=$(curl -sS --max-time 10 -X POST "${url}/auth" \
-    -H "Content-Type: application/json" \
-    -d "{\"password\":$(echo -n "$password" | jq -Rs .)}") || {
-    echo "ERROR: could not reach Pi-hole at ${url}"
-    echo "       Check --pihole-url and that the Pi-hole container is running."
-    exit 1
-  }
-
-  local sid
-  sid=$(echo "$response" | jq -r '.session.sid // empty' 2>/dev/null)
-
-  if [ -z "$sid" ]; then
-    echo "ERROR: Pi-hole authentication failed."
-    echo "       Response: $response"
-    echo "       Check --pihole-password."
-    exit 1
-  fi
-
-  echo "$sid"
-}
-
-get_existing_a_records() {
-  local url="$1"
-  local sid="$2"
-
-  curl -sS --max-time 10 "${url}/customdns?sid=${sid}" \
-    -H "Accept: application/json" \
-  | jq -r '(.customdns // .) | if type == "array" then .[] else to_entries[].value[] end | "\(.domain)|\(.ip)"' \
-    2>/dev/null || true
-}
-
-get_existing_cnames() {
-  local url="$1"
-  local sid="$2"
-
-  curl -sS --max-time 10 "${url}/customcname?sid=${sid}" \
-    -H "Accept: application/json" \
-  | jq -r '(.customcname // .) | if type == "array" then .[] else to_entries[].value[] end | "\(.domain)|\(.target)"' \
-    2>/dev/null || true
-}
-
-add_a_record() {
-  local url="$1"
-  local sid="$2"
-  local domain="$3"
-  local ip="$4"
-
-  local response body http_code
-  response=$(curl -sS --max-time 10 -w '\n%{http_code}' \
-    -X POST "${url}/customdns?sid=${sid}" \
-    -H "Content-Type: application/json" \
-    -d "{\"domain\":\"${domain}\",\"ip\":\"${ip}\"}")
-
-  http_code=$(echo "$response" | tail -1)
-  body=$(echo "$response" | head -n -1)
-
-  local success_count error_msg
-  success_count=$(echo "$body" | jq -r '.processed.success | length' 2>/dev/null || echo "0")
-  error_msg=$(echo "$body" | jq -r '.processed.errors[0].error // empty' 2>/dev/null || true)
-
-  if [ "${success_count}" -gt 0 ] 2>/dev/null; then
-    echo "  [added]   A     $domain  ->  $ip"
-  elif echo "$error_msg" | grep -qi "already exists\|duplicate\|conflict"; then
-    echo "  [exists]  A     $domain  ->  $ip"
-  elif [ "$http_code" = "200" ]; then
-    echo "  [ok]      A     $domain  ->  $ip"
-  else
-    echo "  [error]   A     $domain  ->  $ip"
-    echo "            HTTP $http_code"
-    echo "            $body"
-  fi
-}
-
-add_cname_record() {
-  local url="$1"
-  local sid="$2"
-  local domain="$3"
-  local target="$4"
-
-  local response body http_code
-  response=$(curl -sS --max-time 10 -w '\n%{http_code}' \
-    -X POST "${url}/customcname?sid=${sid}" \
-    -H "Content-Type: application/json" \
-    -d "{\"domain\":\"${domain}\",\"target\":\"${target}\"}")
-
-  http_code=$(echo "$response" | tail -1)
-  body=$(echo "$response" | head -n -1)
-
-  local success_count error_msg
-  success_count=$(echo "$body" | jq -r '.processed.success | length' 2>/dev/null || echo "0")
-  error_msg=$(echo "$body" | jq -r '.processed.errors[0].error // empty' 2>/dev/null || true)
-
-  if [ "${success_count}" -gt 0 ] 2>/dev/null; then
-    echo "  [added]   CNAME $domain  ->  $target"
-  elif echo "$error_msg" | grep -qi "already exists\|duplicate\|conflict"; then
-    echo "  [exists]  CNAME $domain  ->  $target"
-  elif [ "$http_code" = "200" ]; then
-    echo "  [ok]      CNAME $domain  ->  $target"
-  else
-    echo "  [error]   CNAME $domain  ->  $target"
-    echo "            HTTP $http_code"
-    echo "            $body"
-  fi
-}
-
-# ── Argument parsing ─────────────────────────────────────────────────────────
+# ── Argument parsing ──────────────────────────────────────────────────────────
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --nas-ip)
-      NAS_IP="${2:-}"
-      shift 2
-      ;;
-    --pihole-password)
-      PIHOLE_PASSWORD="${2:-}"
-      shift 2
-      ;;
-    --pihole-url)
-      PIHOLE_URL="${2:-}"
-      shift 2
-      ;;
-    --domain)
-      DOMAIN="${2:-}"
-      shift 2
-      ;;
-    --npm-subdomain)
-      NPM_SUBDOMAIN="${2:-}"
-      shift 2
-      ;;
-    --env-file)
-      ENV_FILE="${2:-}"
-      shift 2
-      ;;
-    --apply)
-      APPLY=true
-      shift
-      ;;
-    -h|--help)
-      usage
-      exit 0
-      ;;
+    --nas-ip)        NAS_IP="${2:-}";           shift 2 ;;
+    --domain)        DOMAIN="${2:-}";           shift 2 ;;
+    --npm-subdomain) NPM_SUBDOMAIN="${2:-}";    shift 2 ;;
+    --container)     PIHOLE_CONTAINER="${2:-}"; shift 2 ;;
+    --env-file)      ENV_FILE="${2:-}";         shift 2 ;;
+    --apply)         APPLY=true;                shift   ;;
+    -h|--help) usage; exit 0 ;;
     *)
       echo "ERROR: unknown argument '$1'"
       usage
@@ -232,7 +88,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# ── Load .env ────────────────────────────────────────────────────────────────
+# ── Load .env ─────────────────────────────────────────────────────────────────
 
 if [ -f "$ENV_FILE" ]; then
   set -a
@@ -245,7 +101,6 @@ fi
 
 [ -z "$DOMAIN" ]        && DOMAIN="${DOMAIN_NAME:-}"
 [ -z "$NPM_SUBDOMAIN" ] && NPM_SUBDOMAIN="${SUBDOMAIN_NPM:-npm}"
-[ -z "$PIHOLE_URL" ]    && PIHOLE_URL="http://${PIHOLE_MACVLAN_IP:-}/api"
 
 SUBDOMAIN_PIHOLE="${SUBDOMAIN_PIHOLE:-pihole}"
 SUBDOMAIN_JELLYFIN="${SUBDOMAIN_JELLYFIN:-jellyfin}"
@@ -265,15 +120,22 @@ SUBDOMAIN_HOMEASSISTANT="${SUBDOMAIN_HOMEASSISTANT:-ha}"
 
 # ── Validate ──────────────────────────────────────────────────────────────────
 
-check_deps
-require_nonempty "--nas-ip" "$NAS_IP"
-require_nonempty "--pihole-password" "$PIHOLE_PASSWORD"
+if ! command -v docker >/dev/null 2>&1; then
+  echo "ERROR: docker not found"
+  exit 1
+fi
+
+require_nonempty "--nas-ip"                        "$NAS_IP"
 require_nonempty "--domain (or DOMAIN_NAME in .env)" "$DOMAIN"
-require_nonempty "--pihole-url (or PIHOLE_MACVLAN_IP in .env)" "$PIHOLE_URL"
+
+if ! docker ps --format '{{.Names}}' | grep -Fxq "$PIHOLE_CONTAINER"; then
+  echo "ERROR: container '$PIHOLE_CONTAINER' is not running"
+  echo "       Use --container NAME if your Pi-hole container has a different name."
+  exit 1
+fi
 
 NPM_FQDN="${NPM_SUBDOMAIN}.${DOMAIN}"
 
-# All service subdomains that get a CNAME pointing to the npm A record.
 CNAME_SUBDOMAINS=(
   "$SUBDOMAIN_PIHOLE"
   "$SUBDOMAIN_JELLYFIN"
@@ -295,7 +157,7 @@ CNAME_SUBDOMAINS=(
 # ── Summary ───────────────────────────────────────────────────────────────────
 
 echo "=== Pi-hole DNS Setup ==="
-echo "Pi-hole URL  : $PIHOLE_URL"
+echo "Container    : $PIHOLE_CONTAINER"
 echo "Domain       : $DOMAIN"
 echo "NAS IP       : $NAS_IP"
 echo "A record     : $NPM_FQDN  ->  $NAS_IP"
@@ -303,40 +165,70 @@ echo "CNAME count  : ${#CNAME_SUBDOMAINS[@]} records -> $NPM_FQDN"
 echo "Apply mode   : $APPLY"
 echo ""
 
+# ── Dry run ───────────────────────────────────────────────────────────────────
+
 if [ "$APPLY" = false ]; then
   echo "--- DRY RUN (pass --apply to make changes) ---"
   echo ""
-  echo "  [dry-run] Would add A record:"
-  echo "            $NPM_FQDN  ->  $NAS_IP"
+  echo "  Would write to /etc/pihole/custom.list:"
+  echo "    $NAS_IP $NPM_FQDN"
   echo ""
-  echo "  [dry-run] Would add CNAME records (each -> $NPM_FQDN):"
+  echo "  Would write to /etc/dnsmasq.d/05-pihole-custom-cname.conf:"
   for sub in "${CNAME_SUBDOMAINS[@]}"; do
-    echo "            ${sub}.${DOMAIN}"
+    echo "    cname=${sub}.${DOMAIN},${NPM_FQDN}"
   done
   echo ""
-  echo "Re-run with --apply to create these records in Pi-hole."
+  echo "  Would run: pihole restartdns reload"
+  echo ""
+  echo "Re-run with --apply to make these changes."
   exit 0
 fi
 
-# ── Authenticate ─────────────────────────────────────────────────────────────
+# ── Build file contents ───────────────────────────────────────────────────────
 
-echo "Authenticating with Pi-hole..."
-SID=$(pihole_auth "$PIHOLE_URL" "$PIHOLE_PASSWORD")
-echo "  [ok] Authenticated (session: ${SID:0:8}...)"
-echo ""
+# A record line for custom.list
+A_LINE="${NAS_IP} ${NPM_FQDN}"
 
-# ── Add A record ──────────────────────────────────────────────────────────────
-
-echo "Adding A record..."
-add_a_record "$PIHOLE_URL" "$SID" "$NPM_FQDN" "$NAS_IP"
-echo ""
-
-# ── Add CNAME records ─────────────────────────────────────────────────────────
-
-echo "Adding CNAME records..."
+# CNAME block for dnsmasq
+CNAME_BLOCK=""
 for sub in "${CNAME_SUBDOMAINS[@]}"; do
-  add_cname_record "$PIHOLE_URL" "$SID" "${sub}.${DOMAIN}" "$NPM_FQDN"
+  CNAME_BLOCK+="cname=${sub}.${DOMAIN},${NPM_FQDN}"$'\n'
 done
+
+# ── Write A record ────────────────────────────────────────────────────────────
+
+echo "Writing A record to /etc/pihole/custom.list..."
+
+# Remove any existing line for this hostname, then append fresh
+pihole_exec sh -c "
+  grep -v ' ${NPM_FQDN}\$' /etc/pihole/custom.list > /tmp/custom.list.tmp 2>/dev/null || true
+  echo '${A_LINE}' >> /tmp/custom.list.tmp
+  mv /tmp/custom.list.tmp /etc/pihole/custom.list
+"
+echo "  [ok] $A_LINE"
+echo ""
+
+# ── Write CNAME records ───────────────────────────────────────────────────────
+
+echo "Writing CNAME records to /etc/dnsmasq.d/05-pihole-custom-cname.conf..."
+
+# Write the whole file — owned entirely by this stack
+pihole_exec sh -c "cat > /etc/dnsmasq.d/05-pihole-custom-cname.conf" <<EOF
+# Managed by pihole-dns-setup.sh — do not edit manually.
+# CNAME records for homelab stack -> $NPM_FQDN
+${CNAME_BLOCK}
+EOF
+
+for sub in "${CNAME_SUBDOMAINS[@]}"; do
+  echo "  [ok] cname=${sub}.${DOMAIN} -> ${NPM_FQDN}"
+done
+echo ""
+
+# ── Reload DNS ────────────────────────────────────────────────────────────────
+
+echo "Reloading Pi-hole DNS..."
+pihole_exec pihole restartdns reload
+echo "  [ok] DNS reloaded"
 echo ""
 
 echo "Done. Verify in Pi-hole admin -> Local DNS -> DNS Records / CNAME Records."
