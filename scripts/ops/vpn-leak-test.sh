@@ -78,6 +78,7 @@ require_running_container gluetun
 require_running_container qbittorrent
 
 qbit_network_mode="$(docker inspect --format '{{.HostConfig.NetworkMode}}' qbittorrent)"
+gluetun_id="$(docker inspect --format '{{.Id}}' gluetun)"
 gluetun_health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' gluetun)"
 qbit_health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' qbittorrent)"
 firewall_subnets="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' gluetun \
@@ -103,7 +104,7 @@ if [ -z "$host_ip" ] || [ -z "$gluetun_ip" ] || [ -z "$qbit_ip" ]; then
   exit 1
 fi
 
-if [ "$qbit_network_mode" != "container:gluetun" ]; then
+if [ "$qbit_network_mode" != "container:$gluetun_id" ] && [ "$qbit_network_mode" != "container:gluetun" ]; then
   echo "FAIL: qBittorrent is not using Gluetun's network namespace"
   exit 1
 fi
