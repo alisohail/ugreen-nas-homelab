@@ -1,8 +1,7 @@
 ###############################################################################
 # core.yml — Foundation services required by every stack.
 #
-# Includes: Pi-hole, Nginx Proxy Manager, Tailscale, Portainer,
-# Includes: Pi-hole, Nginx Proxy Manager, Tailscale, Deunhealth, Watchtower
+# Includes: Pi-hole, Nginx Proxy Manager, Tailscale, Portainer, Deunhealth
 #
 # Always combine with base.yml:
 #   docker compose --env-file .env \
@@ -133,25 +132,5 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
       - TZ=${TZ}
-    restart: unless-stopped
-    logging: *default-logging
-
-  # ---------------------------------------------------------------------------
-  # Watchtower — Automatic container image updates.
-  # Only updates containers that opt-in via label:
-  #   com.centurylinklabs.watchtower.enable=true
-  # ---------------------------------------------------------------------------
-  watchtower:
-    image: containrrr/watchtower:${WATCHTOWER_IMAGE_TAG:-latest}
-    container_name: watchtower
-    networks:
-      - proxy
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    environment:
-      - TZ=${TZ}
-      - WATCHTOWER_CLEANUP=true
-      - WATCHTOWER_POLL_INTERVAL=36000
-      - WATCHTOWER_LABEL_ENABLE=true
     restart: unless-stopped
     logging: *default-logging

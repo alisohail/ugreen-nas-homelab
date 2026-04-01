@@ -11,8 +11,7 @@ This repo now supports controlled image updates without breaking first-time inst
 3. [3. Recommended workflow](#3-recommended-workflow)
 4. [4. Suggested update order](#4-suggested-update-order)
 5. [5. What not to do](#5-what-not-to-do)
-6. [6. Watchtower guidance](#6-watchtower-guidance)
-7. [7. Minimum safe update checklist](#7-minimum-safe-update-checklist)
+6. [6. Minimum safe update checklist](#6-minimum-safe-update-checklist)
 
 ## 1. The problem with `latest`
 
@@ -109,7 +108,7 @@ Affected stack mapping for `bash scripts/docker-compose-restart.sh`:
 | ARR, downloaders, Jellyfin, or Gluetun (`SONARR_IMAGE_TAG`, `RADARR_IMAGE_TAG`, `QBITTORRENT_IMAGE_TAG`, `SABNZBD_IMAGE_TAG`, `PROWLARR_IMAGE_TAG`, `BAZARR_IMAGE_TAG`, `RECYCLARR_IMAGE_TAG`, `JELLYFIN_IMAGE_TAG`, `GLUETUN_IMAGE_TAG`) | `1) ARR Stack (core + media)` |
 | Immich services (`IMMICH_VERSION`, `IMMICH_POSTGRES_IMAGE_TAG`, `IMMICH_REDIS_IMAGE_TAG`) | `2) Photos (core + photo)` |
 | Utility apps (`HOMEASSISTANT_IMAGE_TAG`, `DUPLICATI_IMAGE_TAG`, `UPTIME_KUMA_IMAGE_TAG`) | `3) Utility (core + utility)` |
-| Shared core services (`PIHOLE_IMAGE_TAG`, `NPM_IMAGE_TAG`, `TAILSCALE_IMAGE_TAG`, `PORTAINER_IMAGE_TAG`, `DEUNHEALTH_IMAGE_TAG`, `WATCHTOWER_IMAGE_TAG`) or mixed changes across stacks | `4) All` |
+| Shared core services (`PIHOLE_IMAGE_TAG`, `NPM_IMAGE_TAG`, `TAILSCALE_IMAGE_TAG`, `PORTAINER_IMAGE_TAG`, `DEUNHEALTH_IMAGE_TAG`) or mixed changes across stacks | `4) All` |
 
 You can also restart specific containers directly, for example:
 
@@ -126,7 +125,6 @@ Service name reference (use these exact names with `scripts/docker-compose-resta
 | Core | `tailscale` |
 | Core | `portainer` |
 | Core | `deunhealth` |
-| Core | `watchtower` |
 | Media | `gluetun` |
 | Media | `qbittorrent` |
 | Media | `sabnzbd` |
@@ -190,19 +188,8 @@ Avoid these patterns:
 - updating every service at once
 - pulling everything and hoping for the best
 - changing Gluetun and qBittorrent together without rerunning the leak test
-- relying only on Watchtower for critical service upgrades
 
-## 6. Watchtower guidance
-
-Watchtower is useful, but for a stack like this it should not be your main change-control mechanism for critical apps.
-
-Best practice:
-
-- use Watchtower only for low-risk apps, or disable labels on critical services
-- keep ARR, Gluetun, Pi-hole, NPM, and Home Assistant on manual updates
-- treat VPN and DNS changes like infrastructure changes, not casual app updates
-
-## 7. Minimum safe update checklist
+## 6. Minimum safe update checklist
 
 Before update:
 

@@ -97,9 +97,9 @@ bash scripts/ops/safe-recreate-container.sh <container-name>
 What this script now does automatically:
 
 - waits until the old container is fully removed
-- temporarily pauses `deunhealth` and `watchtower`
+- temporarily pauses `deunhealth`
 - recreates the target container
-- resumes `deunhealth` and `watchtower` after completion
+- resumes `deunhealth` after completion
 
 Why this matters:
 

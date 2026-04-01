@@ -73,19 +73,6 @@ Then add this to `scripts/ops/print-image-lock-env.sh`:
 [my-service]=MY_SERVICE_IMAGE_TAG
 ```
 
-### Watchtower-managed model
-
-Use this only for low-risk apps.
-
-If you want Watchtower to update it automatically, add:
-
-```yaml
-labels:
-  - com.centurylinklabs.watchtower.enable=true
-```
-
-Do not also pretend it is manually pinned unless that is an intentional fallback strategy.
-
 ## 3. Decide if the service needs backup coverage
 
 If the new service stores important data or configuration, update backup coverage.
@@ -210,7 +197,6 @@ Use this every time:
 - [ ] restart policy set intentionally
 - [ ] healthcheck added if possible
 - [ ] deunhealth label added if desired
-- [ ] Watchtower decision made explicitly
 - [ ] image tag variable added if service should support manual pinning
 - [ ] `scripts/ops/print-image-lock-env.sh` updated if service is pin-capable
 - [ ] `.env.example` updated if new env vars were introduced

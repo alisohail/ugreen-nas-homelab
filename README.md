@@ -131,7 +131,7 @@ flowchart LR
 
 | Stack | Purpose | Services |
 | --- | --- | --- |
-| `compose/core.yml` | Core infrastructure | Pi-hole, NPM, Tailscale, Portainer, Watchtower |
+| `compose/core.yml` | Core infrastructure | Pi-hole, NPM, Tailscale, Portainer, Deunhealth |
 | `compose/media.yml` | Media management | Gluetun, qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr, Bazarr, Jellyfin, Overseerr |
 | `compose/photo.yml` | Photo library | Immich, Postgres, Redis, Machine Learning |
 | `compose/utility.yml` | Monitoring & backup | Home Assistant, Duplicati, Uptime Kuma |
@@ -160,7 +160,7 @@ flowchart LR
 | `ops/pihole-dns-setup.sh` | Bulk-add Pi-hole DNS records |
 | `ops/fix-homeassistant-proxy.sh` | Configure HA trusted proxy settings |
 | `ops/fresh-install-reset.sh` | Destructive reset (keeps media/photos) |
-| `ops/safe-recreate-container.sh` | Recreate containers safely (auto-pauses deunhealth/watchtower to avoid restart races) |
+| `ops/safe-recreate-container.sh` | Recreate containers safely (auto-pauses deunhealth to avoid restart races) |
 | `ops/print-image-lock-env.sh` | Print image tag freeze variables |
 | `ops/preflight-full.sh` | Run all validation checks |
 | `ops/host-compat-check.sh` | Verify UGOS compatibility |

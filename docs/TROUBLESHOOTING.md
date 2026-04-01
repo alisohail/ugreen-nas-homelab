@@ -31,7 +31,7 @@ docker logs --tail 120 <container-name>
 bash scripts/ops/safe-recreate-container.sh <container-name>
 ```
 
-`safe-recreate-container.sh` automatically waits for full removal and pauses `deunhealth`/`watchtower` to avoid restart races.
+`safe-recreate-container.sh` automatically waits for full removal and pauses `deunhealth` to avoid restart races.
 
 ## 2. Core Services
 

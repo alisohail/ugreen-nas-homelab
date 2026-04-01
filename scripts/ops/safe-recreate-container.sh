@@ -18,7 +18,7 @@ Usage:
 What it does:
 - removes the named container(s)
 - recreates them with the full compose file set
-- pauses deunhealth/watchtower during recreate (unless disabled)
+- pauses deunhealth during recreate (unless disabled)
 - uses COMPOSE_PROJECT_NAME from .env, falling back to homelab
 EOF
 }
@@ -101,7 +101,7 @@ is_target_container() {
 }
 
 pause_automation_containers() {
-  local automation_names=(deunhealth watchtower)
+  local automation_names=(deunhealth)
   local name
 
   for name in "${automation_names[@]}"; do

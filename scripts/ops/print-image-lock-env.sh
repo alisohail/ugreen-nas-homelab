@@ -8,7 +8,6 @@ declare -A IMAGE_VAR_BY_CONTAINER=(
   [tailscale]=TAILSCALE_IMAGE_TAG
   [portainer]=PORTAINER_IMAGE_TAG
   [deunhealth]=DEUNHEALTH_IMAGE_TAG
-  [watchtower]=WATCHTOWER_IMAGE_TAG
   [gluetun]=GLUETUN_IMAGE_TAG
   [qbittorrent]=QBITTORRENT_IMAGE_TAG
   [sabnzbd]=SABNZBD_IMAGE_TAG
