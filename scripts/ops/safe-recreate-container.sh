@@ -13,11 +13,12 @@ usage() {
 Safely remove and recreate one or more containers in this compose project.
 
 Usage:
-  bash scripts/ops/safe-recreate-container.sh <container-name> [container-name...]
+  bash scripts/ops/safe-recreate-container.sh [--no-pause-automation] <container-name> [container-name...]
 
 What it does:
 - removes the named container(s)
 - recreates them with the full compose file set
+- pauses deunhealth/watchtower during recreate (unless disabled)
 - uses COMPOSE_PROJECT_NAME from .env, falling back to homelab
 EOF
 }
@@ -40,11 +41,6 @@ get_env_value() {
   ' "$ENV_FILE"
 }
 
-if [ $# -lt 1 ]; then
-  usage
-  exit 1
-fi
-
 require_command docker
 
 if [ ! -f "$ENV_FILE" ] || [ ! -f "$SECRETS_FILE" ]; then
@@ -55,14 +51,123 @@ fi
 project_name="$(get_env_value COMPOSE_PROJECT_NAME)"
 [ -z "$project_name" ] && project_name="homelab"
 
-containers=("$@")
+pause_automation=true
+containers=()
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-pause-automation)
+      pause_automation=false
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --)
+      shift
+      while [ $# -gt 0 ]; do
+        containers+=("$1")
+        shift
+      done
+      ;;
+    -*)
+      echo "ERROR: unknown option '$1'"
+      usage
+      exit 1
+      ;;
+    *)
+      containers+=("$1")
+      shift
+      ;;
+  esac
+done
+
+if [ ${#containers[@]} -lt 1 ]; then
+  usage
+  exit 1
+fi
+
+stopped_automation=()
+
+is_target_container() {
+  local name="$1"
+  for target in "${containers[@]}"; do
+    if [ "$target" = "$name" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+pause_automation_containers() {
+  local automation_names=(deunhealth watchtower)
+  local name
+
+  for name in "${automation_names[@]}"; do
+    if is_target_container "$name"; then
+      continue
+    fi
+
+    if docker ps --format '{{.Names}}' | grep -Fxq "$name"; then
+      echo "Pausing automation container: $name"
+      docker stop "$name" >/dev/null
+      stopped_automation+=("$name")
+    fi
+  done
+}
+
+resume_automation_containers() {
+  local name
+  for name in "${stopped_automation[@]}"; do
+    echo "Resuming automation container: $name"
+    docker start "$name" >/dev/null || true
+  done
+}
+
+cleanup() {
+  if [ "$pause_automation" = true ] && [ ${#stopped_automation[@]} -gt 0 ]; then
+    resume_automation_containers
+  fi
+}
+
+trap cleanup EXIT
+
+wait_for_container_removal() {
+  local name="$1"
+  local timeout_seconds="${2:-60}"
+  local elapsed=0
+
+  while docker ps -a --format '{{.Names}}' | grep -Fxq "$name"; do
+    if [ "$elapsed" -ge "$timeout_seconds" ]; then
+      echo "ERROR: timed out waiting for container '$name' to be removed"
+      return 1
+    fi
+
+    sleep 1
+    elapsed=$((elapsed + 1))
+  done
+
+  return 0
+}
 
 echo "=== Safe Recreate ==="
 echo "Project     : $project_name"
 echo "Containers  : ${containers[*]}"
+echo "Pause Auto  : $pause_automation"
 echo ""
 
+if [ "$pause_automation" = true ]; then
+  pause_automation_containers
+fi
+
 docker rm -f "${containers[@]}" 2>/dev/null || true
+
+for container_name in "${containers[@]}"; do
+  wait_for_container_removal "$container_name" 90
+done
+
+sleep 2
 
 docker compose \
   --project-name "$project_name" \

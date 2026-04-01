@@ -85,6 +85,23 @@ cd /volume2/docker
 bash scripts/ops/safe-recreate-container.sh <container-name>
 ```
 
+What this script now does automatically:
+
+- waits until the old container is fully removed
+- temporarily pauses `deunhealth` and `watchtower`
+- recreates the target container
+- resumes `deunhealth` and `watchtower` after completion
+
+Why this matters:
+
+- prevents common restart races where edge services (like `npm`) can fail with `Address already in use` during rapid remove/recreate cycles
+
+Optional flag:
+
+```bash
+bash scripts/ops/safe-recreate-container.sh --no-pause-automation <container-name>
+```
+
 ### Safely stop a container before redoing config
 
 ```bash

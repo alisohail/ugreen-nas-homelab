@@ -379,3 +379,4 @@ Overseerr can't reach Sonarr/Radarr | Connection hostname | Use `gluetun` host, 
 Sonarr/Radarr can't reach qBittorrent | Connection hostname | Use `localhost:8085` from within vpn network
 Prowlarr can't use FlareSolverr | FlareSolverr URL | Must be `http://localhost:8191`
 Home Assistant unreachable via NPM | Forward target | Use `NAS_IP:8123` (host networking)
+NPM recreate fails with "Address already in use" | Docker restart race during remove/recreate | Run `bash scripts/ops/safe-recreate-container.sh npm` (auto-pauses deunhealth/watchtower)

@@ -158,7 +158,7 @@ flowchart LR
 | `ops/pihole-dns-setup.sh` | Bulk-add Pi-hole DNS records |
 | `ops/fix-homeassistant-proxy.sh` | Configure HA trusted proxy settings |
 | `ops/fresh-install-reset.sh` | Destructive reset (keeps media/photos) |
-| `ops/safe-recreate-container.sh` | Recreate containers safely |
+| `ops/safe-recreate-container.sh` | Recreate containers safely (auto-pauses deunhealth/watchtower to avoid restart races) |
 | `ops/print-image-lock-env.sh` | Print image tag freeze variables |
 | `ops/preflight-full.sh` | Run all validation checks |
 | `ops/host-compat-check.sh` | Verify UGOS compatibility |

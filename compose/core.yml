@@ -34,6 +34,7 @@ services:
       macvlan:
         ipv4_address: ${PIHOLE_MACVLAN_IP}
       proxy:    # dual-homed: containers use this path, LAN devices use macvlan
+        ipv4_address: ${PIHOLE_PROXY_IP}
     environment:
       - TZ=${TZ}
       - PUID=${PUID}
