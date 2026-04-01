@@ -59,8 +59,8 @@ services:
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/duplicati:/config
       - ${HHD_VOLUME_ROOT}${BACKUP_ROOT}:/backups
-        - ${SSD_VOLUME_ROOT}:${SSD_VOLUME_ROOT}:ro
-        - ${HHD_VOLUME_ROOT}:${HHD_VOLUME_ROOT}:ro
+      - ${SSD_VOLUME_ROOT}:${SSD_VOLUME_ROOT}:ro
+      - ${HHD_VOLUME_ROOT}:${HHD_VOLUME_ROOT}:ro
     labels:
       - deunhealth.restart.on.unhealthy=true
     restart: unless-stopped
