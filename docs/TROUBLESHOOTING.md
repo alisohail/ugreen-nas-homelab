@@ -11,7 +11,8 @@ Use this guide when something is broken and you need fast diagnosis and fixes.
 3. [VPN and Download Stack](#3-vpn-and-download-stack)
 4. [App Proxy Issues](#4-app-proxy-issues)
 5. [App Connectivity Checks](#5-app-connectivity-checks)
-6. [Last Resort Reset](#6-last-resort-reset)
+6. [Immich Redis Permission Error](#6-immich-redis-permission-error)
+7. [Last Resort Reset](#7-last-resort-reset)
 
 ## 1. Quick Triage
 
@@ -110,7 +111,40 @@ Use these quick checks when apps cannot talk to each other:
 
 If request workflows are stuck at `Requested`, verify Jellyfin sync and metadata matching in Overseerr, Sonarr, and Radarr.
 
-## 6. Last Resort Reset
+## 6. Immich Redis Permission Error
+
+If `immich-redis` fails with errors like:
+
+- `can't open the RDB file dump.rdb for reading: Permission denied`
+- `directory '/data' is not writable by current user (999)`
+
+then the mounted Redis data path on the host has incorrect ownership/permissions.
+
+Fix while keeping existing Redis files:
+
+```bash
+cd /volume2/docker/docker-compose
+sudo chown -R 999:999 /volume2/docker/config/media/immich/redis
+sudo find /volume2/docker/config/media/immich/redis -type d -exec chmod 755 {} +
+sudo find /volume2/docker/config/media/immich/redis -type f -exec chmod 640 {} +
+bash scripts/ops/safe-recreate-container.sh immich-redis
+docker logs --tail 100 immich-redis
+```
+
+If permissions are still broken, recreate only Redis cache data directory:
+
+```bash
+cd /volume2/docker/docker-compose
+sudo mv /volume2/docker/config/media/immich/redis /volume2/docker/config/media/immich/redis.bak.$(date +%F-%H%M%S)
+sudo mkdir -p /volume2/docker/config/media/immich/redis
+sudo chown -R 999:999 /volume2/docker/config/media/immich/redis
+sudo chmod 755 /volume2/docker/config/media/immich/redis
+bash scripts/ops/safe-recreate-container.sh immich-redis
+```
+
+Note: A `vm.overcommit_memory` warning may appear in logs. It is recommended to fix, but it is usually not the immediate startup blocker for this specific error.
+
+## 7. Last Resort Reset
 
 Use this only when you want to wipe Docker app state and rebuild without deleting media/photos/backups.
 

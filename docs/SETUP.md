@@ -607,6 +607,8 @@ bash scripts/ops/add-all-proxy-dns-hosts.sh \
 
 - Replace `--npm-cert-id YOUR_CERT_ID` with your real NPM certificate id. Find it under `SSL Certificates` in the NPM UI, or run:
 
+Make sure to replace EMAIL and PASSWORD will real values before running the command:
+
 ```bash
 NPM_URL="http://127.0.0.1:81/api"
 TOKEN=$(curl -sS -X POST "$NPM_URL/tokens" -H "Content-Type: application/json" -d '{"identity":"EMAIL","secret":"PASSWORD"}' | jq -r '.token')
@@ -761,13 +763,60 @@ bash scripts/ops/backup-verify.sh
 
 ### 8D) Configure Duplicati backup jobs
 
-Recommended jobs:
+**Step 1: Create backup source directories**
 
-| Job | Source |
+Create the directories that Duplicati will back up. Run these commands over SSH:
+
+```bash
+# Docker configs and compose files (should already exist, but ensure they do)
+mkdir -p /volume2/docker/config /volume2/docker/docker-compose/compose
+
+# Photos library (replace /volume1/photos with your actual PHOTOS_ROOT if different)
+mkdir -p /volume1/photos
+
+# Media library (replace /volume1/docker-media/data/media with your actual MEDIA_ROOT if different)
+mkdir -p /volume1/docker-media/data/media
+```
+
+Explanation:
+
+- `/volume2/docker/config` — contains all app configuration and state
+- `/volume2/docker/docker-compose/compose` — contains per-app compose YAML files  
+- `/volume1/photos` — your photos library root
+- `/volume1/docker-media/data/media` — your media library root
+
+If you use different volumes or paths, adjust the commands above to match your setup from `.env`.
+
+**Step 2: Set permissions (optional)**
+
+If Duplicati has trouble reading these directories, ensure they are readable:
+
+```bash
+chmod -R 755 /volume2/docker/config
+chmod -R 755 /volume2/docker/docker-compose/compose
+chmod -R 755 /volume1/photos
+chmod -R 755 /volume1/docker-media/data/media
+```
+
+**Step 3: Recommended backup jobs**
+
+Use Duplicati UI to create these backup jobs. For each job, add the source path(s) from the table below:
+
+| Job | Source Paths |
 | --- | --- |
 | `docker-configs` | `/volume2/docker/config`, `/volume2/docker/docker-compose/compose`, `/volume2/docker/docker-compose/.env` |
-| `photos-library` | your `PHOTOS_ROOT`, example: `/volume1/photos` |
-| `media-library` | your media path under `MEDIA_ROOT`, example: `/volume1/docker-media/data/media` |
+| `photos-library` | `/volume1/photos` (or your `PHOTOS_ROOT`) |
+| `media-library` | `/volume1/docker-media/data/media` (or your `MEDIA_ROOT` path) |
+
+How to add a job in Duplicati UI:
+
+1. Open http://NAS_IP:8200
+2. Click **"Add backup"**
+3. Choose your encryption password or use no encryption (not recommended)
+4. Choose your storage backend (S3, B2, Google Drive, etc.)
+5. Set the schedule (daily, weekly, etc.)
+6. Add source paths from the table above
+7. Run the backup test before saving
 
 ## 9. Step 9 - Configure Each App
 

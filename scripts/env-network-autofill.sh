@@ -435,15 +435,22 @@ if ! validate_ipv4 "$default_gateway"; then
 fi
 
 read -r lan_start lan_end <<< "$(cidr_bounds "$iface_cidr")"
-macvlan_subnet="$(int_to_ip "$lan_start")/$lan_prefix"
+
+# For homelab macvlan, normalize the subnet to /24 (standard for home networks)
+# If the interface is /22 or similar, we still use /24 for docker/macvlan purposes
+normalized_prefix=24
+if [ "$lan_prefix" -gt 24 ]; then
+  normalized_prefix="$lan_prefix"
+fi
+macvlan_subnet="$(int_to_ip "$lan_start")/$normalized_prefix"
 
 EXTERNAL_DOCKER_SUBNETS=()
 SELECTED_DOCKER_SUBNETS=()
 collect_external_docker_subnets
 
 range_prefix=28
-if [ "$lan_prefix" -gt 28 ]; then
-  range_prefix="$lan_prefix"
+if [ "$normalized_prefix" -gt 28 ]; then
+  range_prefix="$normalized_prefix"
 fi
 range_size=$((1 << (32 - range_prefix)))
 range_start=$((lan_end - (range_size - 1)))
