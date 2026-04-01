@@ -239,32 +239,13 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
 1. Access through NPM proxy (internal port `3001`)
 
-2. **First-time setup: install pip** (if not already installed):
+2. Install the Python package that the script needs for `--apply` mode:
 
    ```bash
-   python3 --version  # Check if Python 3 is available
-   python3 -m pip --version  # Check if pip is available
-   ```
-
-   If pip is missing, install it:
-
-   - **Debian/Ubuntu/UGOS (most common):**
-     ```bash
-     sudo apt-get update
-     sudo apt-get install python3-pip
-     ```
-   
-   - **Using Python's built-in:**
-     ```bash
-     python3 -m ensurepip --default-pip
-     ```
-   
-   - **Alpine Linux:**
-     ```bash
-     apk add py3-pip
+   python3 -m pip install uptime-kuma-api
      ```
 
-3. Auto-create all homelab HTTP monitors from `.env`:
+3. Run the monitor import script:
 
    ```bash
    cd /volume2/docker/docker-compose
@@ -274,32 +255,34 @@ Compose already wires Immich to Postgres and Redis on internal network.
      --apply
    ```
 
-   The script automatically installs the required Python package (`uptime-kuma-api`) on first run.
+4. Why this dependency exists: Uptime Kuma monitor create/update automation uses a Socket.IO API, so there is no practical dependency-free `curl`-only version of this script.
 
-4. If installation still fails, try these alternatives:
+5. If your NAS Python cannot install the package cleanly, use one of these simpler fallback options:
 
-   - **User-only install** (no root needed):
+   - **Run the script from another Linux machine** that already has Python 3 + pip, while pointing at your NAS Uptime Kuma URL:
      ```bash
-     python3 -m pip install --user uptime-kuma-api
-     ```
-   
-   - **Using pip3 directly:**
-     ```bash
-     pip3 install uptime-kuma-api
-     ```
-   
-   - **System-wide install** (may need elevated privileges):
-     ```bash
-     sudo python3 -m pip install uptime-kuma-api
+     cd /path/to/docker-compose-repo
+     bash scripts/ops/uptime-kuma-add-all-monitors.sh \
+       --env-file /path/to/your/.env \
+       --kuma-url http://NAS_IP:3001 \
+       --kuma-username admin \
+       --kuma-password 'YOUR_UPTIME_KUMA_PASSWORD' \
+       --apply
      ```
 
-5. Optional script flags:
+   - **Use dependency-free dry-run mode** to print the exact monitor URLs, then create them manually in the Uptime Kuma web UI:
+     ```bash
+     cd /volume2/docker/docker-compose
+     bash scripts/ops/uptime-kuma-add-all-monitors.sh
+     ```
+
+6. Optional script flags:
    - `--update-existing` updates existing monitor URL/interval/retry settings instead of skipping
    - Group tags are auto-added by default (`Core`, `Downloads`, `Media`, `Utility`)
    - Default tag colors: `Core` blue, `Downloads` amber, `Media` green, `Utility` purple
    - Use `--no-group-tags` if you do not want tags
-6. Optional: run without `--apply` first for a dry-run preview (does not auto-install package).
-7. Add notifications (Discord, Telegram, email, etc.)
+7. Optional: run without `--apply` first for a dry-run preview.
+8. Add notifications (Discord, Telegram, email, etc.)
 
 ### Home Assistant
 
