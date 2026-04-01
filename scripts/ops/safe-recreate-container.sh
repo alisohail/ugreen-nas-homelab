@@ -151,6 +151,50 @@ wait_for_container_removal() {
   return 0
 }
 
+compose_up_with_retries() {
+  local max_attempts=6
+  local retry_delay_seconds=3
+  local attempt=1
+  local compose_output=""
+
+  while true; do
+    if compose_output=$(docker compose \
+      --project-name "$project_name" \
+      --env-file "$ENV_FILE" \
+      --env-file "$SECRETS_FILE" \
+      -f "$COMPOSE_DIR/base.yml" \
+      -f "$COMPOSE_DIR/core.yml" \
+      -f "$COMPOSE_DIR/media.yml" \
+      -f "$COMPOSE_DIR/photo.yml" \
+      -f "$COMPOSE_DIR/utility.yml" \
+      up -d "${containers[@]}" 2>&1); then
+      [ -n "$compose_output" ] && echo "$compose_output"
+      return 0
+    fi
+
+    echo "$compose_output"
+
+    if echo "$compose_output" | grep -Eiq 'address already in use|port is already allocated|driver failed programming external connectivity'; then
+      if [ "$attempt" -lt "$max_attempts" ]; then
+        echo "WARN: transient port allocation race detected (attempt $attempt/$max_attempts)."
+        echo "      Waiting ${retry_delay_seconds}s and retrying recreate..."
+
+        docker rm -f "${containers[@]}" >/dev/null 2>&1 || true
+        for container_name in "${containers[@]}"; do
+          wait_for_container_removal "$container_name" 45 || true
+        done
+
+        sleep "$retry_delay_seconds"
+        attempt=$((attempt + 1))
+        continue
+      fi
+    fi
+
+    echo "ERROR: failed to recreate container(s): ${containers[*]}"
+    return 1
+  done
+}
+
 echo "=== Safe Recreate ==="
 echo "Project     : $project_name"
 echo "Containers  : ${containers[*]}"
@@ -169,16 +213,7 @@ done
 
 sleep 2
 
-docker compose \
-  --project-name "$project_name" \
-  --env-file "$ENV_FILE" \
-  --env-file "$SECRETS_FILE" \
-  -f "$COMPOSE_DIR/base.yml" \
-  -f "$COMPOSE_DIR/core.yml" \
-  -f "$COMPOSE_DIR/media.yml" \
-  -f "$COMPOSE_DIR/photo.yml" \
-  -f "$COMPOSE_DIR/utility.yml" \
-  up -d "${containers[@]}"
+compose_up_with_retries
 
 echo ""
 echo "=== Status ==="
