@@ -38,7 +38,7 @@ Usage:
     --kuma-password 'your-password' \
     --apply
 
-Required:
+Required for --apply:
   --kuma-username <name>   Uptime Kuma username
   --kuma-password <pass>   Uptime Kuma password
 
@@ -233,9 +233,12 @@ SUBDOMAIN_UPTIME="${SUBDOMAIN_UPTIME:-uptime}"
 SUBDOMAIN_HOMEASSISTANT="${SUBDOMAIN_HOMEASSISTANT:-ha}"
 
 require_nonempty "DOMAIN_NAME (or --domain)" "$DOMAIN"
-require_nonempty "--kuma-username" "$KUMA_USERNAME"
-require_nonempty "--kuma-password" "$KUMA_PASSWORD"
 require_command python3
+
+if [ "$APPLY" = true ]; then
+  require_nonempty "--kuma-username" "$KUMA_USERNAME"
+  require_nonempty "--kuma-password" "$KUMA_PASSWORD"
+fi
 
 if [ "$SCHEME" != "http" ] && [ "$SCHEME" != "https" ]; then
   echo "ERROR: --scheme must be 'http' or 'https'"
