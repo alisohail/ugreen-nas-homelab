@@ -282,8 +282,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
    - **Source:** browse the mounted host paths directly, such as `/volume2/docker/config`, `/volume2/docker/docker-compose`, `/volume1/photos`, or `/volume1/docker-media/data/media`
    - **Destination:** use `/backups/...`, `/volume1/...`, `/volume2/...`, or a remote target
 7. `/backups` is still the easiest default local destination because it maps to `${HHD_VOLUME_ROOT}${BACKUP_ROOT}` from `.env`
-8. If you want a different default local backup folder behind `/backups`, change `BACKUP_ROOT` in `.env` and recreate Duplicati
-9. Enable encryption and schedule nightly backups
+8. Enable encryption and schedule nightly backups
 
 ### Uptime Kuma
 

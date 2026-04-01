@@ -793,26 +793,7 @@ Explanation:
 
 If you use different volumes or paths, adjust the commands above to match your setup from `.env`.
 
-**Step 2: Set permissions (optional)**
-
-If Duplicati has trouble creating folders in `/backups`, run these first:
-
-```bash
-chown -R 1000:1000 /volume1/nas-backup
-chmod -R 775 /volume1/nas-backup
-```
-
-Then ensure all backup paths are readable:
-
-```bash
-chmod -R 755 /volume2/docker/config
-chmod -R 755 /volume2/docker/docker-compose/compose
-chmod -R 755 /volume1/photos
-chmod -R 755 /volume1/docker-media/data/media
-chmod -R 775 /volume1/nas-backup
-```
-
-**Step 3: Recommended backup jobs**
+**Step 2: Recommended backup jobs**
 
 Use Duplicati UI to create these backup jobs. For each job, add the source path(s) from the table below:
 
@@ -839,7 +820,7 @@ How to add a job in Duplicati UI:
 5. Set the schedule (daily, weekly, etc.)
 6. Add source paths from the table above
 7. If you are saving locally on the NAS, choose a folder such as `/backups/docker-backup` or `/volume1/nas-backup/docker-backup`
-7. Run the backup test before saving
+8. Run the backup test before saving
 
 ## 9. Step 9 - Configure Each App
 

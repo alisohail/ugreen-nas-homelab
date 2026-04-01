@@ -51,6 +51,7 @@ services:
   duplicati:
     image: lscr.io/linuxserver/duplicati:${DUPLICATI_IMAGE_TAG:-latest}
     container_name: duplicati
+    hostname: ${DUPLICATI_HOSTNAME:-nas_backup}
     user: "0:0"
     networks:
       - proxy
