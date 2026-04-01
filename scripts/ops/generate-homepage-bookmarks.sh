@@ -167,6 +167,17 @@ SUBDOMAIN_PORTAINER="${SUBDOMAIN_PORTAINER:-portainer}"
 SUBDOMAIN_DUPLICATI="${SUBDOMAIN_DUPLICATI:-duplicati}"
 SUBDOMAIN_UPTIME="${SUBDOMAIN_UPTIME:-uptime}"
 SUBDOMAIN_HOMEASSISTANT="${SUBDOMAIN_HOMEASSISTANT:-ha}"
+HOMEPAGE_BACKGROUND_URL="${HOMEPAGE_BACKGROUND_URL:-https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=2560&q=80}"
+HOMEPAGE_THEME="${HOMEPAGE_THEME:-dark}"
+HOMEPAGE_COLOR="${HOMEPAGE_COLOR:-slate}"
+HOMEPAGE_HEADER_STYLE="${HOMEPAGE_HEADER_STYLE:-boxedWidgets}"
+HOMEPAGE_ICON_STYLE="${HOMEPAGE_ICON_STYLE:-theme}"
+HOMEPAGE_TARGET="${HOMEPAGE_TARGET:-_blank}"
+HOMEPAGE_CARD_BLUR="${HOMEPAGE_CARD_BLUR:-xl}"
+HOMEPAGE_BACKGROUND_OPACITY="${HOMEPAGE_BACKGROUND_OPACITY:-35}"
+HOMEPAGE_DISABLE_INDEXING="${HOMEPAGE_DISABLE_INDEXING:-true}"
+HOMEPAGE_LANGUAGE="${HOMEPAGE_LANGUAGE:-en}"
+HOMEPAGE_INSTANCE_NAME="${HOMEPAGE_INSTANCE_NAME:-homelab}"
 
 require_nonempty "DOMAIN_NAME (or --domain)" "$DOMAIN"
 require_nonempty "MACVLAN_GATEWAY (or --router-ip)" "$ROUTER_IP"
@@ -342,13 +353,66 @@ EOF
   SETTINGS_CONTENT=$(cat <<'EOF'
   ---
   title: UGREEN NAS Homelab
-  color: slate
-  headerStyle: boxed
+  description: Monitoring, media, and automation in one place
+  startUrl: /
+  language: __HOMEPAGE_LANGUAGE__
+  instanceName: __HOMEPAGE_INSTANCE_NAME__
+  theme: __HOMEPAGE_THEME__
+  color: __HOMEPAGE_COLOR__
+  headerStyle: __HOMEPAGE_HEADER_STYLE__
+  iconStyle: __HOMEPAGE_ICON_STYLE__
+  target: __HOMEPAGE_TARGET__
+  fullWidth: true
+  maxGroupColumns: 6
+  maxBookmarkGroupColumns: 6
+  bookmarksStyle: cards
+  cardBlur: __HOMEPAGE_CARD_BLUR__
+  background:
+    image: __HOMEPAGE_BG_URL__
+    opacity: __HOMEPAGE_BG_OPACITY__
   statusStyle: dot
+  showStats: true
+  disableIndexing: __HOMEPAGE_DISABLE_INDEXING__
   hideVersion: true
+  hideErrors: true
+  quicklaunch:
+    searchDescriptions: true
+    hideInternetSearch: false
+    showSearchSuggestions: true
+    hideVisitURL: false
+    mobileButtonPosition: bottom-right
+  layout:
+    Core:
+      style: row
+      columns: 4
+      icon: mdi-shield-home
+    Downloads and Arr:
+      style: row
+      columns: 3
+      icon: mdi-download-network
+    Media and Photos:
+      style: row
+      columns: 3
+      icon: mdi-multimedia
+    Utility:
+      style: row
+      columns: 3
+      icon: mdi-tools
   useEqualHeights: true
   EOF
   )
+
+  SETTINGS_CONTENT="${SETTINGS_CONTENT//__HOMEPAGE_BG_URL__/$HOMEPAGE_BACKGROUND_URL}"
+  SETTINGS_CONTENT="${SETTINGS_CONTENT//__HOMEPAGE_THEME__/$HOMEPAGE_THEME}"
+  SETTINGS_CONTENT="${SETTINGS_CONTENT//__HOMEPAGE_COLOR__/$HOMEPAGE_COLOR}"
+  SETTINGS_CONTENT="${SETTINGS_CONTENT//__HOMEPAGE_HEADER_STYLE__/$HOMEPAGE_HEADER_STYLE}"
+  SETTINGS_CONTENT="${SETTINGS_CONTENT//__HOMEPAGE_ICON_STYLE__/$HOMEPAGE_ICON_STYLE}"
+  SETTINGS_CONTENT="${SETTINGS_CONTENT//__HOMEPAGE_TARGET__/$HOMEPAGE_TARGET}"
+  SETTINGS_CONTENT="${SETTINGS_CONTENT//__HOMEPAGE_CARD_BLUR__/$HOMEPAGE_CARD_BLUR}"
+  SETTINGS_CONTENT="${SETTINGS_CONTENT//__HOMEPAGE_BG_OPACITY__/$HOMEPAGE_BACKGROUND_OPACITY}"
+  SETTINGS_CONTENT="${SETTINGS_CONTENT//__HOMEPAGE_DISABLE_INDEXING__/$HOMEPAGE_DISABLE_INDEXING}"
+  SETTINGS_CONTENT="${SETTINGS_CONTENT//__HOMEPAGE_LANGUAGE__/$HOMEPAGE_LANGUAGE}"
+  SETTINGS_CONTENT="${SETTINGS_CONTENT//__HOMEPAGE_INSTANCE_NAME__/$HOMEPAGE_INSTANCE_NAME}"
 
   DOCKER_CONTENT=$(cat <<'EOF'
   ---

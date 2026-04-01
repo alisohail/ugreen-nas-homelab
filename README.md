@@ -164,6 +164,8 @@ flowchart LR
 | `ops/host-compat-check.sh` | Verify UGOS compatibility |
 | `ops/tailscale-setup.sh` | Configure Tailscale subnet routes |
 | `ops/generate-homepage-bookmarks.sh` | Generate Homepage config YAML files from `.env` |
+| `ops/uptime-kuma-add-all-monitors.sh` | Bulk-create Uptime Kuma monitors from `.env` hostnames |
+| `ops/env-sync-missing-keys.sh` | Add missing `.env` keys from `.env.example` by section without overwriting values |
 
 ## 6. Docker Image Safety
 

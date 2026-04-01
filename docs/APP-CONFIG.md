@@ -277,6 +277,34 @@ Compose already wires Immich to Postgres and Redis on internal network.
    - `docker.yaml`
 4. In Homepage UI, click the refresh icon (bottom-right) to regenerate static HTML after config changes.
 5. Optional: re-run the script any time you change `DOMAIN_NAME`, `SUBDOMAIN_*`, `HOST_MACVLAN_IP`, or `MACVLAN_GATEWAY`.
+6. The generated `settings.yaml` now includes a beautified layout (full-width sections, glass-like card blur, and background image).
+7. Optional background override in `.env`:
+
+   ```bash
+   HOMEPAGE_BACKGROUND_URL=https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2560&q=80
+   ```
+
+8. Additional recommended Homepage settings are now auto-generated too:
+   - privacy: `disableIndexing: true`
+   - UX: quicklaunch suggestions and mobile quicklaunch button
+   - PWA/basic metadata: `startUrl`, `language`, and `instanceName`
+9. Optional style overrides in `.env`:
+   - `HOMEPAGE_THEME` (example: `dark`)
+   - `HOMEPAGE_COLOR` (example: `slate`)
+   - `HOMEPAGE_HEADER_STYLE` (example: `boxedWidgets`)
+   - `HOMEPAGE_ICON_STYLE` (example: `theme`)
+   - `HOMEPAGE_TARGET` (`_blank`, `_self`, `_top`)
+   - `HOMEPAGE_CARD_BLUR` (example: `xl`)
+   - `HOMEPAGE_BACKGROUND_OPACITY` (0-100)
+   - `HOMEPAGE_DISABLE_INDEXING` (`true`/`false`)
+   - `HOMEPAGE_LANGUAGE` (example: `en`)
+   - `HOMEPAGE_INSTANCE_NAME` (example: `homelab`)
+10. If your `.env` already exists, safely add any new keys from `.env.example` without overwriting values:
+
+   ```bash
+   cd /volume2/docker
+   bash scripts/ops/env-sync-missing-keys.sh --apply
+   ```
 
 ### Portainer
 
@@ -301,8 +329,29 @@ Compose already wires Immich to Postgres and Redis on internal network.
 ### Uptime Kuma
 
 1. Access through NPM proxy (internal port `3001`)
-2. Add HTTP/DNS/TCP monitors for core services
-3. Add notifications (Discord, Telegram, email, etc.)
+2. Install API helper once (required by script):
+
+   ```bash
+   python3 -m pip install uptime-kuma-api
+   ```
+
+3. Auto-create all homelab HTTP monitors from `.env`:
+
+   ```bash
+   cd /volume2/docker
+   bash scripts/ops/uptime-kuma-add-all-monitors.sh \
+     --kuma-username admin \
+     --kuma-password 'YOUR_UPTIME_KUMA_PASSWORD' \
+     --apply
+   ```
+
+4. Optional flags:
+   - `--update-existing` updates existing monitor URL/interval/retry settings instead of skipping
+   - Group tags are auto-added by default (`Core`, `Downloads`, `Media`, `Utility`)
+   - Default tag colors: `Core` blue, `Downloads` amber, `Media` green, `Utility` purple
+   - Use `--no-group-tags` if you do not want tags
+5. Optional: run without `--apply` first for a dry-run preview.
+6. Add notifications (Discord, Telegram, email, etc.)
 
 ### Home Assistant
 
