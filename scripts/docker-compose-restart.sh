@@ -16,6 +16,20 @@ require_command() {
   fi
 }
 
+normalize_pihole_permissions() {
+  local pihole_base="$1"
+
+  if [ ! -d "$pihole_base" ]; then
+    return 0
+  fi
+
+  chown -R "${PUID:-1000}:${PGID:-1000}" "$pihole_base" 2>/dev/null || true
+
+  if command -v find >/dev/null 2>&1; then
+    find "$pihole_base" -type d -exec chmod 755 {} + 2>/dev/null || true
+  fi
+}
+
 validate_ipv4() {
   local ip="$1"
   local a b c d
@@ -134,6 +148,13 @@ if [ ! -d "$COMPOSE_DIR" ]; then
 fi
 
 run_preflight_checks
+
+set -a
+# shellcheck source=/dev/null
+source "$ENV_FILE"
+set +a
+
+normalize_pihole_permissions "${SSD_VOLUME_ROOT}${CONFIG_ROOT}/pihole"
 
 ALL_FILES=(
   -f "$COMPOSE_DIR/base.yml"

@@ -36,6 +36,15 @@ cd /volume2/docker/docker-compose
 bash scripts/compose.validate.sh
 ```
 
+### Reduce git permission noise
+
+If your NAS keeps showing permission-only changes in `git status`, run this once inside the repo:
+
+```bash
+cd /volume2/docker/docker-compose
+git config core.fileMode false
+```
+
 ### Verify host compatibility (UGOS prerequisites)
 
 ```bash

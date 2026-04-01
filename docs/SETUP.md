@@ -138,6 +138,12 @@ Make sure to set script permissions:
 chmod +x ./scripts/*.sh ./scripts/ops/*.sh
 ```
 
+Tell git to ignore file permission-only changes on the NAS:
+
+```bash
+git config core.fileMode false
+```
+
 Create the env files and secure the secrets file:
 ```bash
 cd /volume2/docker/docker-compose
@@ -150,6 +156,7 @@ Why this matters:
 
 - `.env` holds normal settings (paths, ports, network values).
 - `.secrets.env` holds passwords and keys.
+- `core.fileMode=false` stops git from showing chmod-only noise when NAS file permissions change.
 
 ## 3. Step 3 - Fill In Your Settings (Most Important Step)
 

@@ -42,6 +42,20 @@ ensure_owned_dir() {
   fi
 }
 
+normalize_pihole_permissions() {
+  local pihole_base="$1"
+
+  if [ ! -d "$pihole_base" ]; then
+    return 0
+  fi
+
+  chown -R "${PUID}:${PGID}" "$pihole_base" 2>/dev/null || true
+
+  if command -v find >/dev/null 2>&1; then
+    find "$pihole_base" -type d -exec chmod 755 {} + 2>/dev/null || true
+  fi
+}
+
 validate_ipv4() {
   local ip="$1"
   local a b c d
@@ -311,6 +325,7 @@ ensure_owned_dir "${CONFIG_BASE}/homeassistant"
 ensure_owned_dir "${CONFIG_BASE}/uptime-kuma"
 ensure_owned_dir "${CONFIG_BASE}/pihole/etc-pihole"
 ensure_owned_dir "${CONFIG_BASE}/pihole/etc-dnsmasq.d"
+normalize_pihole_permissions "${CONFIG_BASE}/pihole"
 ensure_owned_dir "${BACKUP_BASE}"
 
 if [[ " ${STACKS[*]} " == *" media "* ]]; then

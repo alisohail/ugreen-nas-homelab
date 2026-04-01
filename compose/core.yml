@@ -37,10 +37,9 @@ services:
         ipv4_address: ${PIHOLE_PROXY_IP}
     environment:
       - TZ=${TZ}
-      - PUID=${PUID}
-      - PGID=${PGID}
+      - PIHOLE_UID=${PUID}
+      - PIHOLE_GID=${PGID}
       - WEBPASSWORD=${PIHOLE_PASSWORD}
-      - FTLCONF_LOCAL_IPV4=${PIHOLE_MACVLAN_IP}
       - FTLCONF_webserver_api_password=${PIHOLE_PASSWORD}
       - FTLCONF_dns_listeningMode=all
       - FTLCONF_misc_etc_dnsmasq_d=true
