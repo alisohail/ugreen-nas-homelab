@@ -260,7 +260,23 @@ Compose already wires Immich to Postgres and Redis on internal network.
 ### Homepage
 
 1. Access through NPM proxy (internal port `3000`)
-2. Edit config under homepage config volume to add links/widgets
+2. Generate config files from your `.env` values:
+
+   ```bash
+   cd /volume2/docker
+   bash scripts/ops/generate-homepage-bookmarks.sh \
+     --output-dir /volume2/docker/config/homepage \
+     --apply
+   ```
+
+3. This writes:
+   - `bookmarks.yaml`
+   - `services.yaml`
+   - `widgets.yaml`
+   - `settings.yaml`
+   - `docker.yaml`
+4. In Homepage UI, click the refresh icon (bottom-right) to regenerate static HTML after config changes.
+5. Optional: re-run the script any time you change `DOMAIN_NAME`, `SUBDOMAIN_*`, `HOST_MACVLAN_IP`, or `MACVLAN_GATEWAY`.
 
 ### Portainer
 

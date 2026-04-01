@@ -163,6 +163,7 @@ flowchart LR
 | `ops/preflight-full.sh` | Run all validation checks |
 | `ops/host-compat-check.sh` | Verify UGOS compatibility |
 | `ops/tailscale-setup.sh` | Configure Tailscale subnet routes |
+| `ops/generate-homepage-bookmarks.sh` | Generate Homepage config YAML files from `.env` |
 
 ## 6. Docker Image Safety
 
