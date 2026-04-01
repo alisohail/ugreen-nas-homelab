@@ -21,7 +21,7 @@ Back up these at minimum:
 - `/volume2/docker/docker-compose/.secrets.env`
 - `/volume2/docker/docker-compose/compose/`
 - `/volume2/docker/config/`
-- `/volume1/app-backups/`
+- `/volume1/nas-backup/`
 - `the path from PHOTOS_ROOT` if using Immich photo storage, for example `/volume1/photos/`
 - `the media library under HHD_VOLUME_ROOT + MEDIA_ROOT` if you want the actual media files backed up too, for example `/volume1/docker-media/data/media/`
 
@@ -42,7 +42,7 @@ Use more than one backup job:
 ## 3. Manual archive example
 
 ```bash
-tar -czf /volume1/app-backups/docker-config-$(date +%F).tar.gz \
+tar -czf /volume1/nas-backup/docker-config-$(date +%F).tar.gz \
   /volume2/docker/docker-compose/.env \
   /volume2/docker/docker-compose/.secrets.env \
   /volume2/docker/docker-compose/compose \
@@ -67,7 +67,7 @@ Recommended settings:
 For the safest Immich backup, create a Postgres dump as well:
 
 ```bash
-docker exec immich-postgres pg_dump -U immich -d immich > /volume1/app-backups/immich-$(date +%F).sql
+docker exec immich-postgres pg_dump -U immich -d immich > /volume1/nas-backup/immich-$(date +%F).sql
 ```
 
 You still need the media files and upload files. The database dump alone is not enough.

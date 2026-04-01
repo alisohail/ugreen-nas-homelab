@@ -54,6 +54,8 @@ services:
     networks:
       - proxy
     environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
       - SETTINGS_ENCRYPTION_KEY=${DUPLICATI_SETTINGS_ENCRYPTION_KEY}
       - ENABLE_HTTPS=false
     # WebSocket is enabled by default for the HTML5 web interface

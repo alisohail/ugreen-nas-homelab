@@ -765,17 +765,16 @@ bash scripts/ops/backup-verify.sh
 
 **Step 1: Create backup source directories**
 
-Create the directories that Duplicati will back up. Run these commands over SSH:
+Create the directories that Duplicati will use for backup sources and local backup destination. Run these commands over SSH:
 
 ```bash
-# Docker configs and compose files (should already exist, but ensure they do)
-mkdir -p /volume2/docker/config /volume2/docker/docker-compose/compose
 
 # Photos library (replace /volume1/photos with your actual PHOTOS_ROOT if different)
 mkdir -p /volume1/photos
 
-# Media library (replace /volume1/docker-media/data/media with your actual MEDIA_ROOT if different)
-mkdir -p /volume1/docker-media/data/media
+# Local backup destination folder (replace if your BACKUP_ROOT is different)
+mkdir -p /volume1/nas-backup
+
 ```
 
 Explanation:
@@ -784,6 +783,7 @@ Explanation:
 - `/volume2/docker/docker-compose/compose` — contains per-app compose YAML files  
 - `/volume1/photos` — your photos library root
 - `/volume1/docker-media/data/media` — your media library root
+- `/volume1/nas-backup` — default local backup destination folder (`BACKUP_ROOT`)
 
 If you use different volumes or paths, adjust the commands above to match your setup from `.env`.
 
@@ -796,6 +796,7 @@ chmod -R 755 /volume2/docker/config
 chmod -R 755 /volume2/docker/docker-compose/compose
 chmod -R 755 /volume1/photos
 chmod -R 755 /volume1/docker-media/data/media
+chmod -R 775 /volume1/nas-backup
 ```
 
 **Step 3: Recommended backup jobs**
