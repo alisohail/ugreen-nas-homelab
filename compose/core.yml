@@ -2,7 +2,7 @@
 # core.yml — Foundation services required by every stack.
 #
 # Includes: Pi-hole, Nginx Proxy Manager, Tailscale, Portainer,
-#           Deunhealth, Watchtower, Homepage
+# Includes: Pi-hole, Nginx Proxy Manager, Tailscale, Deunhealth, Watchtower
 #
 # Always combine with base.yml:
 #   docker compose --env-file .env \
@@ -153,24 +153,5 @@ services:
       - WATCHTOWER_CLEANUP=true
       - WATCHTOWER_POLL_INTERVAL=36000
       - WATCHTOWER_LABEL_ENABLE=true
-    restart: unless-stopped
-    logging: *default-logging
-
-  # ---------------------------------------------------------------------------
-  # Homepage — Service dashboard.
-  # ---------------------------------------------------------------------------
-  homepage:
-    image: ghcr.io/gethomepage/homepage:${HOMEPAGE_IMAGE_TAG:-latest}
-    container_name: homepage
-    networks:
-      - proxy
-    environment:
-      - HOMEPAGE_ALLOWED_HOSTS=${HOMEPAGE_ALLOWED_HOSTS:-${SUBDOMAIN_HOMEPAGE:-homepage}.${DOMAIN_NAME:-domain.com}}
-    volumes:
-      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/homepage:/app/config
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    labels:
-      - com.centurylinklabs.watchtower.enable=true
-      - deunhealth.restart.on.unhealthy=true
     restart: unless-stopped
     logging: *default-logging

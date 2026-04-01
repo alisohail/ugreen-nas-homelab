@@ -164,7 +164,6 @@ If you change any of these:
 
 - `DOMAIN_NAME`
 - any `SUBDOMAIN_*` value
-- `HOMEPAGE_ALLOWED_HOSTS`
 - `SABNZBD_HOST_WHITELIST`
 
 Do this in order:
@@ -173,7 +172,7 @@ Do this in order:
 cd /volume2/docker/docker-compose
 bash scripts/compose.validate.sh
 bash scripts/ops/add-all-proxy-dns-hosts.sh --dns-target NAS_IP --npm-email NPM_ADMIN_EMAIL --npm-password 'NPM_ADMIN_PASSWORD' --npm-cert-id YOUR_CERT_ID --update-existing --apply
-bash scripts/docker-compose-restart.sh homepage sabnzbd
+bash scripts/docker-compose-restart.sh sabnzbd
 ```
 
 What this does:
@@ -181,9 +180,9 @@ What this does:
 - validates the new hostname values
 - updates NPM proxy host mappings
 - keeps Pi-hole DNS in sync when you run `scripts/ops/pihole-dns-setup.sh`
-- restarts Homepage and SABnzbd so their host allowlist env vars are refreshed
+- restarts SABnzbd so its host allowlist env vars are refreshed
 
-If you changed only hostnames and not the allowlist values for Homepage or SABnzbd, you can restart just the containers that were actually affected.
+If you changed only hostnames and not the allowlist values for SABnzbd, you can restart just the containers that were actually affected.
 
 ### macvlan-related values
 

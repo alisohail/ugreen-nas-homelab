@@ -79,7 +79,7 @@ validate_csv_hostnames() {
     fi
     if ! is_valid_hostname_with_optional_port "$trimmed"; then
       echo "ERROR: invalid hostname entry '$trimmed' in $var_name"
-      echo "       Expected values like homepage.example.com or homepage.example.com:3000"
+      echo "       Expected values like jellyfin.example.com or jellyfin.example.com:8096"
       exit 1
     fi
   done
@@ -134,7 +134,6 @@ run_preflight_checks() {
   local overseerr_subdomain="${SUBDOMAIN_OVERSEERR:-overseerr}"
   local bazarr_subdomain="${SUBDOMAIN_BAZARR:-bazarr}"
   local immich_subdomain="${SUBDOMAIN_IMMICH:-immich}"
-  local homepage_subdomain="${SUBDOMAIN_HOMEPAGE:-homepage}"
   local portainer_subdomain="${SUBDOMAIN_PORTAINER:-portainer}"
   local duplicati_subdomain="${SUBDOMAIN_DUPLICATI:-duplicati}"
   local uptime_subdomain="${SUBDOMAIN_UPTIME:-uptime}"
@@ -151,7 +150,6 @@ run_preflight_checks() {
   validate_host_prefix_var SUBDOMAIN_OVERSEERR "$overseerr_subdomain"
   validate_host_prefix_var SUBDOMAIN_BAZARR "$bazarr_subdomain"
   validate_host_prefix_var SUBDOMAIN_IMMICH "$immich_subdomain"
-  validate_host_prefix_var SUBDOMAIN_HOMEPAGE "$homepage_subdomain"
   validate_host_prefix_var SUBDOMAIN_PORTAINER "$portainer_subdomain"
   validate_host_prefix_var SUBDOMAIN_DUPLICATI "$duplicati_subdomain"
   validate_host_prefix_var SUBDOMAIN_UPTIME "$uptime_subdomain"
@@ -169,13 +167,11 @@ run_preflight_checks() {
     "$overseerr_subdomain" \
     "$bazarr_subdomain" \
     "$immich_subdomain" \
-    "$homepage_subdomain" \
     "$portainer_subdomain" \
     "$duplicati_subdomain" \
     "$uptime_subdomain" \
     "$homeassistant_subdomain"
 
-  validate_csv_hostnames HOMEPAGE_ALLOWED_HOSTS "${HOMEPAGE_ALLOWED_HOSTS:-${homepage_subdomain}.${DOMAIN_NAME}}"
   validate_csv_hostnames SABNZBD_HOST_WHITELIST "${SABNZBD_HOST_WHITELIST:-${sabnzbd_subdomain}.${DOMAIN_NAME}}"
 }
 

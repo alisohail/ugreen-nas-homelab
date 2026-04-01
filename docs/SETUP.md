@@ -239,7 +239,7 @@ If you use the manual path, the reference tables in Step 3D below tell you what 
 | `COMPOSE_PROJECT_NAME` | Compose project namespace used by scripts | Keep `homelab`, or set a custom project name | `grep '^COMPOSE_PROJECT_NAME=' /volume2/docker/docker-compose/.env` | `COMPOSE_PROJECT_NAME=homelab` |
 | `DOMAIN_NAME` | Base domain used by DNS/NPM helper scripts | Your DNS zone root (no protocol), for example `domain.com` | `grep '^DOMAIN_NAME=' /volume2/docker/docker-compose/.env` | `DOMAIN_NAME=domain.com` |
 | `SUBDOMAIN_*` | App hostname prefixes used by DNS/NPM helper scripts | Set to your preferred names (for example `SUBDOMAIN_JELLYFIN=tvmedia` or `SUBDOMAIN_SONARR=sonarr.download`) | `grep '^SUBDOMAIN_' /volume2/docker/docker-compose/.env` | `SUBDOMAIN_JELLYFIN=tvmedia` |
-| `HOMEPAGE_ALLOWED_HOSTS` | Hostname(s) Homepage accepts through reverse proxy | Use your Homepage URL host (comma-separated if multiple) | `grep '^HOMEPAGE_ALLOWED_HOSTS=' /volume2/docker/docker-compose/.env` | `HOMEPAGE_ALLOWED_HOSTS=<SUBDOMAIN_HOMEPAGE>.<DOMAIN_NAME>` |
+
 | `SABNZBD_HOST_WHITELIST` | Hostname(s) SABnzbd accepts through reverse proxy | Use your SABnzbd URL host (comma-separated if multiple) | `grep '^SABNZBD_HOST_WHITELIST=' /volume2/docker/docker-compose/.env` | `SABNZBD_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>` |
 | `LAN_PARENT` | NAS network interface | Interface used by default route (often `eth0`) | `grep '^LAN_PARENT=' /volume2/docker/docker-compose/.env` | `LAN_PARENT=eth0` |
 | `MACVLAN_SUBNET` | Your home network block | LAN subnet on your home router | `grep '^MACVLAN_SUBNET=' /volume2/docker/docker-compose/.env` | `MACVLAN_SUBNET=192.168.68.0/24` |
@@ -509,7 +509,6 @@ For each service, create a **CNAME record** with:
 | `<SUBDOMAIN_OVERSEERR>.<DOMAIN_NAME>` | NAS IP |
 | `<SUBDOMAIN_IMMICH>.<DOMAIN_NAME>` | NAS IP |
 | `<SUBDOMAIN_BAZARR>.<DOMAIN_NAME>` | NAS IP |
-| `<SUBDOMAIN_HOMEPAGE>.<DOMAIN_NAME>` | NAS IP |
 | `<SUBDOMAIN_PORTAINER>.<DOMAIN_NAME>` | NAS IP |
 | `<SUBDOMAIN_DUPLICATI>.<DOMAIN_NAME>` | NAS IP |
 | `<SUBDOMAIN_KUMA>.<DOMAIN_NAME>` | NAS IP |
@@ -583,7 +582,6 @@ Certificate planning examples:
 | Flat hosts only (example `jellyfin.<DOMAIN_NAME>`) | `*.<DOMAIN_NAME>`, `<DOMAIN_NAME>` |
 | Download group (example `sonarr.download.<DOMAIN_NAME>`) | `*.download.<DOMAIN_NAME>`, `download.<DOMAIN_NAME>` |
 | Media group (example `jellyfin.media.<DOMAIN_NAME>`) | `*.media.<DOMAIN_NAME>`, `media.<DOMAIN_NAME>` |
-| Admin group (example `homepage.admin.<DOMAIN_NAME>`) | `*.admin.<DOMAIN_NAME>`, `admin.<DOMAIN_NAME>` |
 
 Tip: you can include multiple groups in one certificate. Just add every wildcard/root pair you actually use.
 

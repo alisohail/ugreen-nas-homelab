@@ -31,7 +31,7 @@ Optional:
 Behavior:
 - Existing values in .env are never overwritten.
 - Only active KEY=VALUE lines from .env.example are considered.
-- Missing keys are inserted into the matching section (e.g. HOMEPAGE, PORTS).
+- Missing keys are inserted into the matching section (e.g. PORTS, NETWORKS).
 - If a section is missing in .env, that section is appended at the end.
 EOF
 }

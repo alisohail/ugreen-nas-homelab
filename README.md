@@ -60,7 +60,6 @@ flowchart LR
 		seerr[Overseerr]
 		bazarr[Bazarr]
 		immich[Immich Server]
-		homepage[Homepage]
 		portainer[Portainer]
 		duplicati[Duplicati]
 		kuma[Uptime Kuma]
@@ -106,7 +105,6 @@ flowchart LR
 	npm --> seerr
 	npm --> bazarr
 	npm --> immich
-	npm --> homepage
 	npm --> portainer
 	npm --> duplicati
 	npm --> kuma
@@ -133,7 +131,7 @@ flowchart LR
 
 | Stack | Purpose | Services |
 | --- | --- | --- |
-| `compose/core.yml` | Core infrastructure | Pi-hole, NPM, Tailscale, Portainer, Watchtower, Homepage |
+| `compose/core.yml` | Core infrastructure | Pi-hole, NPM, Tailscale, Portainer, Watchtower |
 | `compose/media.yml` | Media management | Gluetun, qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr, Bazarr, Jellyfin, Overseerr |
 | `compose/photo.yml` | Photo library | Immich, Postgres, Redis, Machine Learning |
 | `compose/utility.yml` | Monitoring & backup | Home Assistant, Duplicati, Uptime Kuma |
@@ -167,7 +165,6 @@ flowchart LR
 | `ops/preflight-full.sh` | Run all validation checks |
 | `ops/host-compat-check.sh` | Verify UGOS compatibility |
 | `ops/tailscale-setup.sh` | Configure Tailscale subnet routes |
-| `ops/generate-homepage-bookmarks.sh` | Generate Homepage config YAML files from `.env` |
 | `ops/uptime-kuma-add-all-monitors.sh` | Bulk-create Uptime Kuma monitors from `.env` hostnames |
 | `ops/env-sync-missing-keys.sh` | Add missing `.env` keys from `.env.example` by section without overwriting values |
 

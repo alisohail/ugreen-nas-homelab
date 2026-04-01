@@ -56,7 +56,7 @@ Optional:
   -h, --help               Show this help
 
 Notes:
-- Requires Python 3 and package: uptime-kuma-api
+- Requires Python 3. Package (uptime-kuma-api) is auto-installed on first run with --apply.
 - Existing monitors with the same name are skipped unless --update-existing is set.
 EOF
 }
@@ -145,7 +145,6 @@ SUBDOMAIN_SABNZBD="${SUBDOMAIN_SABNZBD:-sabnzbd.download}"
 SUBDOMAIN_OVERSEERR="${SUBDOMAIN_OVERSEERR:-overseerr}"
 SUBDOMAIN_BAZARR="${SUBDOMAIN_BAZARR:-bazarr.download}"
 SUBDOMAIN_IMMICH="${SUBDOMAIN_IMMICH:-immich}"
-SUBDOMAIN_HOMEPAGE="${SUBDOMAIN_HOMEPAGE:-homepage}"
 SUBDOMAIN_PORTAINER="${SUBDOMAIN_PORTAINER:-portainer}"
 SUBDOMAIN_DUPLICATI="${SUBDOMAIN_DUPLICATI:-duplicati}"
 SUBDOMAIN_UPTIME="${SUBDOMAIN_UPTIME:-uptime}"
@@ -161,21 +160,35 @@ if [ "$SCHEME" != "http" ] && [ "$SCHEME" != "https" ]; then
   exit 1
 fi
 
+# Check and auto-install Python dependency
 if ! python3 - <<'PY' >/dev/null 2>&1
 import importlib.util
 import sys
 sys.exit(0 if importlib.util.find_spec('uptime_kuma_api') else 1)
 PY
 then
-  echo "ERROR: missing Python package 'uptime-kuma-api'"
-  echo "Install it with:"
-  echo "  python3 -m pip install uptime-kuma-api"
-  exit 1
+  echo "INFO: Python package 'uptime-kuma-api' not found."
+  if [ "$APPLY" = true ]; then
+    echo "Installing uptime-kuma-api..."
+    if python3 -m pip install uptime-kuma-api >/dev/null 2>&1; then
+      echo "✓ uptime-kuma-api installed successfully"
+    else
+      echo "ERROR: failed to install uptime-kuma-api"
+      echo "Try installing manually with:"
+      echo "  python3 -m pip install uptime-kuma-api"
+      exit 1
+    fi
+  else
+    echo "To skip this check during dry-run, install manually:"
+    echo "  python3 -m pip install uptime-kuma-api"
+    echo ""
+    echo "Or re-run with --apply to auto-install."
+    exit 1
+  fi
 fi
 
 MONITORS_JSON=$(cat <<EOF
 [
-  {"name":"Homepage","url":"${SCHEME}://$(fqdn "$SUBDOMAIN_HOMEPAGE")","group":"Core"},
   {"name":"Nginx Proxy Manager","url":"${SCHEME}://$(fqdn "$SUBDOMAIN_NPM")","group":"Core"},
   {"name":"Pi-hole","url":"${SCHEME}://$(fqdn "$SUBDOMAIN_PIHOLE")/admin","group":"Core"},
   {"name":"Portainer","url":"${SCHEME}://$(fqdn "$SUBDOMAIN_PORTAINER")","group":"Core"},

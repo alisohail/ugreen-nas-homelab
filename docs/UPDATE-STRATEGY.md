@@ -98,7 +98,6 @@ If you change hostname-routing values in `.env` instead of image tags, treat tha
 
 - `DOMAIN_NAME`
 - any `SUBDOMAIN_*` variable
-- `HOMEPAGE_ALLOWED_HOSTS`
 - `SABNZBD_HOST_WHITELIST`
 
 After those changes, re-run your Pi-hole/NPM host automation (or update records manually), then recreate affected services if their allowlist env changed.
@@ -110,7 +109,7 @@ Affected stack mapping for `bash scripts/docker-compose-restart.sh`:
 | ARR, downloaders, Jellyfin, or Gluetun (`SONARR_IMAGE_TAG`, `RADARR_IMAGE_TAG`, `QBITTORRENT_IMAGE_TAG`, `SABNZBD_IMAGE_TAG`, `PROWLARR_IMAGE_TAG`, `BAZARR_IMAGE_TAG`, `RECYCLARR_IMAGE_TAG`, `JELLYFIN_IMAGE_TAG`, `GLUETUN_IMAGE_TAG`) | `1) ARR Stack (core + media)` |
 | Immich services (`IMMICH_VERSION`, `IMMICH_POSTGRES_IMAGE_TAG`, `IMMICH_REDIS_IMAGE_TAG`) | `2) Photos (core + photo)` |
 | Utility apps (`HOMEASSISTANT_IMAGE_TAG`, `DUPLICATI_IMAGE_TAG`, `UPTIME_KUMA_IMAGE_TAG`) | `3) Utility (core + utility)` |
-| Shared core services (`PIHOLE_IMAGE_TAG`, `NPM_IMAGE_TAG`, `TAILSCALE_IMAGE_TAG`, `PORTAINER_IMAGE_TAG`, `DEUNHEALTH_IMAGE_TAG`, `WATCHTOWER_IMAGE_TAG`, `HOMEPAGE_IMAGE_TAG`) or mixed changes across stacks | `4) All` |
+| Shared core services (`PIHOLE_IMAGE_TAG`, `NPM_IMAGE_TAG`, `TAILSCALE_IMAGE_TAG`, `PORTAINER_IMAGE_TAG`, `DEUNHEALTH_IMAGE_TAG`, `WATCHTOWER_IMAGE_TAG`) or mixed changes across stacks | `4) All` |
 
 You can also restart specific containers directly, for example:
 
@@ -128,7 +127,6 @@ Service name reference (use these exact names with `scripts/docker-compose-resta
 | Core | `portainer` |
 | Core | `deunhealth` |
 | Core | `watchtower` |
-| Core | `homepage` |
 | Media | `gluetun` |
 | Media | `qbittorrent` |
 | Media | `sabnzbd` |
@@ -179,7 +177,7 @@ bash scripts/ops/safe-recreate-container.sh <container-name>
 Use this order so the blast radius stays small:
 
 1. Utility apps
-2. Homepage, Portainer, and non-critical core services
+2. Portainer and non-critical core services
 3. Pi-hole and NPM
 4. Jellyfin and Immich
 5. ARR apps and downloaders
@@ -228,8 +226,7 @@ If the update touched NPM, Pi-hole, or Tailscale, also re-check:
 - Pi-hole still resolves your service domains to the intended NAS IP
 - Tailscale split DNS still works for your domain
 
-If the change touched `DOMAIN_NAME`, `SUBDOMAIN_*`, `HOMEPAGE_ALLOWED_HOSTS`, or `SABNZBD_HOST_WHITELIST`, also re-check:
+If the change touched `DOMAIN_NAME`, `SUBDOMAIN_*`, or `SABNZBD_HOST_WHITELIST`, also re-check:
 
 - `bash scripts/ops/add-all-proxy-dns-hosts.sh --update-existing` has been rerun if you use the script-driven path
-- Homepage still opens on `<SUBDOMAIN_HOMEPAGE>.<DOMAIN_NAME>`
 - SABnzbd still opens on `<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>`

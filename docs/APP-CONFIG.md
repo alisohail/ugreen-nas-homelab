@@ -53,7 +53,7 @@ Follow this order to avoid circular setup issues:
 7. Overseerr (requests)
 8. Bazarr (subtitles)
 9. Immich (photos)
-10. Utility apps (Homepage, Portainer, Duplicati, Uptime Kuma, Home Assistant)
+10. Utility apps (Portainer, Duplicati, Uptime Kuma, Home Assistant)
 
 ## 4. Path Model Used by This Stack
 
@@ -208,58 +208,9 @@ Compose already wires Immich to Postgres and Redis on internal network.
 1. Access: `http://NAS_IP:81` (NPM admin port is fixed to `81` in this stack).
 2. Change default admin credentials immediately.
 
-## 16. Utility Apps
+## 15. Utility Apps
 
 ---
-
-### Homepage
-
-1. Access through NPM proxy (internal port `3000`)
-2. Generate config files from your `.env` values:
-
-   ```bash
-   cd /volume2/docker/docker-compose
-   bash scripts/ops/generate-homepage-bookmarks.sh \
-     --output-dir /volume2/docker/config/homepage \
-     --apply
-   ```
-
-3. This writes:
-   - `bookmarks.yaml`
-   - `services.yaml`
-   - `widgets.yaml`
-   - `settings.yaml`
-   - `docker.yaml`
-4. In Homepage UI, click the refresh icon (bottom-right) to regenerate static HTML after config changes.
-5. Optional: re-run the script any time you change `DOMAIN_NAME`, `SUBDOMAIN_*`, `HOST_MACVLAN_IP`, or `MACVLAN_GATEWAY`.
-6. The generated `settings.yaml` now includes a beautified layout (full-width sections, glass-like card blur, and background image).
-7. Optional background override in `.env`:
-
-   ```bash
-   HOMEPAGE_BACKGROUND_URL=https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2560&q=80
-   ```
-
-8. Additional recommended Homepage settings are now auto-generated too:
-   - privacy: `disableIndexing: true`
-   - UX: quicklaunch suggestions and mobile quicklaunch button
-   - PWA/basic metadata: `startUrl`, `language`, and `instanceName`
-9. Optional style overrides in `.env`:
-   - `HOMEPAGE_THEME` (example: `dark`)
-   - `HOMEPAGE_COLOR` (example: `slate`)
-   - `HOMEPAGE_HEADER_STYLE` (example: `boxedWidgets`)
-   - `HOMEPAGE_ICON_STYLE` (example: `theme`)
-   - `HOMEPAGE_TARGET` (`_blank`, `_self`, `_top`)
-   - `HOMEPAGE_CARD_BLUR` (example: `xl`)
-   - `HOMEPAGE_BACKGROUND_OPACITY` (0-100)
-   - `HOMEPAGE_DISABLE_INDEXING` (`true`/`false`)
-   - `HOMEPAGE_LANGUAGE` (example: `en`)
-   - `HOMEPAGE_INSTANCE_NAME` (example: `homelab`)
-10. If your `.env` already exists, safely add any new keys from `.env.example` without overwriting values:
-
-   ```bash
-   cd /volume2/docker/docker-compose
-   bash scripts/ops/env-sync-missing-keys.sh --apply
-   ```
 
 ### Portainer
 
@@ -287,13 +238,8 @@ Compose already wires Immich to Postgres and Redis on internal network.
 ### Uptime Kuma
 
 1. Access through NPM proxy (internal port `3001`)
-2. Install API helper once (required by script):
 
-   ```bash
-   python3 -m pip install uptime-kuma-api
-   ```
-
-3. Auto-create all homelab HTTP monitors from `.env`:
+2. Auto-create all homelab HTTP monitors from `.env`:
 
    ```bash
    cd /volume2/docker/docker-compose
@@ -303,12 +249,20 @@ Compose already wires Immich to Postgres and Redis on internal network.
      --apply
    ```
 
+   The script automatically installs the required Python package (`uptime-kuma-api`) on first run.
+
+3. Pre-install optional (to avoid delay on first run):
+
+   ```bash
+   python3 -m pip install uptime-kuma-api
+   ```
+
 4. Optional flags:
    - `--update-existing` updates existing monitor URL/interval/retry settings instead of skipping
    - Group tags are auto-added by default (`Core`, `Downloads`, `Media`, `Utility`)
    - Default tag colors: `Core` blue, `Downloads` amber, `Media` green, `Utility` purple
    - Use `--no-group-tags` if you do not want tags
-5. Optional: run without `--apply` first for a dry-run preview.
+5. Optional: run without `--apply` first for a dry-run preview (does not auto-install package).
 6. Add notifications (Discord, Telegram, email, etc.)
 
 ### Home Assistant

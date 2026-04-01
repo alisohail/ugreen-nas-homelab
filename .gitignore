@@ -9,7 +9,6 @@
 # do not track it.
 config/
 data/
-homepage/
 
 # Runtime logs
 *.log

@@ -67,7 +67,7 @@
   <text class="body" x="790" y="235">Automation: Sonarr, Radarr, Prowlarr</text>
   <text class="body" x="790" y="265">Downloads: qBittorrent, SABnzbd</text>
   <text class="body" x="790" y="295">Photos: Immich</text>
-  <text class="body" x="790" y="325">Utilities: Homepage, Portainer,</text>
+  <text class="body" x="790" y="325">Utilities: Portainer, Duplicati,</text>
   <text class="body" x="790" y="350">Duplicati, Uptime Kuma, Home Assistant</text>
   <text class="small" x="790" y="390">All user-facing apps are reached through the secure entry layer.</text>
 
