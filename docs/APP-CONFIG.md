@@ -239,7 +239,32 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
 1. Access through NPM proxy (internal port `3001`)
 
-2. Auto-create all homelab HTTP monitors from `.env`:
+2. **First-time setup: install pip** (if not already installed):
+
+   ```bash
+   python3 --version  # Check if Python 3 is available
+   python3 -m pip --version  # Check if pip is available
+   ```
+
+   If pip is missing, install it:
+
+   - **Debian/Ubuntu/UGOS (most common):**
+     ```bash
+     sudo apt-get update
+     sudo apt-get install python3-pip
+     ```
+   
+   - **Using Python's built-in:**
+     ```bash
+     python3 -m ensurepip --default-pip
+     ```
+   
+   - **Alpine Linux:**
+     ```bash
+     apk add py3-pip
+     ```
+
+3. Auto-create all homelab HTTP monitors from `.env`:
 
    ```bash
    cd /volume2/docker/docker-compose
@@ -251,19 +276,30 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
    The script automatically installs the required Python package (`uptime-kuma-api`) on first run.
 
-3. Pre-install optional (to avoid delay on first run):
+4. If installation still fails, try these alternatives:
 
-   ```bash
-   python3 -m pip install uptime-kuma-api
-   ```
+   - **User-only install** (no root needed):
+     ```bash
+     python3 -m pip install --user uptime-kuma-api
+     ```
+   
+   - **Using pip3 directly:**
+     ```bash
+     pip3 install uptime-kuma-api
+     ```
+   
+   - **System-wide install** (may need elevated privileges):
+     ```bash
+     sudo python3 -m pip install uptime-kuma-api
+     ```
 
-4. Optional flags:
+5. Optional script flags:
    - `--update-existing` updates existing monitor URL/interval/retry settings instead of skipping
    - Group tags are auto-added by default (`Core`, `Downloads`, `Media`, `Utility`)
    - Default tag colors: `Core` blue, `Downloads` amber, `Media` green, `Utility` purple
    - Use `--no-group-tags` if you do not want tags
-5. Optional: run without `--apply` first for a dry-run preview (does not auto-install package).
-6. Add notifications (Discord, Telegram, email, etc.)
+6. Optional: run without `--apply` first for a dry-run preview (does not auto-install package).
+7. Add notifications (Discord, Telegram, email, etc.)
 
 ### Home Assistant
 

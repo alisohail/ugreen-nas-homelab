@@ -160,6 +160,25 @@ if [ "$SCHEME" != "http" ] && [ "$SCHEME" != "https" ]; then
   exit 1
 fi
 
+# Check if pip is available
+if ! python3 -m pip --version >/dev/null 2>&1; then
+  echo "ERROR: pip is not installed"
+  echo ""
+  echo "Install pip using one of these methods:"
+  echo ""
+  echo "1. Using package manager (Debian/Ubuntu/UGOS):"
+  echo "   sudo apt-get update"
+  echo "   sudo apt-get install python3-pip"
+  echo ""
+  echo "2. Using Python's ensurepip module:"
+  echo "   python3 -m ensurepip --default-pip"
+  echo ""
+  echo "3. If using Alpine Linux:"
+  echo "   apk add py3-pip"
+  echo ""
+  exit 1
+fi
+
 # Check and auto-install Python dependency
 if ! python3 - <<'PY' >/dev/null 2>&1
 import importlib.util
@@ -170,14 +189,35 @@ then
   echo "INFO: Python package 'uptime-kuma-api' not found."
   if [ "$APPLY" = true ]; then
     echo "Installing uptime-kuma-api..."
-    if python3 -m pip install uptime-kuma-api >/dev/null 2>&1; then
-      echo "✓ uptime-kuma-api installed successfully"
-    else
-      echo "ERROR: failed to install uptime-kuma-api"
-      echo "Try installing manually with:"
-      echo "  python3 -m pip install uptime-kuma-api"
+    echo ""
+    
+    # Try installation with detailed output
+    PIP_OUTPUT=$(python3 -m pip install uptime-kuma-api 2>&1) || {
+      PIP_EXIT_CODE=$?
+      echo "ERROR: failed to install uptime-kuma-api (exit code: $PIP_EXIT_CODE)"
+      echo ""
+      echo "=== pip output ==="
+      echo "$PIP_OUTPUT"
+      echo "===================="
+      echo ""
+      echo "Troubleshooting options:"
+      echo ""
+      echo "1. Try installing with --user flag (for user-only install):"
+      echo "   python3 -m pip install --user uptime-kuma-api"
+      echo ""
+      echo "2. Try with pip3 explicitly:"
+      echo "   pip3 install uptime-kuma-api"
+      echo ""
+      echo "3. Check your Python/pip installation:"
+      echo "   python3 --version"
+      echo "   python3 -m pip --version"
+      echo ""
+      echo "4. For system-wide install (may require sudo):"
+      echo "   sudo python3 -m pip install uptime-kuma-api"
+      echo ""
       exit 1
-    fi
+    }
+    echo "✓ uptime-kuma-api installed successfully"
   else
     echo "To skip this check during dry-run, install manually:"
     echo "  python3 -m pip install uptime-kuma-api"
