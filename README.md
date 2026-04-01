@@ -118,7 +118,7 @@ flowchart LR
 
 | Document | Purpose |
 | --- | --- |
-| [SETUP.md](docs/SETUP.md) | Full Step 1–11 beginner guide with networking lookup help |
+| [SETUP.md](docs/SETUP.md) | Full Step 1–10 beginner guide with networking lookup help |
 | [APP-CONFIG.md](docs/APP-CONFIG.md) | App-by-app configuration with value/key lookup tips |
 | [OPERATIONS.md](docs/OPERATIONS.md) | Daily operations, restarts, validation, and troubleshooting |
 | [BACKUP.md](docs/BACKUP.md) | Backup, restore, and recovery workflow |
