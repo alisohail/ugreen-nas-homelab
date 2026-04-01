@@ -59,6 +59,16 @@ cd /volume2/docker/docker-compose
 bash scripts/ops/safe-recreate-container.sh npm
 ```
 
+If it still fails after retries, use this last-resort daemon reset and retry:
+
+```bash
+sudo systemctl restart docker
+cd /volume2/docker/docker-compose
+bash scripts/ops/safe-recreate-container.sh npm
+```
+
+Note: restarting Docker briefly interrupts all containers.
+
 ## 3. VPN and Download Stack
 
 ### VPN not connecting (Gluetun)

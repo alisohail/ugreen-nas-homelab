@@ -41,6 +41,47 @@ get_env_value() {
   ' "$ENV_FILE"
 }
 
+normalize_pihole_permissions() {
+  local ssd_root config_root pihole_base puid pgid
+  local pihole_dir dnsmasq_dir
+
+  if ! is_target_container "pihole"; then
+    return 0
+  fi
+
+  ssd_root="$(get_env_value SSD_VOLUME_ROOT)"
+  config_root="$(get_env_value CONFIG_ROOT)"
+  puid="$(get_env_value PUID)"
+  pgid="$(get_env_value PGID)"
+
+  [ -z "$ssd_root" ] && ssd_root="/volume2"
+  [ -z "$config_root" ] && config_root="/docker/config"
+  [ -z "$puid" ] && puid="1000"
+  [ -z "$pgid" ] && pgid="1000"
+
+  pihole_base="${ssd_root}${config_root}/pihole"
+  pihole_dir="${pihole_base}/etc-pihole"
+  dnsmasq_dir="${pihole_base}/etc-dnsmasq.d"
+
+  if [ ! -d "$pihole_base" ]; then
+    return 0
+  fi
+
+  echo "Normalizing Pi-hole permissions at: $pihole_base"
+
+  # Recover from mode 000 directories first so recursive operations can traverse.
+  chmod 755 "$pihole_base" 2>/dev/null || true
+  [ -d "$pihole_dir" ] && chmod 755 "$pihole_dir" 2>/dev/null || true
+  [ -d "$dnsmasq_dir" ] && chmod 755 "$dnsmasq_dir" 2>/dev/null || true
+
+  chown -R "${puid}:${pgid}" "$pihole_base" 2>/dev/null || true
+
+  if command -v find >/dev/null 2>&1; then
+    find "$pihole_base" -type d -exec chmod 755 {} + 2>/dev/null || true
+    find "$pihole_base" -type f -exec chmod 644 {} + 2>/dev/null || true
+  fi
+}
+
 require_command docker
 
 if [ ! -f "$ENV_FILE" ] || [ ! -f "$SECRETS_FILE" ]; then
@@ -188,6 +229,15 @@ compose_up_with_retries() {
         attempt=$((attempt + 1))
         continue
       fi
+
+      echo ""
+      echo "Last-resort recovery if this keeps failing:"
+      if command -v systemctl >/dev/null 2>&1; then
+        echo "  sudo systemctl restart docker"
+      else
+        echo "  restart the Docker service/daemon from your NAS UI or init system"
+      fi
+      echo "  then rerun: bash scripts/ops/safe-recreate-container.sh ${containers[*]}"
     fi
 
     echo "ERROR: failed to recreate container(s): ${containers[*]}"
@@ -204,6 +254,8 @@ echo ""
 if [ "$pause_automation" = true ]; then
   pause_automation_containers
 fi
+
+normalize_pihole_permissions
 
 docker rm -f "${containers[@]}" 2>/dev/null || true
 
