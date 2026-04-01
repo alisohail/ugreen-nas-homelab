@@ -51,11 +51,13 @@ services:
   duplicati:
     image: lscr.io/linuxserver/duplicati:${DUPLICATI_IMAGE_TAG:-latest}
     container_name: duplicati
+    user: "0:0"
     networks:
       - proxy
     environment:
-      - PUID=${PUID}
-      - PGID=${PGID}
+      # Run as root to avoid NAS ACL mismatches on local backup destinations.
+      - PUID=0
+      - PGID=0
       - SETTINGS_ENCRYPTION_KEY=${DUPLICATI_SETTINGS_ENCRYPTION_KEY}
       - ENABLE_HTTPS=false
     # WebSocket is enabled by default for the HTML5 web interface

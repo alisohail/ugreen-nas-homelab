@@ -769,6 +769,12 @@ Create the directories that Duplicati will use for backup sources and local back
 
 ```bash
 
+# Docker configs and compose files (should already exist, but ensure they do)
+mkdir -p /volume2/docker/config /volume2/docker/docker-compose/compose
+
+# Media library (replace /volume1/docker-media/data/media with your actual MEDIA_ROOT if different)
+mkdir -p /volume1/docker-media/data/media
+
 # Photos library (replace /volume1/photos with your actual PHOTOS_ROOT if different)
 mkdir -p /volume1/photos
 
@@ -789,7 +795,14 @@ If you use different volumes or paths, adjust the commands above to match your s
 
 **Step 2: Set permissions (optional)**
 
-If Duplicati has trouble reading these directories, ensure they are readable:
+If Duplicati has trouble creating folders in `/backups`, run these first:
+
+```bash
+chown -R 1000:1000 /volume1/nas-backup
+chmod -R 775 /volume1/nas-backup
+```
+
+Then ensure all backup paths are readable:
 
 ```bash
 chmod -R 755 /volume2/docker/config
