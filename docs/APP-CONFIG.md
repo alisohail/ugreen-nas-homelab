@@ -239,13 +239,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
 1. Access through NPM proxy (internal port `3001`)
 
-2. Install the Python package that the script needs for `--apply` mode:
-
-   ```bash
-   python3 -m pip install uptime-kuma-api
-     ```
-
-3. Run the monitor import script:
+2. Run the monitor import script:
 
    ```bash
    cd /volume2/docker/docker-compose
@@ -255,9 +249,18 @@ Compose already wires Immich to Postgres and Redis on internal network.
      --apply
    ```
 
+3. On first `--apply`, the script creates its own private Python environment under `/volume2/docker/docker-compose/.script-venvs/uptime-kuma-add-all-monitors` and installs the API helper there.
+
+   This avoids changing UGOS system packages.
+
 4. Why this dependency exists: Uptime Kuma monitor create/update automation uses a Socket.IO API, so there is no practical dependency-free `curl`-only version of this script.
 
-5. If your NAS Python cannot install the package cleanly, use one of these simpler fallback options:
+5. If your NAS Python is too minimal and the private environment cannot be created, try these safer fallback options:
+
+   - **Try Python's built-in pip bootstrap** if available:
+     ```bash
+     python3 -m ensurepip --default-pip
+     ```
 
    - **Run the script from another Linux machine** that already has Python 3 + pip, while pointing at your NAS Uptime Kuma URL:
      ```bash

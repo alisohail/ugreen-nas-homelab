@@ -7,6 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 DEFAULT_ENV_FILE="$PROJECT_DIR/.env"
 FALLBACK_ENV_FILE="$PROJECT_DIR/.env.example"
+LOCAL_VENV_DIR="$PROJECT_DIR/.script-venvs/uptime-kuma-add-all-monitors"
 
 ENV_FILE=""
 APPLY=false
@@ -22,6 +23,7 @@ IGNORE_TLS=false
 INSECURE=false
 UPDATE_EXISTING=false
 GROUP_TAGS=true
+RUNTIME_PYTHON="python3"
 
 usage() {
   cat <<'EOF'
@@ -56,7 +58,7 @@ Optional:
   -h, --help               Show this help
 
 Notes:
-- Requires Python 3 and the uptime-kuma-api package for --apply mode.
+- Requires Python 3. On first --apply, the script creates an isolated local Python environment under .script-venvs/ and installs uptime-kuma-api there.
 - Uptime Kuma monitor create/update automation is not dependency-free because the server API is Socket.IO based, not a simple curl-friendly REST endpoint.
 - Existing monitors with the same name are skipped unless --update-existing is set.
 EOF
@@ -76,6 +78,89 @@ require_command() {
     echo "ERROR: required command '$1' is not available"
     exit 1
   fi
+}
+
+python_has_module() {
+  local python_bin="$1"
+  local module_name="$2"
+
+  "$python_bin" - <<PY >/dev/null 2>&1
+import importlib.util
+import sys
+sys.exit(0 if importlib.util.find_spec('$module_name') else 1)
+PY
+}
+
+ensure_runtime_python() {
+  local venv_python="$LOCAL_VENV_DIR/bin/python"
+  local output=""
+  local exit_code=0
+
+  if [ "$APPLY" = false ]; then
+    RUNTIME_PYTHON="python3"
+    return
+  fi
+
+  if python_has_module "python3" "uptime_kuma_api"; then
+    RUNTIME_PYTHON="python3"
+    return
+  fi
+
+  if [ ! -x "$venv_python" ]; then
+    echo "INFO: creating isolated Python environment for Uptime Kuma automation..."
+    mkdir -p "$(dirname "$LOCAL_VENV_DIR")"
+
+    output="$(python3 -m venv "$LOCAL_VENV_DIR" 2>&1)" || {
+      exit_code=$?
+      echo "ERROR: failed to create local Python environment (exit code: $exit_code)"
+      echo ""
+      if [ -n "$output" ]; then
+        echo "=== python output ==="
+        echo "$output"
+        echo "====================="
+        echo ""
+      fi
+      echo "This script avoids changing UGOS system packages."
+      echo "If your NAS Python is too minimal, try one of these safer options:"
+      echo "  1. If available, enable bundled pip: python3 -m ensurepip --default-pip"
+      echo "  2. Run this script from another Linux machine against your NAS Uptime Kuma URL"
+      echo "  3. Add the monitors manually in the Uptime Kuma UI"
+      exit 1
+    }
+  fi
+
+  if ! "$venv_python" -m pip --version >/dev/null 2>&1; then
+    echo "ERROR: local Python environment was created without pip"
+    echo ""
+    echo "This script avoids changing UGOS system packages."
+    echo "If available, try:"
+    echo "  $venv_python -m ensurepip --upgrade"
+    echo ""
+    echo "If that still fails, run this script from another Linux machine or add monitors manually."
+    exit 1
+  fi
+
+  if ! python_has_module "$venv_python" "uptime_kuma_api"; then
+    echo "INFO: installing uptime-kuma-api into local script environment..."
+    output="$("$venv_python" -m pip install uptime-kuma-api 2>&1)" || {
+      exit_code=$?
+      echo "ERROR: failed to install uptime-kuma-api in local environment (exit code: $exit_code)"
+      echo ""
+      echo "=== pip output ==="
+      echo "$output"
+      echo "=================="
+      echo ""
+      echo "This script avoids changing UGOS system packages."
+      echo "Try these safer options instead:"
+      echo "  1. Retry later if the NAS temporarily has no internet/DNS"
+      echo "  2. If available, enable bundled pip: $venv_python -m ensurepip --upgrade"
+      echo "  3. Run this script from another Linux machine with Python 3 + pip"
+      exit 1
+    }
+    echo "OK: local runtime dependency installed"
+  fi
+
+  RUNTIME_PYTHON="$venv_python"
 }
 
 load_env_file() {
@@ -161,23 +246,7 @@ if [ "$SCHEME" != "http" ] && [ "$SCHEME" != "https" ]; then
   exit 1
 fi
 
-if [ "$APPLY" = true ]; then
-  if ! python3 - <<'PY' >/dev/null 2>&1
-import importlib.util
-import sys
-sys.exit(0 if importlib.util.find_spec('uptime_kuma_api') else 1)
-PY
-  then
-    echo "ERROR: missing Python package 'uptime-kuma-api'"
-    echo ""
-    echo "Install it first, then re-run this script with --apply."
-    echo "If your NAS Python cannot install packages cleanly, use dry-run mode and add monitors manually."
-    echo ""
-    echo "Dry-run command:"
-    echo "  bash scripts/ops/uptime-kuma-add-all-monitors.sh"
-    exit 1
-  fi
-fi
+ensure_runtime_python
 
 MONITORS_JSON=$(cat <<EOF
 [
@@ -236,7 +305,7 @@ export UK_SSL_VERIFY="$([ "$INSECURE" = true ] && echo false || echo true)"
 export UK_UPDATE_EXISTING="$UPDATE_EXISTING"
 export UK_GROUP_TAGS="$GROUP_TAGS"
 
-python3 - <<'PY'
+"$RUNTIME_PYTHON" - <<'PY'
 import json
 import os
 import sys

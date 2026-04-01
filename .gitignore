@@ -9,6 +9,7 @@
 # do not track it.
 config/
 data/
+.script-venvs/
 
 # Runtime logs
 *.log
