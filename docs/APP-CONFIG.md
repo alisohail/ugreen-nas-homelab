@@ -6,24 +6,32 @@ Your stack is running. This guide walks through configuring each app so everythi
 
 ## Table of Contents
 
-1. [Before You Start (Beginner Notes)](#1-before-you-start-beginner-notes)
-2. [Configuration Order](#2-configuration-order)
-3. [Path Model Used by This Stack](#3-path-model-used-by-this-stack)
-4. [Jellyfin](#4-jellyfin)
-5. [qBittorrent](#5-qbittorrent)
-6. [SABnzbd (Optional)](#6-sabnzbd-optional)
-7. [Sonarr](#7-sonarr)
-8. [Radarr](#8-radarr)
-9. [Prowlarr](#9-prowlarr)
-10. [Overseerr](#10-overseerr)
-11. [Bazarr](#11-bazarr)
-12. [Immich](#12-immich)
-13. [Pi-hole](#13-pi-hole)
-14. [Nginx Proxy Manager](#14-nginx-proxy-manager)
-15. [Utility Apps](#15-utility-apps)
-16. [Troubleshooting Quick Checks](#16-troubleshooting-quick-checks)
+1. [Troubleshooting Guide](#1-troubleshooting-guide)
+2. [Before You Start (Beginner Notes)](#2-before-you-start-beginner-notes)
+3. [Configuration Order](#3-configuration-order)
+4. [Path Model Used by This Stack](#4-path-model-used-by-this-stack)
+5. [Jellyfin](#5-jellyfin)
+6. [qBittorrent](#6-qbittorrent)
+7. [SABnzbd (Optional)](#7-sabnzbd-optional)
+8. [Sonarr](#8-sonarr)
+9. [Radarr](#9-radarr)
+10. [Prowlarr](#10-prowlarr)
+11. [Overseerr](#11-overseerr)
+12. [Bazarr](#12-bazarr)
+13. [Immich](#13-immich)
+14. [Pi-hole](#14-pi-hole)
+15. [Nginx Proxy Manager](#15-nginx-proxy-manager)
+16. [Utility Apps](#16-utility-apps)
 
-## 1. Before You Start (Beginner Notes)
+## 1. Troubleshooting Guide
+
+If an app setup step fails, do not guess. Go straight to the dedicated troubleshooting guide:
+
+- [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
+
+Use that page for app-specific errors, connectivity failures, restart-loop diagnosis, and reset procedures.
+
+## 2. Before You Start (Beginner Notes)
 
 **Keep this simple rule in mind:**
 
@@ -32,7 +40,7 @@ Your stack is running. This guide walks through configuring each app so everythi
   - Open http://`NAS_IP`:81
   - Navigate to the **Host proxy** page for all service URLs
 
-## 2. Configuration Order
+## 3. Configuration Order
 
 Follow this order to avoid circular setup issues:
 
@@ -47,7 +55,7 @@ Follow this order to avoid circular setup issues:
 9. Immich (photos)
 10. Utility apps (Homepage, Portainer, Duplicati, Uptime Kuma, Home Assistant)
 
-## 3. Path Model Used by This Stack
+## 4. Path Model Used by This Stack
 
 **Shared mount root for all downloader and ARR apps:**
 
@@ -66,7 +74,7 @@ Follow this order to avoid circular setup issues:
 
 ✓ **Hardlink-friendly** | ✓ **Matches TRaSH guidance** | ✓ **Efficient storage**
 
-## 4. Jellyfin
+## 5. Jellyfin
 
 **Access:** `http://NAS_IP:JELLYFIN_PORT` (default: `http://NAS_IP:8096`)
 
@@ -77,7 +85,7 @@ Follow this order to avoid circular setup issues:
 3. Dashboard → Libraries → Enable "Scan automatically on changes"
 4. Optional: Enable hardware transcoding in settings for remote playback
 
-## 5. qBittorrent
+## 6. qBittorrent
 
 1. Access: via your NPM proxied hostname only (recommended, for example `https://<SUBDOMAIN_QBITTORRENT>.<DOMAIN_NAME>`). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Get temporary password:
@@ -100,23 +108,8 @@ After qBittorrent is configured, verify it is still behind the VPN:
 bash scripts/ops/vpn-leak-test.sh
 ```
 
-### Troubleshooting: "Unauthorized" WebUI Error
 
-**Issue:** qBittorrent WebUI shows **Unauthorized** when accessed through NPM
-
-**Fix:**
-
-```bash
-bash scripts/ops/fix-qbittorrent-webui.sh --restart
-```
-
-**What happens:**
-- Container is stopped (critical: qBittorrent overwrites config on shutdown)
-- `WebUI\HostHeaderValidation=false` is added to config
-- Timestamped backup is created
-- Container restarts
-
-## 6. SABnzbd (Optional)
+## 7. SABnzbd (Optional)
 
 1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Run setup wizard with your provider credentials.
@@ -127,46 +120,8 @@ bash scripts/ops/fix-qbittorrent-webui.sh --restart
 
 Do not use relative paths in SABnzbd folders.
 
-### Troubleshooting: "Access Denied - Hostname Verification Failed"
 
-**Issue:** NPM proxy shows hostname verification errors
-
-**Quick fix:** Add hostname to `.env` and recreate:
-
-```bash
-# Edit .env and add/update:
-SABnzbd_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>
-
-# Recreate container
-docker compose -f /volume2/docker/compose/base.yml \
-   -f /volume2/docker/compose/core.yml \
-   -f /volume2/docker/compose/media.yml \
-   up -d --force-recreate sabnzbd
-```
-
-**Manual config edit** (if still failing):
-
-```bash
-# Check current setting
-docker exec sabnzbd grep '^host_whitelist' /config/sabnzbd.ini
-
-# Update (single hostname)
-docker exec sabnzbd sed -i \
-   's/^host_whitelist.*/host_whitelist = myapp.domain.com/' \
-   /config/sabnzbd.ini
-
-# Update (multiple hostnames)
-docker exec sabnzbd sed -i \
-   's/^host_whitelist.*/host_whitelist = app1.domain.com,app2.domain.com/' \
-   /config/sabnzbd.ini
-
-# Restart
-docker restart sabnzbd
-```
-
-**Note:** SABnzbd does not support wildcards (`*`). List each allowed hostname explicitly.
-
-## 7. Sonarr
+## 8. Sonarr
 
 1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Create admin user if prompted.
@@ -179,7 +134,7 @@ docker restart sabnzbd
 6. Enable rename episodes and configure naming profile of your preference.
 7. Optional but recommended: enable NFO metadata in Metadata settings.
 
-## 8. Radarr
+## 9. Radarr
 
 1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Create admin user if prompted.
@@ -192,7 +147,7 @@ docker restart sabnzbd
 6. Enable rename movies and configure naming profile.
 7. Optional but recommended: enable NFO metadata.
 
-## 9. Prowlarr
+## 10. Prowlarr
 
 1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Add indexers (torrent and optional usenet).
@@ -204,7 +159,7 @@ docker restart sabnzbd
 5. Use each app API key from Sonarr and Radarr (Settings -> General -> Security).
 6. Run Sync App Indexers.
 
-## 10. Overseerr
+## 11. Overseerr
 
 1. Access: via the NPM proxied hostname only (no host port is published — accessible exclusively through NPM).
 2. Sign in with Jellyfin.
@@ -218,7 +173,7 @@ docker restart sabnzbd
 
 If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/Radarr matching metadata.
 
-## 11. Bazarr
+## 12. Bazarr
 
 1. Access: via the NPM proxied hostname only (no host port is published — accessible exclusively through NPM).
 2. Enable authentication.
@@ -229,7 +184,7 @@ If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/R
 5. Add subtitle providers and test credentials.
 6. Optionally enable subtitle synchronization.
 
-## 12. Immich
+## 13. Immich
 
 1. Access: `http://NAS_IP:IMMICH_SERVER_PORT` (from `.env`, default `http://NAS_IP:2283`).
 2. Create admin account.
@@ -241,19 +196,19 @@ If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/R
 
 Compose already wires Immich to Postgres and Redis on internal network.
 
-## 13. Pi-hole
+## 14. Pi-hole
 
 1. Access: `http://PIHOLE_MACVLAN_IP/admin` (`PIHOLE_MACVLAN_IP` from `.env`).
 2. Login with PIHOLE_PASSWORD from your secrets file.
 3. Optionally Set upstream DNS providers.
 4. Set router DHCP DNS to Pi-hole IP for whole-LAN ad blocking.
 
-## 14. Nginx Proxy Manager
+## 15. Nginx Proxy Manager
 
 1. Access: `http://NAS_IP:81` (NPM admin port is fixed to `81` in this stack).
 2. Change default admin credentials immediately.
 
-## 15. Utility Apps
+## 16. Utility Apps
 
 ---
 
@@ -263,7 +218,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 2. Generate config files from your `.env` values:
 
    ```bash
-   cd /volume2/docker
+   cd /volume2/docker/docker-compose
    bash scripts/ops/generate-homepage-bookmarks.sh \
      --output-dir /volume2/docker/config/homepage \
      --apply
@@ -302,7 +257,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 10. If your `.env` already exists, safely add any new keys from `.env.example` without overwriting values:
 
    ```bash
-   cd /volume2/docker
+   cd /volume2/docker/docker-compose
    bash scripts/ops/env-sync-missing-keys.sh --apply
    ```
 
@@ -338,7 +293,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 3. Auto-create all homelab HTTP monitors from `.env`:
 
    ```bash
-   cd /volume2/docker
+   cd /volume2/docker/docker-compose
    bash scripts/ops/uptime-kuma-add-all-monitors.sh \
      --kuma-username admin \
      --kuma-password 'YOUR_UPTIME_KUMA_PASSWORD' \
@@ -360,7 +315,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 3. Configure trusted proxy for NPM:
 
    ```bash
-   cd /volume2/docker
+   cd /volume2/docker/docker-compose
    bash scripts/ops/fix-homeassistant-proxy.sh \
      --config-file config/homeassistant/configuration.yaml \
      --proxies 172.20.0.11 \
@@ -369,14 +324,3 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
    💡 **Tip:** Use `NPM_VIRTUAL_IP` value from `.env` if you customized it
 
-
-## 16. Troubleshooting Quick Checks
-
-**Problem** | **Check** | **Solution**
---- | --- | ---
-ARR imports fail or copy instead of hardlink | Root folders use `/data/media`? | Path must be `/data/media`, not local paths
-Overseerr can't reach Sonarr/Radarr | Connection hostname | Use `gluetun` host, not `localhost`
-Sonarr/Radarr can't reach qBittorrent | Connection hostname | Use `localhost:8085` from within vpn network
-Prowlarr can't use FlareSolverr | FlareSolverr URL | Must be `http://localhost:8191`
-Home Assistant unreachable via NPM | Forward target | Use `NAS_IP:8123` (host networking)
-NPM recreate fails with "Address already in use" | Docker restart race during remove/recreate | Run `bash scripts/ops/safe-recreate-container.sh npm` (auto-pauses deunhealth/watchtower)

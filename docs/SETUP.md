@@ -79,7 +79,7 @@ If you do not, use the same volume later in the env setup.
 | Volume | Used for |
 | --- | --- |
 | `/volume1` | media library, photos, backups | Usually your HDD
-| `/volume2` | Docker config and this repo | Usually your SSD
+| `/volume2` | Docker parent folder (`/volume2/docker/docker-compose` repo + `/volume2/docker/config` app state) | Usually your SSD
 
 ## 2. Step 2 - Copy Files To The NAS
 
@@ -101,21 +101,21 @@ Recommended install paths:
 Recommended (clone with git):
 
 ```bash
-mkdir -p /volume2
-cd /volume2
-git clone https://github.com/alisohail/ugreen-nas-homelab.git docker
+mkdir -p /volume2/docker
 cd /volume2/docker
+git clone https://github.com/alisohail/ugreen-nas-homelab.git docker-compose
+cd /volume2/docker/docker-compose
 ```
 
 If you have done this step, skip to Step 2C.
 
 ### 2B) OPTION 2: Manually Copying Files
-If `git` is not available on your NAS, you can still copy files manually/SCP as long as the final path is exactly `/volume2/docker`.
+If `git` is not available on your NAS, you can still copy files manually/SCP as long as the final path is exactly `/volume2/docker/docker-compose`.
 
 Expected layout:
 
 ```text
-/volume2/docker/
+/volume2/docker/docker-compose/
 |- compose/
 |- docs/
 |- scripts/
@@ -140,7 +140,7 @@ chmod +x ./scripts/*.sh ./scripts/ops/*.sh
 
 Create the env files and secure the secrets file:
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 cp .env.example .env
 cp .secrets.env.example .secrets.env
 chmod 600 .secrets.env
@@ -166,7 +166,7 @@ If you want the easiest path, use the helper script first:
 This command runs a dry run and shows which network IPs it will use based on your LAN settings:
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 bash scripts/env-network-autofill.sh
 ```
 
@@ -184,8 +184,8 @@ It checks candidate IPs against local interface addresses, ping replies, and nei
 After that, open both files and review them:
 
 ```bash
-nano /volume2/docker/.env
-nano /volume2/docker/.secrets.env
+nano /volume2/docker/docker-compose/.env
+nano /volume2/docker/docker-compose/.secrets.env
 ```
 
 For default or expected key values, go to Step 3D.
@@ -212,8 +212,8 @@ If your router uses a different subnet (for example `192.168.1.x`), replace all 
 Then edit both files manually:
 
 ```bash
-nano /volume2/docker/.env
-nano /volume2/docker/.secrets.env
+nano /volume2/docker/docker-compose/.env
+nano /volume2/docker/docker-compose/.secrets.env
 ```
 
 If you use the manual path, the reference tables in Step 3D below tell you what each value means and where to find it.
@@ -228,19 +228,19 @@ If you use the manual path, the reference tables in Step 3D below tell you what 
 
 | Variable | What it means | How to find it | Command example | Example |
 | --- | --- | --- | --- | --- |
-| `TZ` | Time zone for all containers | Match your city format from IANA TZ database | `grep '^TZ=' /volume2/docker/.env` | `TZ=America/Toronto` |
-| `COMPOSE_PROJECT_NAME` | Compose project namespace used by scripts | Keep `homelab`, or set a custom project name | `grep '^COMPOSE_PROJECT_NAME=' /volume2/docker/.env` | `COMPOSE_PROJECT_NAME=homelab` |
-| `DOMAIN_NAME` | Base domain used by DNS/NPM helper scripts | Your DNS zone root (no protocol), for example `domain.com` | `grep '^DOMAIN_NAME=' /volume2/docker/.env` | `DOMAIN_NAME=domain.com` |
-| `SUBDOMAIN_*` | App hostname prefixes used by DNS/NPM helper scripts | Set to your preferred names (for example `SUBDOMAIN_JELLYFIN=tvmedia` or `SUBDOMAIN_SONARR=sonarr.download`) | `grep '^SUBDOMAIN_' /volume2/docker/.env` | `SUBDOMAIN_JELLYFIN=tvmedia` |
-| `HOMEPAGE_ALLOWED_HOSTS` | Hostname(s) Homepage accepts through reverse proxy | Use your Homepage URL host (comma-separated if multiple) | `grep '^HOMEPAGE_ALLOWED_HOSTS=' /volume2/docker/.env` | `HOMEPAGE_ALLOWED_HOSTS=<SUBDOMAIN_HOMEPAGE>.<DOMAIN_NAME>` |
-| `SABNZBD_HOST_WHITELIST` | Hostname(s) SABnzbd accepts through reverse proxy | Use your SABnzbd URL host (comma-separated if multiple) | `grep '^SABNZBD_HOST_WHITELIST=' /volume2/docker/.env` | `SABNZBD_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>` |
-| `LAN_PARENT` | NAS network interface | Interface used by default route (often `eth0`) | `grep '^LAN_PARENT=' /volume2/docker/.env` | `LAN_PARENT=eth0` |
-| `MACVLAN_SUBNET` | Your home network block | LAN subnet on your home router | `grep '^MACVLAN_SUBNET=' /volume2/docker/.env` | `MACVLAN_SUBNET=192.168.68.0/24` |
-| `MACVLAN_GATEWAY` | Router IP | Usually the default gateway | `grep '^MACVLAN_GATEWAY=' /volume2/docker/.env` | `MACVLAN_GATEWAY=192.168.68.1` |
-| `LAN_SUBNET` | LAN range Gluetun should allow | Usually same as `MACVLAN_SUBNET` in this stack | `grep '^LAN_SUBNET=' /volume2/docker/.env` | `LAN_SUBNET=192.168.68.0/24` |
-| `MACVLAN_IP_RANGE` | Reserved block for macvlan IPs | Pick small range outside DHCP pool, then confirm saved value | `grep '^MACVLAN_IP_RANGE=' /volume2/docker/.env` | `MACVLAN_IP_RANGE=192.168.68.240/28` |
-| `PIHOLE_MACVLAN_IP` | Pi-hole fixed IP | Any free IP inside `MACVLAN_IP_RANGE` | `grep '^PIHOLE_MACVLAN_IP=' /volume2/docker/.env` | `PIHOLE_MACVLAN_IP=192.168.68.241` |
-| `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP on LAN (not used by other devices) | `grep '^HOST_MACVLAN_IP=' /volume2/docker/.env` | `HOST_MACVLAN_IP=192.168.68.239` |
+| `TZ` | Time zone for all containers | Match your city format from IANA TZ database | `grep '^TZ=' /volume2/docker/docker-compose/.env` | `TZ=America/Toronto` |
+| `COMPOSE_PROJECT_NAME` | Compose project namespace used by scripts | Keep `homelab`, or set a custom project name | `grep '^COMPOSE_PROJECT_NAME=' /volume2/docker/docker-compose/.env` | `COMPOSE_PROJECT_NAME=homelab` |
+| `DOMAIN_NAME` | Base domain used by DNS/NPM helper scripts | Your DNS zone root (no protocol), for example `domain.com` | `grep '^DOMAIN_NAME=' /volume2/docker/docker-compose/.env` | `DOMAIN_NAME=domain.com` |
+| `SUBDOMAIN_*` | App hostname prefixes used by DNS/NPM helper scripts | Set to your preferred names (for example `SUBDOMAIN_JELLYFIN=tvmedia` or `SUBDOMAIN_SONARR=sonarr.download`) | `grep '^SUBDOMAIN_' /volume2/docker/docker-compose/.env` | `SUBDOMAIN_JELLYFIN=tvmedia` |
+| `HOMEPAGE_ALLOWED_HOSTS` | Hostname(s) Homepage accepts through reverse proxy | Use your Homepage URL host (comma-separated if multiple) | `grep '^HOMEPAGE_ALLOWED_HOSTS=' /volume2/docker/docker-compose/.env` | `HOMEPAGE_ALLOWED_HOSTS=<SUBDOMAIN_HOMEPAGE>.<DOMAIN_NAME>` |
+| `SABNZBD_HOST_WHITELIST` | Hostname(s) SABnzbd accepts through reverse proxy | Use your SABnzbd URL host (comma-separated if multiple) | `grep '^SABNZBD_HOST_WHITELIST=' /volume2/docker/docker-compose/.env` | `SABNZBD_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>` |
+| `LAN_PARENT` | NAS network interface | Interface used by default route (often `eth0`) | `grep '^LAN_PARENT=' /volume2/docker/docker-compose/.env` | `LAN_PARENT=eth0` |
+| `MACVLAN_SUBNET` | Your home network block | LAN subnet on your home router | `grep '^MACVLAN_SUBNET=' /volume2/docker/docker-compose/.env` | `MACVLAN_SUBNET=192.168.68.0/24` |
+| `MACVLAN_GATEWAY` | Router IP | Usually the default gateway | `grep '^MACVLAN_GATEWAY=' /volume2/docker/docker-compose/.env` | `MACVLAN_GATEWAY=192.168.68.1` |
+| `LAN_SUBNET` | LAN range Gluetun should allow | Usually same as `MACVLAN_SUBNET` in this stack | `grep '^LAN_SUBNET=' /volume2/docker/docker-compose/.env` | `LAN_SUBNET=192.168.68.0/24` |
+| `MACVLAN_IP_RANGE` | Reserved block for macvlan IPs | Pick small range outside DHCP pool, then confirm saved value | `grep '^MACVLAN_IP_RANGE=' /volume2/docker/docker-compose/.env` | `MACVLAN_IP_RANGE=192.168.68.240/28` |
+| `PIHOLE_MACVLAN_IP` | Pi-hole fixed IP | Any free IP inside `MACVLAN_IP_RANGE` | `grep '^PIHOLE_MACVLAN_IP=' /volume2/docker/docker-compose/.env` | `PIHOLE_MACVLAN_IP=192.168.68.241` |
+| `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP on LAN (not used by other devices) | `grep '^HOST_MACVLAN_IP=' /volume2/docker/docker-compose/.env` | `HOST_MACVLAN_IP=192.168.68.239` |
 
 
 ### 3E) Secrets `.secrets.env` values
@@ -311,7 +311,7 @@ If Tailscale keeps asking to re-authenticate, common causes are:
 Run:
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 sudo bash scripts/docker-macvlan-init.sh --install
 ```
 
@@ -320,7 +320,7 @@ Verify:
 ```bash
 ip addr show macvlan-host
 ip route show dev macvlan-host
-cat /volume2/docker/macvlan-status.log
+cat /volume2/docker/docker-compose/macvlan-status.log
 ```
 
 Expected result:
@@ -339,7 +339,7 @@ If this fails:
 Run:
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 bash scripts/compose.validate.sh
 ```
 
@@ -356,7 +356,7 @@ What this catches:
 Run:
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 sudo bash scripts/docker-compose-up.sh
 ```
 
@@ -381,7 +381,7 @@ Tip:
 Check health:
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 bash scripts/ops/container-health.sh
 ```
 
@@ -446,7 +446,7 @@ Choose one of the options below:
 **Option 1) Automate Using Script:** 
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 bash scripts/ops/pihole-dns-setup.sh \
   --nas-ip NAS_IP \
   --pihole-password 'PIHOLE_PASSWORD' \
@@ -588,7 +588,7 @@ You have two options:
 **Option 1) Automate Using Script:**
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 bash scripts/ops/add-all-proxy-dns-hosts.sh \
   --dns-target NAS_IP \
   --npm-email NPM_ADMIN_EMAIL \
@@ -641,7 +641,7 @@ Goal:
 Before you start:
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 grep -E '^(COMPOSE_PROJECT_NAME|LAN_SUBNET|MACVLAN_SUBNET|PIHOLE_MACVLAN_IP|HOST_MACVLAN_IP)=' .env
 docker exec tailscale tailscale status
 ```
@@ -663,7 +663,7 @@ docker exec tailscale tailscale status
 Optional helper (recommended):
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 bash scripts/ops/tailscale-setup.sh
 bash scripts/ops/tailscale-setup.sh --apply
 ```
@@ -712,7 +712,7 @@ Common issues and fixes:
 If remote access still fails after Tailscale setup, check NPM and container health again:
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 bash scripts/ops/container-health.sh
 docker logs --tail 80 npm
 ```
@@ -722,7 +722,7 @@ docker logs --tail 80 npm
 ### 8A) Verify VPN kill switch
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 bash scripts/ops/vpn-leak-test.sh
 ```
 
@@ -748,7 +748,7 @@ Tip:
 ### 8C) Verify backup readiness
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 bash scripts/ops/backup-verify.sh
 ```
 
@@ -758,7 +758,7 @@ Recommended jobs:
 
 | Job | Source |
 | --- | --- |
-| `docker-configs` | `/volume2/docker/config`, `/volume2/docker/compose`, `/volume2/docker/.env` |
+| `docker-configs` | `/volume2/docker/config`, `/volume2/docker/docker-compose/compose`, `/volume2/docker/docker-compose/.env` |
 | `photos-library` | your `PHOTOS_ROOT`, example: `/volume1/photos` |
 | `media-library` | your media path under `MEDIA_ROOT`, example: `/volume1/docker-media/data/media` |
 

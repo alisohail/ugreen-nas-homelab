@@ -58,7 +58,7 @@ bash scripts/ops/backup-verify.sh
 Once the stack is working well, export the currently running tags:
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 bash scripts/ops/print-image-lock-env.sh
 ```
 
@@ -151,7 +151,7 @@ Service name reference (use these exact names with `scripts/docker-compose-resta
 Example:
 
 ```bash
-nano /volume2/docker/.env
+nano /volume2/docker/docker-compose/.env
 bash scripts/compose.validate.sh
 bash scripts/ops/container-health.sh
 bash scripts/docker-compose-restart.sh

@@ -150,7 +150,7 @@ Remember:
 Always run:
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 bash scripts/compose.validate.sh
 ```
 

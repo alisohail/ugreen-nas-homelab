@@ -1,0 +1,133 @@
+# Troubleshooting Guide
+
+Return to [README](../README.md).
+
+Use this guide when something is broken and you need fast diagnosis and fixes.
+
+## Table of Contents
+
+1. [Quick Triage](#1-quick-triage)
+2. [Core Services](#2-core-services)
+3. [VPN and Download Stack](#3-vpn-and-download-stack)
+4. [App Proxy Issues](#4-app-proxy-issues)
+5. [App Connectivity Checks](#5-app-connectivity-checks)
+6. [Last Resort Reset](#6-last-resort-reset)
+
+## 1. Quick Triage
+
+Start here first:
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/container-health.sh
+docker ps --format "table {{.Names}}\t{{.Status}}"
+```
+
+If one container is failing, inspect logs and safely recreate it:
+
+```bash
+docker logs --tail 120 <container-name>
+bash scripts/ops/safe-recreate-container.sh <container-name>
+```
+
+`safe-recreate-container.sh` automatically waits for full removal and pauses `deunhealth`/`watchtower` to avoid restart races.
+
+## 2. Core Services
+
+### Pi-hole unreachable
+
+```bash
+ip addr show macvlan-host
+ip route show dev macvlan-host
+sudo systemctl restart docker-macvlan-init
+cat /volume2/docker/docker-compose/macvlan-status.log
+```
+
+### Home Assistant unreachable via NPM
+
+Forward target must be NAS host networking address:
+
+- Use `NAS_IP:8123` in NPM upstream.
+
+### NPM recreate fails with "Address already in use"
+
+Use safe recreate (handles common Docker race conditions):
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/safe-recreate-container.sh npm
+```
+
+## 3. VPN and Download Stack
+
+### VPN not connecting (Gluetun)
+
+```bash
+docker logs gluetun
+```
+
+Check:
+
+- `VPN_SERVICE_PROVIDER`
+- `VPN_TYPE`
+- `/volume2/docker/config/media/gluetun/wg0.conf` exists and has valid provider config
+- `wg0.conf` matches your intended endpoint/profile
+
+### qBittorrent WebUI says Unauthorized
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/fix-qbittorrent-webui.sh --restart
+```
+
+## 4. App Proxy Issues
+
+### SABnzbd hostname verification failed
+
+If NPM proxy access shows host verification errors:
+
+```bash
+# Add/update in .env
+SABnzbd_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>
+
+# Recreate container
+docker compose -f /volume2/docker/docker-compose/compose/base.yml \
+  -f /volume2/docker/docker-compose/compose/core.yml \
+  -f /volume2/docker/docker-compose/compose/media.yml \
+  up -d --force-recreate sabnzbd
+```
+
+## 5. App Connectivity Checks
+
+Use these quick checks when apps cannot talk to each other:
+
+| Problem | Check | Expected / Fix |
+| --- | --- | --- |
+| ARR imports fail or copy instead of hardlink | Root folders in Sonarr/Radarr | Must be `/data/media`, not host-local paths |
+| Overseerr cannot reach Sonarr/Radarr | Hostnames in Overseerr service settings | Use `gluetun` host |
+| Sonarr/Radarr cannot reach qBittorrent | Download client host/port | Use `localhost:8085` inside VPN namespace setup |
+| Prowlarr cannot use FlareSolverr | FlareSolverr URL | Must be `http://localhost:8191` |
+
+If request workflows are stuck at `Requested`, verify Jellyfin sync and metadata matching in Overseerr, Sonarr, and Radarr.
+
+## 6. Last Resort Reset
+
+Use this only when you want to wipe Docker app state and rebuild without deleting media/photos/backups.
+
+```bash
+cd /volume2/docker/docker-compose
+sudo bash scripts/ops/fresh-install-reset.sh
+```
+
+What it removes:
+
+- containers for current `COMPOSE_PROJECT_NAME`
+- compose networks for that project
+- macvlan host bridge/service created by this repo
+- app config data under `SSD_VOLUME_ROOT + CONFIG_ROOT`
+
+What it keeps:
+
+- media under `HHD_VOLUME_ROOT + MEDIA_ROOT`
+- photos under `HHD_VOLUME_ROOT + PHOTOS_ROOT`
+- backups under `HHD_VOLUME_ROOT + BACKUP_ROOT`

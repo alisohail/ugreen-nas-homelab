@@ -30,9 +30,12 @@ A Docker Compose homelab stack for UGREEN NAS focused on:
    App-by-app walkthrough with common lookup tips
 
 3. **[docs/OPERATIONS.md](docs/OPERATIONS.md)** — Run safety checks  
-   Daily operations, restarts, validation, and troubleshooting
+	Daily operations, restarts, and validation
 
-4. **[docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md)** — Review controlled updates  
+4. **[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)** — Diagnose and fix failures  
+	Focused runbook for container errors, connectivity issues, and recovery
+
+5. **[docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md)** — Review controlled updates  
    Image pinning and update policy
 
 
@@ -120,7 +123,8 @@ flowchart LR
 | --- | --- |
 | [SETUP.md](docs/SETUP.md) | Full Step 1–10 beginner guide with networking lookup help |
 | [APP-CONFIG.md](docs/APP-CONFIG.md) | App-by-app configuration with value/key lookup tips |
-| [OPERATIONS.md](docs/OPERATIONS.md) | Daily operations, restarts, validation, and troubleshooting |
+| [OPERATIONS.md](docs/OPERATIONS.md) | Daily operations, restarts, and validation |
+| [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Failure diagnosis and recovery runbook |
 | [BACKUP.md](docs/BACKUP.md) | Backup, restore, and recovery workflow |
 | [UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) | Image pinning and controlled update policy |
 | [EXTENDING.md](docs/EXTENDING.md) | Checklist for adding future services safely |
@@ -172,7 +176,7 @@ flowchart LR
 **Controlled image pinning** — After a successful deployment, freeze your running image versions:
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 bash scripts/ops/print-image-lock-env.sh
 ```
 

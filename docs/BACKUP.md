@@ -17,9 +17,9 @@ Return to [README](../README.md).
 
 Back up these at minimum:
 
-- `/volume2/docker/.env`
-- `/volume2/docker/.secrets.env`
-- `/volume2/docker/compose/`
+- `/volume2/docker/docker-compose/.env`
+- `/volume2/docker/docker-compose/.secrets.env`
+- `/volume2/docker/docker-compose/compose/`
 - `/volume2/docker/config/`
 - `/volume1/app-backups/`
 - `the path from PHOTOS_ROOT` if using Immich photo storage, for example `/volume1/photos/`
@@ -33,7 +33,7 @@ Use more than one backup job:
 
 | Job | Source |
 | --- | --- |
-| `docker-configs` | `/volume2/docker/config`, `/volume2/docker/compose`, `/volume2/docker/.env` |
+| `docker-configs` | `/volume2/docker/config`, `/volume2/docker/docker-compose/compose`, `/volume2/docker/docker-compose/.env` |
 | `photos-library` | `your PHOTOS_ROOT path, for example /volume1/photos` |
 | `media-library` | `your media library path under MEDIA_ROOT, for example /volume1/docker-media/data/media` |
 
@@ -43,9 +43,9 @@ Use more than one backup job:
 
 ```bash
 tar -czf /volume1/app-backups/docker-config-$(date +%F).tar.gz \
-  /volume2/docker/.env \
-  /volume2/docker/.secrets.env \
-  /volume2/docker/compose \
+  /volume2/docker/docker-compose/.env \
+  /volume2/docker/docker-compose/.secrets.env \
+  /volume2/docker/docker-compose/compose \
   /volume2/docker/config
 ```
 
@@ -74,7 +74,7 @@ You still need the media files and upload files. The database dump alone is not 
 Run:
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 bash scripts/ops/backup-verify.sh
 ```
 
@@ -89,10 +89,10 @@ This checks:
 
 ## 7. Restore order
 
-1. Restore `/volume2/docker/`
+1. Restore `/volume2/docker/docker-compose/`
 2. Restore `/volume2/docker/config/`
 3. Restore `/volume1/photos/` and any media folders
-4. Run `chmod +x /volume2/docker/scripts/*.sh /volume2/docker/scripts/ops/*.sh`
+4. Run `chmod +x /volume2/docker/docker-compose/scripts/*.sh /volume2/docker/docker-compose/scripts/ops/*.sh`
 5. Reinstall macvlan bridge
 6. Run validation
 7. Start the stack
@@ -100,7 +100,7 @@ This checks:
 Restore commands:
 
 ```bash
-cd /volume2/docker
+cd /volume2/docker/docker-compose
 chmod +x ./scripts/*.sh ./scripts/ops/*.sh
 sudo bash scripts/docker-macvlan-init.sh --install
 bash scripts/compose.validate.sh

@@ -2,6 +2,12 @@
 .env
 .secrets.env
 
+# Safety guard: if runtime data is accidentally created inside the repo,
+# do not track it.
+config/
+data/
+homepage/
+
 # Runtime logs
 *.log
 
