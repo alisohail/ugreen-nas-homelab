@@ -328,7 +328,7 @@ EOF
       description: Image update automation
       server: docker
       container: watchtower
-  EOF
+EOF
   )
 
   WIDGETS_CONTENT=$(cat <<'EOF'
@@ -347,7 +347,7 @@ EOF
     format:
       dateStyle: short
       timeStyle: short
-  EOF
+EOF
   )
 
   SETTINGS_CONTENT=$(cat <<'EOF'
@@ -399,7 +399,7 @@ EOF
       columns: 3
       icon: mdi-tools
   useEqualHeights: true
-  EOF
+EOF
   )
 
   SETTINGS_CONTENT="${SETTINGS_CONTENT//__HOMEPAGE_BG_URL__/$HOMEPAGE_BACKGROUND_URL}"
@@ -420,7 +420,7 @@ EOF
 
   docker:
     host: unix:///var/run/docker.sock
-  EOF
+EOF
   )
 
   echo "=== Homepage config generator ==="
