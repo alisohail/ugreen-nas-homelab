@@ -197,6 +197,61 @@ wait_for_gluetun_ready() {
   return 1
 }
 
+wait_for_pihole_ready() {
+  local timeout_seconds="${PIHOLE_WAIT_TIMEOUT:-180}"
+  local elapsed=0
+  local sleep_step=3
+  local status health
+
+  echo "=== Waiting for pihole readiness (timeout: ${timeout_seconds}s) ==="
+
+  while [ "$elapsed" -lt "$timeout_seconds" ]; do
+    status="$(docker inspect --format '{{.State.Status}}' pihole 2>/dev/null || true)"
+    health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' pihole 2>/dev/null || true)"
+
+    if [ "$status" = "running" ] && { [ "$health" = "healthy" ] || [ "$health" = "none" ]; }; then
+      echo "Pihole ready: status=$status health=$health"
+      return 0
+    fi
+
+    if [ "$status" = "exited" ] || [ "$status" = "dead" ]; then
+      echo "ERROR: pihole failed early (status=$status health=${health:-unknown})"
+      docker logs --tail 100 pihole 2>/dev/null || true
+      return 1
+    fi
+
+    echo "Waiting... pihole status=${status:-missing} health=${health:-unknown} (${elapsed}s/${timeout_seconds}s)"
+    sleep "$sleep_step"
+    elapsed=$((elapsed + sleep_step))
+  done
+
+  echo "ERROR: timed out waiting for pihole readiness after ${timeout_seconds}s"
+  docker logs --tail 100 pihole 2>/dev/null || true
+  return 1
+}
+
+compose_up_with_retries() {
+  local max_attempts="${COMPOSE_UP_RETRIES:-3}"
+  local attempt=1
+
+  while [ "$attempt" -le "$max_attempts" ]; do
+    if docker compose --project-name "${COMPOSE_PROJECT_NAME:-homelab}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "$@"; then
+      return 0
+    fi
+
+    if [ "$attempt" -ge "$max_attempts" ]; then
+      break
+    fi
+
+    echo "Compose up attempt ${attempt}/${max_attempts} failed. Retrying in 5 seconds..."
+    sleep 5
+    attempt=$((attempt + 1))
+  done
+
+  echo "ERROR: compose up failed after ${max_attempts} attempts"
+  return 1
+}
+
 echo "==============================="
 echo "   Docker Stack Installer"
 echo "==============================="
@@ -305,12 +360,14 @@ echo "  Secrets file : $SECRETS_FILE"
 echo ""
 
 if [[ " ${STACKS[*]} " == *" media "* ]]; then
-  echo "=== Media stack selected: starting gluetun first ==="
-  docker compose --project-name "${COMPOSE_PROJECT_NAME:-homelab}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "${FILES[@]}" up -d gluetun
+  echo "=== Media stack selected: starting pihole then gluetun ==="
+  compose_up_with_retries "${FILES[@]}" up -d pihole
+  wait_for_pihole_ready
+  compose_up_with_retries "${FILES[@]}" up -d gluetun
   wait_for_gluetun_ready
 fi
 
-docker compose --project-name "${COMPOSE_PROJECT_NAME:-homelab}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE" "${FILES[@]}" up -d --remove-orphans
+compose_up_with_retries "${FILES[@]}" up -d --remove-orphans
 
 echo ""
 echo "=== Running containers ==="

@@ -145,10 +145,97 @@ ALL_FILES=(
 
 BASE_CMD=(docker compose --project-name "${COMPOSE_PROJECT_NAME:-homelab}" --env-file "$ENV_FILE" --env-file "$SECRETS_FILE")
 
+wait_for_service_ready() {
+  local service_name="$1"
+  local timeout_seconds="$2"
+  local elapsed=0
+  local sleep_step=3
+  local status health
+
+  echo "=== Waiting for ${service_name} readiness (timeout: ${timeout_seconds}s) ==="
+
+  while [ "$elapsed" -lt "$timeout_seconds" ]; do
+    status="$(docker inspect --format '{{.State.Status}}' "$service_name" 2>/dev/null || true)"
+    health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$service_name" 2>/dev/null || true)"
+
+    if [ "$status" = "running" ] && { [ "$health" = "healthy" ] || [ "$health" = "none" ]; }; then
+      echo "${service_name} ready: status=$status health=$health"
+      return 0
+    fi
+
+    if [ "$status" = "exited" ] || [ "$status" = "dead" ]; then
+      echo "ERROR: ${service_name} failed early (status=$status health=${health:-unknown})"
+      docker logs --tail 100 "$service_name" 2>/dev/null || true
+      return 1
+    fi
+
+    echo "Waiting... ${service_name} status=${status:-missing} health=${health:-unknown} (${elapsed}s/${timeout_seconds}s)"
+    sleep "$sleep_step"
+    elapsed=$((elapsed + sleep_step))
+  done
+
+  echo "ERROR: timed out waiting for ${service_name} readiness after ${timeout_seconds}s"
+  docker logs --tail 100 "$service_name" 2>/dev/null || true
+  return 1
+}
+
+compose_up_with_retries() {
+  local max_attempts="${COMPOSE_UP_RETRIES:-3}"
+  local attempt=1
+
+  while [ "$attempt" -le "$max_attempts" ]; do
+    if "${BASE_CMD[@]}" "$@"; then
+      return 0
+    fi
+
+    if [ "$attempt" -ge "$max_attempts" ]; then
+      break
+    fi
+
+    echo "Compose up attempt ${attempt}/${max_attempts} failed. Retrying in 5 seconds..."
+    sleep 5
+    attempt=$((attempt + 1))
+  done
+
+  echo "ERROR: compose up failed after ${max_attempts} attempts"
+  return 1
+}
+
+container_is_running() {
+  local service_name="$1"
+  local container_id
+
+  container_id="$("${BASE_CMD[@]}" "${ALL_FILES[@]}" ps -q "$service_name" 2>/dev/null || true)"
+  if [ -z "$container_id" ]; then
+    return 1
+  fi
+
+  [ "$(docker inspect --format '{{.State.Running}}' "$container_id" 2>/dev/null || true)" = "true" ]
+}
+
 if [ $# -gt 0 ]; then
   CONTAINERS=("$@")
   echo "=== Restarting containers: ${CONTAINERS[*]} ==="
-  "${BASE_CMD[@]}" "${ALL_FILES[@]}" restart "${CONTAINERS[@]}"
+
+  running_containers=()
+  stopped_or_missing_containers=()
+  for c in "${CONTAINERS[@]}"; do
+    if container_is_running "$c"; then
+      running_containers+=("$c")
+    else
+      stopped_or_missing_containers+=("$c")
+    fi
+  done
+
+  if [ ${#running_containers[@]} -gt 0 ]; then
+    "${BASE_CMD[@]}" "${ALL_FILES[@]}" restart "${running_containers[@]}"
+  fi
+
+  if [ ${#stopped_or_missing_containers[@]} -gt 0 ]; then
+    echo "=== Starting stopped/missing containers instead of restart: ${stopped_or_missing_containers[*]} ==="
+    compose_up_with_retries "${ALL_FILES[@]}" up -d "${stopped_or_missing_containers[@]}"
+  fi
+
   echo ""
   echo "=== Status ==="
   for c in "${CONTAINERS[@]}"; do
@@ -202,7 +289,15 @@ echo "  Stopping..."
 "${BASE_CMD[@]}" "${FILES[@]}" stop
 
 echo "  Starting..."
-"${BASE_CMD[@]}" "${FILES[@]}" up -d --remove-orphans
+
+if [[ " ${STACKS[*]} " == *" media "* ]]; then
+  compose_up_with_retries "${FILES[@]}" up -d pihole
+  wait_for_service_ready pihole "${PIHOLE_WAIT_TIMEOUT:-180}"
+  compose_up_with_retries "${FILES[@]}" up -d gluetun
+  wait_for_service_ready gluetun "${GLUETUN_WAIT_TIMEOUT:-180}"
+fi
+
+compose_up_with_retries "${FILES[@]}" up -d --remove-orphans
 
 echo ""
 echo "=== Running containers ==="
