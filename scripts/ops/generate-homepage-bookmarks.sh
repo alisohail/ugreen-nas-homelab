@@ -212,193 +212,193 @@ EOF
 )
 
   SERVICES_CONTENT=$(cat <<EOF
-  ---
-  - Core:
-    - Homepage:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_HOMEPAGE")
-      icon: homepage.png
-      description: Main dashboard
-      server: docker
-      container: homepage
-    - Nginx Proxy Manager:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_NPM")
-      icon: nginx-proxy-manager.png
-      description: Reverse proxy and TLS
-      server: docker
-      container: npm
-    - Pi-hole:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_PIHOLE")/admin
-      icon: pi-hole.png
-      description: LAN DNS and ad blocking
-      server: docker
-      container: pihole
-    - Portainer:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_PORTAINER")
-      icon: portainer.png
-      description: Docker management
-      server: docker
-      container: portainer
-    - Tailscale:
-      href: https://login.tailscale.com/admin/machines
-      icon: tailscale.png
-      description: Remote VPN mesh
-      server: docker
-      container: tailscale
+---
+- Core:
+  - Homepage:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_HOMEPAGE")
+    icon: homepage.png
+    description: Main dashboard
+    server: docker
+    container: homepage
+  - Nginx Proxy Manager:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_NPM")
+    icon: nginx-proxy-manager.png
+    description: Reverse proxy and TLS
+    server: docker
+    container: npm
+  - Pi-hole:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_PIHOLE")/admin
+    icon: pi-hole.png
+    description: LAN DNS and ad blocking
+    server: docker
+    container: pihole
+  - Portainer:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_PORTAINER")
+    icon: portainer.png
+    description: Docker management
+    server: docker
+    container: portainer
+  - Tailscale:
+    href: https://login.tailscale.com/admin/machines
+    icon: tailscale.png
+    description: Remote VPN mesh
+    server: docker
+    container: tailscale
 
-  - Downloads and Arr:
-    - Sonarr:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_SONARR")
-      icon: sonarr.png
-      description: TV automation
-      server: docker
-      container: sonarr
-    - Radarr:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_RADARR")
-      icon: radarr.png
-      description: Movie automation
-      server: docker
-      container: radarr
-    - Prowlarr:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_PROWLARR")
-      icon: prowlarr.png
-      description: Indexer manager
-      server: docker
-      container: prowlarr
-    - qBittorrent:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_QBITTORRENT")
-      icon: qbittorrent.png
-      description: Torrent client
-      server: docker
-      container: qbittorrent
-    - SABnzbd:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_SABNZBD")
-      icon: sabnzbd.png
-      description: Usenet downloader
-      server: docker
-      container: sabnzbd
-    - Bazarr:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_BAZARR")
-      icon: bazarr.png
-      description: Subtitle manager
-      server: docker
-      container: bazarr
+- Downloads and Arr:
+  - Sonarr:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_SONARR")
+    icon: sonarr.png
+    description: TV automation
+    server: docker
+    container: sonarr
+  - Radarr:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_RADARR")
+    icon: radarr.png
+    description: Movie automation
+    server: docker
+    container: radarr
+  - Prowlarr:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_PROWLARR")
+    icon: prowlarr.png
+    description: Indexer manager
+    server: docker
+    container: prowlarr
+  - qBittorrent:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_QBITTORRENT")
+    icon: qbittorrent.png
+    description: Torrent client
+    server: docker
+    container: qbittorrent
+  - SABnzbd:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_SABNZBD")
+    icon: sabnzbd.png
+    description: Usenet downloader
+    server: docker
+    container: sabnzbd
+  - Bazarr:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_BAZARR")
+    icon: bazarr.png
+    description: Subtitle manager
+    server: docker
+    container: bazarr
 
-  - Media and Photos:
-    - Jellyfin:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_JELLYFIN")
-      icon: jellyfin.png
-      description: Media server
-      server: docker
-      container: jellyfin
-    - Overseerr:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_OVERSEERR")
-      icon: overseerr.png
-      description: Media requests
-      server: docker
-      container: seerr
-    - Immich:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_IMMICH")
-      icon: immich.png
-      description: Photo library
-      server: docker
-      container: immich-server
+- Media and Photos:
+  - Jellyfin:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_JELLYFIN")
+    icon: jellyfin.png
+    description: Media server
+    server: docker
+    container: jellyfin
+  - Overseerr:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_OVERSEERR")
+    icon: overseerr.png
+    description: Media requests
+    server: docker
+    container: seerr
+  - Immich:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_IMMICH")
+    icon: immich.png
+    description: Photo library
+    server: docker
+    container: immich-server
 
-  - Utility:
-    - Home Assistant:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_HOMEASSISTANT")
-      icon: home-assistant.png
-      description: Home automation
-      server: docker
-      container: homeassistant
-    - Duplicati:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_DUPLICATI")
-      icon: duplicati.png
-      description: Backups
-      server: docker
-      container: duplicati
-    - Uptime Kuma:
-      href: ${SCHEME}://$(fqdn "$SUBDOMAIN_UPTIME")
-      icon: uptime-kuma.png
-      description: Monitoring and alerts
-      server: docker
-      container: uptime-kuma
-    - Watchtower:
-      href: https://containrrr.dev/watchtower/
-      icon: watchtower.png
-      description: Image update automation
-      server: docker
-      container: watchtower
+- Utility:
+  - Home Assistant:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_HOMEASSISTANT")
+    icon: home-assistant.png
+    description: Home automation
+    server: docker
+    container: homeassistant
+  - Duplicati:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_DUPLICATI")
+    icon: duplicati.png
+    description: Backups
+    server: docker
+    container: duplicati
+  - Uptime Kuma:
+    href: ${SCHEME}://$(fqdn "$SUBDOMAIN_UPTIME")
+    icon: uptime-kuma.png
+    description: Monitoring and alerts
+    server: docker
+    container: uptime-kuma
+  - Watchtower:
+    href: https://containrrr.dev/watchtower/
+    icon: watchtower.png
+    description: Image update automation
+    server: docker
+    container: watchtower
 EOF
   )
 
   WIDGETS_CONTENT=$(cat <<'EOF'
-  ---
-  - resources:
-    cpu: true
-    memory: true
-    disk: /
+---
+- resources:
+  cpu: true
+  memory: true
+  disk: /
 
-  - search:
-    provider: duckduckgo
-    target: _blank
+- search:
+  provider: duckduckgo
+  target: _blank
 
-  - datetime:
-    text_size: xl
-    format:
-      dateStyle: short
-      timeStyle: short
+- datetime:
+  text_size: xl
+  format:
+    dateStyle: short
+    timeStyle: short
 EOF
   )
 
   SETTINGS_CONTENT=$(cat <<'EOF'
-  ---
-  title: UGREEN NAS Homelab
-  description: Monitoring, media, and automation in one place
-  startUrl: /
-  language: __HOMEPAGE_LANGUAGE__
-  instanceName: __HOMEPAGE_INSTANCE_NAME__
-  theme: __HOMEPAGE_THEME__
-  color: __HOMEPAGE_COLOR__
-  headerStyle: __HOMEPAGE_HEADER_STYLE__
-  iconStyle: __HOMEPAGE_ICON_STYLE__
-  target: __HOMEPAGE_TARGET__
-  fullWidth: true
-  maxGroupColumns: 6
-  maxBookmarkGroupColumns: 6
-  bookmarksStyle: cards
-  cardBlur: __HOMEPAGE_CARD_BLUR__
-  background:
-    image: __HOMEPAGE_BG_URL__
-    opacity: __HOMEPAGE_BG_OPACITY__
-  statusStyle: dot
-  showStats: true
-  disableIndexing: __HOMEPAGE_DISABLE_INDEXING__
-  hideVersion: true
-  hideErrors: true
-  quicklaunch:
-    searchDescriptions: true
-    hideInternetSearch: false
-    showSearchSuggestions: true
-    hideVisitURL: false
-    mobileButtonPosition: bottom-right
-  layout:
-    Core:
-      style: row
-      columns: 4
-      icon: mdi-shield-home
-    Downloads and Arr:
-      style: row
-      columns: 3
-      icon: mdi-download-network
-    Media and Photos:
-      style: row
-      columns: 3
-      icon: mdi-multimedia
-    Utility:
-      style: row
-      columns: 3
-      icon: mdi-tools
-  useEqualHeights: true
+---
+title: UGREEN NAS Homelab
+description: Monitoring, media, and automation in one place
+startUrl: /
+language: __HOMEPAGE_LANGUAGE__
+instanceName: __HOMEPAGE_INSTANCE_NAME__
+theme: __HOMEPAGE_THEME__
+color: __HOMEPAGE_COLOR__
+headerStyle: __HOMEPAGE_HEADER_STYLE__
+iconStyle: __HOMEPAGE_ICON_STYLE__
+target: __HOMEPAGE_TARGET__
+fullWidth: true
+maxGroupColumns: 6
+maxBookmarkGroupColumns: 6
+bookmarksStyle: cards
+cardBlur: __HOMEPAGE_CARD_BLUR__
+background:
+  image: __HOMEPAGE_BG_URL__
+  opacity: __HOMEPAGE_BG_OPACITY__
+statusStyle: dot
+showStats: true
+disableIndexing: __HOMEPAGE_DISABLE_INDEXING__
+hideVersion: true
+hideErrors: true
+quicklaunch:
+  searchDescriptions: true
+  hideInternetSearch: false
+  showSearchSuggestions: true
+  hideVisitURL: false
+  mobileButtonPosition: bottom-right
+layout:
+  Core:
+    style: row
+    columns: 4
+    icon: mdi-shield-home
+  Downloads and Arr:
+    style: row
+    columns: 3
+    icon: mdi-download-network
+  Media and Photos:
+    style: row
+    columns: 3
+    icon: mdi-multimedia
+  Utility:
+    style: row
+    columns: 3
+    icon: mdi-tools
+useEqualHeights: true
 EOF
   )
 
@@ -415,11 +415,11 @@ EOF
   SETTINGS_CONTENT="${SETTINGS_CONTENT//__HOMEPAGE_INSTANCE_NAME__/$HOMEPAGE_INSTANCE_NAME}"
 
   DOCKER_CONTENT=$(cat <<'EOF'
-  ---
-  # Docker integration for Homepage container status.
+---
+# Docker integration for Homepage container status.
 
-  docker:
-    host: unix:///var/run/docker.sock
+docker:
+  host: unix:///var/run/docker.sock
 EOF
   )
 
