@@ -2,7 +2,7 @@
 
 Return to [README](../README.md).
 
-This is the complete Step 1 to Step 11 setup path, written for first-time and non-technical users.
+This is the complete Step 1 to Step 10 setup path, written for first-time and non-technical users.
 
 If a value feels confusing (especially networking), use the **"Where do I find this?"** notes in each step.
 
@@ -10,15 +10,32 @@ If a value feels confusing (especially networking), use the **"Where do I find t
 ## Table of Contents
 
 1. [Step 1 - Before You Begin](#1-step-1-before-you-begin)
-2. [Step 2 - Copy Files To The NAS](#2-step-2-copy-files-to-the-nas)
-3. [Step 3 - Fill In Your Settings (Most Important Step)](#3-step-3-fill-in-your-settings-most-important-step)
-4. [Step 4 - Install The Macvlan Bridge](#4-step-4-install-the-macvlan-bridge)
-5. [Step 5 - Validate The Compose Config](#5-step-5-validate-the-compose-config)
-6. [Step 6 - Start The Stack](#6-step-6-start-the-stack)
-7. [Step 7 - Configure DNS, HTTPS, and Remote Access](#7-step-7-configure-dns-https-and-remote-access)
-8. [Step 8 - Turn On Monitoring, Safety Checks, and Backups](#8-step-8-turn-on-monitoring-safety-checks-and-backups)
-9. [Step 9 - Configure Each App](#9-step-9-configure-each-app)
-10. [Step 10 - Final Acceptance Checklist](#10-step-10-final-acceptance-checklist)
+2. [Step 2 - Get the Docker Compose stack](#2-step-2-get-the-docker-compose-stack)
+   - [2A) Using Git](#2a-option-1-using-git)
+   - [2B) Manual Copy](#2b-option-2-manually-copying-files)
+   - [2C) Set Permissions & Env Files](#2c-file-permission-and-renaming-env-files)
+3. [Step 3 - Network Configuration](#3-step-3-network-configuration)
+   - [3A) Auto-Fill Network Values](#3a-option-1-use-the-helper-script-for-network-values)
+   - [3B) Manual Setup](#3b-option-2-fill-the-network-values-manually)
+   - [3C) Default Values](#3c-important-note-about-defaults)
+   - [3D) Required Values](#3d-values-you-must-verify)
+  - [3E) Secrets Configuration](#3e-secrets-secrets-env-values)
+   - [3F) VPN Setup](#3f-torguard-wireguard-file)
+   - [3G) Tailscale Settings](#3g-tailscale-settings)
+4. [Step 4 - Create macvlan network](#4-step-4-create-macvlan-network)
+5. [Step 5 - Environment Files](#5-step-5-environment-files)
+6. [Step 6 - Bring up the stack](#6-step-6-bring-up-the-stack)
+7. [Step 7 - Configure Networking & Services](#7-step-7-configure-networking--services)
+   - [7A) Pi-hole DNS](#7a-pi-hole-dns)
+   - [7B) Nginx Proxy Manager](#7b-nginx-proxy-manager)
+   - [7C) Tailscale](#7c-tailscale)
+8. [Step 8 - Monitoring & Backup](#8-step-8-monitoring--backup)
+   - [8A) Verify VPN kill switch](#8a-verify-vpn-kill-switch)
+   - [8B) Add Uptime Kuma monitors](#8b-add-uptime-kuma-monitors)
+   - [8C) Verify backup readiness](#8c-verify-backup-readiness)
+   - [8D) Configure Duplicati backup jobs](#8d-configure-duplicati-backup-jobs)
+9. [Step 9 - Post-Setup Configuration](#9-step-9-post-setup-configuration)
+10. [Step 10 - Next Steps](#10-step-10-next-steps)
 
 ## 1. Step 1 - Before You Begin
 
@@ -36,7 +53,7 @@ If a value feels confusing (especially networking), use the **"Where do I find t
 
 You don't need to permanently use root, but you'll need root privileges for several setup commands.
 
-Open terminal where you can ssh and do following:
+Open a terminal where you can SSH, then do the following:
 
 ```bash
 ssh YOUR_SSH_USER@YOUR_NAS_IP
@@ -53,21 +70,21 @@ su -
 id -u
 ```
 
-Recommended storage split (OPTIONAL):
+Recommended storage split (optional):
 
-If you have both HHD and SSD do following:
+If you have both HDD and SSD, do the following:
 
-If you don't just use same volume later in env setup.
+If you do not, use the same volume later in the env setup.
 
 | Volume | Used for |
 | --- | --- |
-| `/volume1` | media library, photos, backups | Usually your HHD
+| `/volume1` | media library, photos, backups | Usually your HDD
 | `/volume2` | Docker config and this repo | Usually your SSD
 
 ## 2. Step 2 - Copy Files To The NAS
 
 
-### 2A) OPTION 1: Using GIT:
+### 2A) OPTION 1: Using Git
 Quick Git check (run over SSH on your NAS):
 
 ```bash
@@ -92,7 +109,7 @@ cd /volume2/docker
 
 If you have done this step, skip to Step 2C.
 
-### 2B) OPTION 2: Manually Copying files:
+### 2B) OPTION 2: Manually Copying Files
 If `git` is not available on your NAS, you can still copy files manually/SCP as long as the final path is exactly `/volume2/docker`.
 
 Expected layout:
@@ -113,7 +130,7 @@ Expected layout:
 `- README.md
 ```
 
-### 2C) File Permission and Renaming Env files:
+### 2C) File Permission and Renaming Env Files
 
 Make sure to set script permissions:
 
@@ -121,9 +138,7 @@ Make sure to set script permissions:
 chmod +x ./scripts/*.sh ./scripts/ops/*.sh
 ```
 
-Tip:
-
-- Why this points to NAS IP:
+Create the env files and secure the secrets file:
 ```bash
 cd /volume2/docker
 cp .env.example .env
@@ -144,11 +159,11 @@ You have two ways to do this step:
 2. Fill everything manually
 
 
-### 4A) Option 1 - Use the helper script for network values
+### 3A) Option 1 - Use the helper script for network values
 
 If you want the easiest path, use the helper script first:
 
-This command will do a dry-run and show you what network ip's it will use based on your LAN settings:
+This command runs a dry run and shows which network IPs it will use based on your LAN settings:
 
 ```bash
 cd /volume2/docker
@@ -173,11 +188,11 @@ nano /volume2/docker/.env
 nano /volume2/docker/.secrets.env
 ```
 
-For Keys default or expected values go to step 4D.
+For default or expected key values, go to Step 3D.
 
 You can usually keep the auto-filled network values if they match your LAN.
 
-### 4B) Option 2 - Fill the network values manually
+### 3B) Option 2 - Fill the network values manually
 
 If you prefer to enter the network values yourself, use these lookup commands first:
 
@@ -201,15 +216,15 @@ nano /volume2/docker/.env
 nano /volume2/docker/.secrets.env
 ```
 
-If you use the manual path, the reference tables in Step 4D below tell you what each value means and where to find it.
+If you use the manual path, the reference tables in Step 3D below tell you what each value means and where to find it.
 
-### 4C) Important Note about Defaults:
+### 3C) Important Note about Defaults:
 
-- Docker internal subnets (`PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`) are usually fine as-is unless you already using that ip range.
+- Docker internal subnets (`PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`) are usually fine as-is unless you are already using that IP range.
 - Most ports are already set and usually do not need changing.
 - `COMPOSE_PROJECT_NAME` can stay as `homelab` unless you intentionally want a different stack namespace.
 
-### 4D) Values you must verify
+### 3D) Values you must verify
 
 | Variable | What it means | How to find it | Command example | Example |
 | --- | --- | --- | --- | --- |
@@ -228,9 +243,9 @@ If you use the manual path, the reference tables in Step 4D below tell you what 
 | `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP on LAN (not used by other devices) | `grep '^HOST_MACVLAN_IP=' /volume2/docker/.env` | `HOST_MACVLAN_IP=192.168.68.239` |
 
 
-### 4E) Secrets `.secrets.env` values
+### 3E) Secrets `.secrets.env` values
 
-This file is only visible to root user.
+This file should only be visible to root.
 
 ```env
 PIHOLE_PASSWORD=change-this
@@ -244,20 +259,20 @@ Where do I find these?
 - `TS_AUTHKEY`: Tailscale admin console -> Settings -> Keys
 - `PIHOLE_PASSWORD`, `IMMICH_DB_PASSWORD`, and `DUPLICATI_SETTINGS_ENCRYPTION_KEY`: create strong values yourself
 
-### 4F) TorGuard WireGuard File
-I am using TorGuard example here but you can use any vpn supported by Gluetun (check there WIKI for ).
+### 3F) TorGuard WireGuard File
+This guide uses a TorGuard example, but you can use any VPN supported by Gluetun (check the Gluetun wiki for supported providers).
 
 TorGuard WireGuard config file setup (required for Gluetun):
 
 1. Open TorGuard WireGuard guide and follow the config generation steps:
   - https://blog.torguard.net/fun-with-gluetun-how-to-use-torguard-wireguard-in-docker/
-2. Download your `wg0.conf` from TorGuard members area.
-3. Place wg0.conf to following path:
+2. Download your `wg0.conf` from the TorGuard member area.
+3. Place `wg0.conf` in the following path:
   - `/volume2/docker/config/media/gluetun/`
 
 How to upload `wg0.conf` to the NAS:
 
-First create the directory, then open the file
+First create the directory, then open the file.
 Then paste the full TorGuard-generated config, save, and exit:
 
 ```bash
@@ -273,7 +288,7 @@ Quick permission check:
 ls -l /volume2/docker/config/media/gluetun/wg0.conf
 ```
 
-### 4G) Tailscale Settings:
+### 3G) Tailscale Settings:
 
 TS_AUTHKEY settings (important to avoid auth loops):
 
@@ -359,9 +374,9 @@ docker ps --format "table {{.Names}}\t{{.Status}}"
 
 Tip:
 
-- First startup may take a few minutes while images download.
-- Gluetun sometime take a long time to grab your VPN IP, which can cause it to fail or other docker containers to not load.
-- If any container fails, restart.
+- The first startup may take a few minutes while images download.
+- Gluetun sometimes takes a long time to get your VPN IP, which can cause it to fail or delay other Docker containers.
+- If any container fails, restart it.
 
 Check health:
 
@@ -402,16 +417,16 @@ Quick path tip:
 
 Two helper scripts are available to speed up this step:
 
-DON'T RUN THEM FOR NOW, Just read:
+Do not run them yet. Review them first:
 
 - `scripts/ops/pihole-dns-setup.sh` — adds all Pi-hole DNS records automatically via the Pi-hole v6 API.
 - `scripts/ops/add-all-proxy-dns-hosts.sh` — creates all NPM proxy hosts in bulk. 
 
-NOTE 1: This will auto point to default domain for SSL, If you have multiple subdomains defined, please manually change them after running the script.
+NOTE 1: This script auto-points to the default SSL domain. If you use multiple subdomain groups, update them manually after it runs.
 
 NOTE 2: You still need to create the SSL certificate manually in NPM (Step 8B).
 
-### 8A) Pi-hole DNS
+### 7A) Pi-hole DNS
 
 Open:
 
@@ -424,9 +439,9 @@ Do this:
 1. Log in with `PIHOLE_PASSWORD` from `.secrets.env`
 2. Add local DNS records for your apps
 
-[IMPORTANT NOTE] Since Pi-hole will act as DNS, set Pi-hole IP as DNS in your router, or else Nginx Proxy wouldn't work.
+[IMPORTANT NOTE] Since Pi-hole acts as your DNS server, set the Pi-hole IP as DNS on your router, or Nginx Proxy Manager hostnames may not resolve.
 
-Choose one of the below options:
+Choose one of the options below:
 
 **Option 1) Automate Using Script:** 
 
@@ -442,13 +457,39 @@ Replace `NAS_IP` with your NAS IP address.
 Replace `PIHOLE_PASSWORD` with the value from `.secrets.env`.
 `DOMAIN_NAME`, `PIHOLE_MACVLAN_IP`, and all `SUBDOMAIN_*` values are read from `.env` automatically.
 
-Open Pihole and check local dns A and CNAME should be populated.
+Open Pi-hole and confirm that local DNS A and CNAME records are populated.
 
 **Option 2) Manually Add:**
-Otherwise, add them manually here and continue.
+Otherwise, add them manually in the Pi-hole UI. Follow these steps:
+
+**Step 1: Log in to Pi-hole**
+```
+http://PIHOLE_MACVLAN_IP/admin
+```
+Use `PIHOLE_PASSWORD` from `.secrets.env`.
 
 
-**Complete DNS mapping for all services:**
+**Step 2: Add Pi-hole A Record**
+
+Navigate to: **Local DNS** → **DNS Records**
+
+Do this for A Records:
+
+- **Domain:** `pihole.<DOMAIN_NAME>`
+- **Target IP:** Your Pi-hole macvlan IP (`PIHOLE_MACVLAN_IP` from `.env`)
+- Click **Add**
+
+
+**Step 3: Add A Records**
+
+Navigate to: **Local DNS** → **DNS Records**
+
+Do this for CNAME Records:
+
+For each service, create a **CNAME record** with:
+- **Domain:** `<your-subdomain>.<DOMAIN_NAME>` (example: `jellyfin.homelab.local`)
+- **Target IP:** Your NAS IP address (from `.env`, usually `192.168.68.x`)
+- Click **Add**
 
 | Hostname | Target |
 | --- | --- |
@@ -468,6 +509,9 @@ Otherwise, add them manually here and continue.
 | `<SUBDOMAIN_HOMEASSISTANT>.<DOMAIN_NAME>` | NAS IP |
 | `<SUBDOMAIN_PIHOLE>.<DOMAIN_NAME>` | Pi-hole macvlan IP |
 
+After adding all records, continue to the next section.
+
+
 Explanation:
 
 - Why this points to NAS IP: Nginx Proxy Manager listens on NAS port 80/443 in this stack, so service hostnames must resolve to the NAS IP first, then NPM routes to the correct container.
@@ -480,9 +524,9 @@ Explanation:
   - repeat for other app hostnames
 - For non-public/local use only, names like `jellyfin.home` also work in Pi-hole local DNS.
 
-### 8B) Nginx Proxy Manager
+### 7B) Nginx Proxy Manager
 
-NOTE: This guide follow Cloudflare as registrar but you can probably grab this from any domain registry where you signed up, grabbing ssl key would be different so check FAQ's.
+NOTE: This guide uses Cloudflare as the registrar example. You can use another registrar, but SSL credential steps may differ, so check your provider documentation.
 
 Open:
 
@@ -490,7 +534,7 @@ Open:
 http://NAS_IP:81
 ```
 
-Do this at your Domain Registrt:
+Do this in your domain registrar dashboard:
 
 1. In Cloudflare dashboard, open your domain.
 2. Go to `My Profile` -> `API Tokens` -> `Create Token`.
@@ -509,7 +553,7 @@ Do this at your Domain Registrt:
 dns_cloudflare_api_token = YOUR_CLOUDFLARE_API_TOKEN
 ```
 
-8. Save and wait for the certificate to be issued. ( If fails give it another go, sometimes it take few seconds to propogate)
+8. Save and wait for the certificate to be issued. If it fails, try again after a short wait because DNS changes can take time to propagate.
 9. After the certificate is ready, create your proxy hosts.
 
 Important wildcard scope rule:
@@ -562,9 +606,9 @@ TOKEN=$(curl -sS -X POST "$NPM_URL/tokens" -H "Content-Type: application/json" -
 curl -sS "$NPM_URL/nginx/certificates" -H "Authorization: Bearer $TOKEN" | jq -r '.[] | "id=\(.id) | domains=\((.domain_names // []) | join(","))"'
 ```
 
-Open NPM and check all Host proxy should be populated.
+Open NPM and confirm that all proxy hosts are populated.
 
-Reminder: This will auto point to default domain for SSL, If you have multiple subdomains defined, please manually change them after running the script.
+Reminder: This script auto-points to the default SSL domain. If you use multiple subdomain groups, update them manually after it runs.
 
 **Option 2) Manually Add:**
 Otherwise, add them manually here and continue.
@@ -588,7 +632,7 @@ Why some apps use `gluetun`:
 - Those apps run through Gluetun's network namespace by design.
 
 
-### 8C) Tailscale
+### 7C) Tailscale
 
 Goal:
 
@@ -655,7 +699,7 @@ docker exec tailscale tailscale up --accept-dns=false --accept-routes=false --ad
 
 - connect Tailscale
 - enable `Use Tailscale DNS`
-- and verify if you can reach one of the urls to your containers.
+- verify that you can reach one of your container URLs.
 
 
 Common issues and fixes:
@@ -675,7 +719,7 @@ docker logs --tail 80 npm
 
 ## 8. Step 8 - Turn On Monitoring, Safety Checks, and Backups
 
-### 9A) Verify VPN kill switch
+### 8A) Verify VPN kill switch
 
 ```bash
 cd /volume2/docker
@@ -684,7 +728,7 @@ bash scripts/ops/vpn-leak-test.sh
 
 Pass means qBittorrent is routed through Gluetun and not exposing your host public IP.
 
-### 9B) Add Uptime Kuma monitors
+### 8B) Add Uptime Kuma monitors
 
 Suggested monitors:
 
@@ -701,14 +745,14 @@ Tip:
 
 - Replace placeholder values with your actual IPs from `.env` before saving monitors.
 
-### 9C) Verify backup readiness
+### 8C) Verify backup readiness
 
 ```bash
 cd /volume2/docker
 bash scripts/ops/backup-verify.sh
 ```
 
-### 9D) Configure Duplicati backup jobs
+### 8D) Configure Duplicati backup jobs
 
 Recommended jobs:
 
@@ -730,7 +774,7 @@ Important access note:
 
 - qBittorrent, SABnzbd, Sonarr, Radarr, and Prowlarr are intentionally not exposed directly on your LAN.
 - The normal setup path is: finish Pi-hole + NPM + SSL + Tailscale first, then configure those apps through their NPM hostnames.
-- If NPM is not working yet, stop here and go back to Step 8 before continuing with the app guide.
+- If NPM is not working yet, stop here and go back to Step 7 before continuing with the app guide.
 
 Recommended order:
 
@@ -747,7 +791,7 @@ Recommended order:
 
 Why this order:
 
-- access, DNS, proxy, SSL, and remote access are already finished in Step 8
+- access, DNS, proxy, SSL, and remote access are already configured in earlier steps
 - downloader and ARR configuration works best after their normal hostnames are already reachable
 
 
