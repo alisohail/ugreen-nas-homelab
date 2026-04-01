@@ -257,23 +257,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
 5. If your NAS Python is too minimal and the private environment cannot be created, try these safer fallback options:
 
-   - **Try Python's built-in pip bootstrap** if available:
-     ```bash
-     python3 -m ensurepip --default-pip
-     ```
-
-   - **Run the script from another Linux machine** that already has Python 3 + pip, while pointing at your NAS Uptime Kuma URL:
-     ```bash
-     cd /path/to/docker-compose-repo
-     bash scripts/ops/uptime-kuma-add-all-monitors.sh \
-       --env-file /path/to/your/.env \
-       --kuma-url http://NAS_IP:3001 \
-       --kuma-username admin \
-       --kuma-password 'YOUR_UPTIME_KUMA_PASSWORD' \
-       --apply
-     ```
-
-   - **Use dependency-free dry-run mode** to print the exact monitor URLs, then create them manually in the Uptime Kuma web UI:
+    - **Use dependency-free dry-run mode** to print the exact monitor URLs, then create them manually in the Uptime Kuma web UI:
      ```bash
      cd /volume2/docker/docker-compose
      bash scripts/ops/uptime-kuma-add-all-monitors.sh

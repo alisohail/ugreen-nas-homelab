@@ -122,9 +122,8 @@ ensure_runtime_python() {
       fi
       echo "This script avoids changing UGOS system packages."
       echo "If your NAS Python is too minimal, try one of these safer options:"
-      echo "  1. If available, enable bundled pip: python3 -m ensurepip --default-pip"
-      echo "  2. Run this script from another Linux machine against your NAS Uptime Kuma URL"
-      echo "  3. Add the monitors manually in the Uptime Kuma UI"
+      echo "  1. Add the monitors manually in the Uptime Kuma UI"
+      echo "  2. Use dry-run mode to print the monitor list first"
       exit 1
     }
   fi
@@ -133,10 +132,8 @@ ensure_runtime_python() {
     echo "ERROR: local Python environment was created without pip"
     echo ""
     echo "This script avoids changing UGOS system packages."
-    echo "If available, try:"
-    echo "  $venv_python -m ensurepip --upgrade"
-    echo ""
-    echo "If that still fails, run this script from another Linux machine or add monitors manually."
+    echo "Your NAS Python build does not provide pip inside the virtual environment."
+    echo "Use dry-run mode and add the monitors manually in the Uptime Kuma UI."
     exit 1
   fi
 
@@ -153,8 +150,7 @@ ensure_runtime_python() {
       echo "This script avoids changing UGOS system packages."
       echo "Try these safer options instead:"
       echo "  1. Retry later if the NAS temporarily has no internet/DNS"
-      echo "  2. If available, enable bundled pip: $venv_python -m ensurepip --upgrade"
-      echo "  3. Run this script from another Linux machine with Python 3 + pip"
+      echo "  2. Use dry-run mode and add the monitors manually in the Uptime Kuma UI"
       exit 1
     }
     echo "OK: local runtime dependency installed"
