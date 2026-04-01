@@ -802,6 +802,8 @@ chmod -R 755 /volume1/docker-media/data/media
 
 Use Duplicati UI to create these backup jobs. For each job, add the source path(s) from the table below:
 
+Inside the Duplicati container, `/volume1` and `/volume2` are mounted at the same paths as the NAS, so browse to those exact folders in the UI.
+
 | Job | Source Paths |
 | --- | --- |
 | `docker-configs` | `/volume2/docker/config`, `/volume2/docker/docker-compose/compose`, `/volume2/docker/docker-compose/.env` |

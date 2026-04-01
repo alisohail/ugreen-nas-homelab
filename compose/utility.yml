@@ -54,10 +54,13 @@ services:
       - proxy
     environment:
       - SETTINGS_ENCRYPTION_KEY=${DUPLICATI_SETTINGS_ENCRYPTION_KEY}
+      - ENABLE_HTTPS=false
+    # WebSocket is enabled by default for the HTML5 web interface
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/duplicati:/config
       - ${HHD_VOLUME_ROOT}${BACKUP_ROOT}:/backups
-      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}:/source:ro
+        - ${SSD_VOLUME_ROOT}:${SSD_VOLUME_ROOT}:ro
+        - ${HHD_VOLUME_ROOT}:${HHD_VOLUME_ROOT}:ro
     labels:
       - deunhealth.restart.on.unhealthy=true
     restart: unless-stopped

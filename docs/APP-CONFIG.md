@@ -269,17 +269,19 @@ Compose already wires Immich to Postgres and Redis on internal network.
 ### Duplicati
 
 1. Access through NPM proxy (internal port `8200`)
-2. Ensure `.secrets.env` includes `DUPLICATI_SETTINGS_ENCRYPTION_KEY` before first start
-3. If showing "Missing encryption key", update the key and recreate:
+2. **Default credentials:** `admin` / `changeme` (change immediately after first login)
+3. Ensure `.secrets.env` includes `DUPLICATI_SETTINGS_ENCRYPTION_KEY` before first start
+4. If showing "Missing encryption key", update the key and recreate:
 
    ```bash
    bash scripts/ops/safe-recreate-container.sh duplicati
    ```
 
-4. Create backup job:
-   - **Source:** `/source/` (config mount)
+5. WebSocket is enabled by default for the HTML5 web interface (no additional configuration needed)
+6. Create backup job:
+   - **Source:** browse the mounted host paths directly, such as `/volume2/docker/config`, `/volume2/docker/docker-compose`, `/volume1/photos`, or `/volume1/docker-media/data/media`
    - **Destination:** `/backups` or remote target
-5. Enable encryption and schedule nightly backups
+7. Enable encryption and schedule nightly backups
 
 ### Uptime Kuma
 
