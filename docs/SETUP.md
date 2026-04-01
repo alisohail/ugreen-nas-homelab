@@ -447,7 +447,8 @@ Open Pihole and check local dns A and CNAME should be populated.
 **Option 2) Manually Add:**
 Otherwise, add them manually here and continue.
 
-Example local DNS records:
+
+**Complete DNS mapping for all services:**
 
 | Hostname | Target |
 | --- | --- |
@@ -459,9 +460,13 @@ Example local DNS records:
 | `<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>` | NAS IP |
 | `<SUBDOMAIN_OVERSEERR>.<DOMAIN_NAME>` | NAS IP |
 | `<SUBDOMAIN_IMMICH>.<DOMAIN_NAME>` | NAS IP |
+| `<SUBDOMAIN_BAZARR>.<DOMAIN_NAME>` | NAS IP |
+| `<SUBDOMAIN_HOMEPAGE>.<DOMAIN_NAME>` | NAS IP |
+| `<SUBDOMAIN_PORTAINER>.<DOMAIN_NAME>` | NAS IP |
+| `<SUBDOMAIN_DUPLICATI>.<DOMAIN_NAME>` | NAS IP |
+| `<SUBDOMAIN_KUMA>.<DOMAIN_NAME>` | NAS IP |
+| `<SUBDOMAIN_HOMEASSISTANT>.<DOMAIN_NAME>` | NAS IP |
 | `<SUBDOMAIN_PIHOLE>.<DOMAIN_NAME>` | Pi-hole macvlan IP |
-
-Do similar for all the services.
 
 Explanation:
 

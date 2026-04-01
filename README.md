@@ -150,6 +150,7 @@ flowchart LR
 **Operational Tasks:**
 
 | Script | Purpose |
+| --- | --- |
 | `ops/vpn-leak-test.sh` | Verify qBittorrent uses Gluetun VPN |
 | `ops/backup-verify.sh` | Check backup health and paths |
 | `ops/container-health.sh` | Show container state and health |
