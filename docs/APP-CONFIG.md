@@ -280,8 +280,10 @@ Compose already wires Immich to Postgres and Redis on internal network.
 5. WebSocket is enabled by default for the HTML5 web interface (no additional configuration needed)
 6. Create backup job:
    - **Source:** browse the mounted host paths directly, such as `/volume2/docker/config`, `/volume2/docker/docker-compose`, `/volume1/photos`, or `/volume1/docker-media/data/media`
-   - **Destination:** `/backups` or remote target
-7. Enable encryption and schedule nightly backups
+   - **Destination:** use `/backups/...`, `/volume1/...`, `/volume2/...`, or a remote target
+7. `/backups` is still the easiest default local destination because it maps to `${HHD_VOLUME_ROOT}${BACKUP_ROOT}` from `.env`
+8. If you want a different default local backup folder behind `/backups`, change `BACKUP_ROOT` in `.env` and recreate Duplicati
+9. Enable encryption and schedule nightly backups
 
 ### Uptime Kuma
 

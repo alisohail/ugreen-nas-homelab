@@ -804,6 +804,12 @@ Use Duplicati UI to create these backup jobs. For each job, add the source path(
 
 Inside the Duplicati container, `/volume1` and `/volume2` are mounted at the same paths as the NAS, so browse to those exact folders in the UI.
 
+Important:
+
+- You can use `/volume1/...`, `/volume2/...`, or `/backups/...` as backup sources or local destinations inside Duplicati.
+- `/backups` points to `${HHD_VOLUME_ROOT}${BACKUP_ROOT}` from `.env` and is still the simplest default local destination.
+- If you want a different default local backup folder for `/backups`, change `BACKUP_ROOT` in `.env` first, then recreate the Duplicati container.
+
 | Job | Source Paths |
 | --- | --- |
 | `docker-configs` | `/volume2/docker/config`, `/volume2/docker/docker-compose/compose`, `/volume2/docker/docker-compose/.env` |
@@ -818,6 +824,7 @@ How to add a job in Duplicati UI:
 4. Choose your storage backend (S3, B2, Google Drive, etc.)
 5. Set the schedule (daily, weekly, etc.)
 6. Add source paths from the table above
+7. If you are saving locally on the NAS, choose a folder such as `/backups/docker-backup` or `/volume1/nas-backup/docker-backup`
 7. Run the backup test before saving
 
 ## 9. Step 9 - Configure Each App

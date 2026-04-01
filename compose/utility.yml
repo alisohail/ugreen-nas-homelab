@@ -44,8 +44,9 @@ services:
     logging: *default-logging
 
   # ---------------------------------------------------------------------------
-  # Duplicati — Encrypted cloud backup for config directories.
-  # Source is mounted read-only so Duplicati can't accidentally modify configs.
+  # Duplicati — Encrypted cloud backup for config directories and data.
+  # Host volume roots are mounted directly so Duplicati can browse and write
+  # to NAS paths when you choose a local destination.
   # ---------------------------------------------------------------------------
   duplicati:
     image: lscr.io/linuxserver/duplicati:${DUPLICATI_IMAGE_TAG:-latest}
@@ -59,8 +60,8 @@ services:
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/duplicati:/config
       - ${HHD_VOLUME_ROOT}${BACKUP_ROOT}:/backups
-      - ${SSD_VOLUME_ROOT}:${SSD_VOLUME_ROOT}:ro
-      - ${HHD_VOLUME_ROOT}:${HHD_VOLUME_ROOT}:ro
+      - ${SSD_VOLUME_ROOT}:${SSD_VOLUME_ROOT}
+      - ${HHD_VOLUME_ROOT}:${HHD_VOLUME_ROOT}
     labels:
       - deunhealth.restart.on.unhealthy=true
     restart: unless-stopped

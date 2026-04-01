@@ -54,6 +54,8 @@ tar -czf /volume1/app-backups/docker-config-$(date +%F).tar.gz \
 Recommended settings:
 
 - source paths inside Duplicati should use the same mounted NAS paths, such as `/volume2/docker/config`, `/volume2/docker/docker-compose`, `/volume1/photos`, and `/volume1/docker-media/data/media`
+- local destination paths can use `/backups/...`, `/volume1/...`, or `/volume2/...` depending on where you want the backup data stored
+- if you want the default `/backups` mount to point somewhere else, change `BACKUP_ROOT` in `.env` and recreate the Duplicati container
 - encryption enabled
 - retention keeps multiple versions
 - daily config backups
