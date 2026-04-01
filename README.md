@@ -9,55 +9,32 @@ A Docker Compose homelab stack for UGREEN NAS focused on:
 - Pi-hole on macvlan for LAN DNS
 - Nginx Proxy Manager for HTTPS and reverse proxying
 - Gluetun sidecar VPN for ARR and downloader traffic
-- Jellyfin, Immich, Home Assistant, and utility apps
-- Healthchecks, deunhealth, backup checks, and VPN leak checks
 
 ## Table of Contents
 
-1. [1. Quick Start](#1-quick-start)
-2. [2. Network Diagram](#2-network-diagram)
-3. [3. Documentation Map](#3-documentation-map)
-4. [4. Stack Overview](#4-stack-overview)
-5. [5. Included Helper Scripts](#5-included-helper-scripts)
-6. [6. Why The Docs Are Split](#6-why-the-docs-are-split)
-7. [7. Update Safety](#7-update-safety)
-8. [8. Important Safety Checks](#8-important-safety-checks)
+1. [Quick Start](#1-quick-start)
+2. [Network Diagram](#2-network-diagram)
+3. [Documentation Shortcuts](#3-documentation-shortcuts)
+4. [Stack Overview](#4-stack-overview)
+5. [Included Helper Scripts](#5-included-helper-scripts)
+6. [Docker Image Safety](#6-docker-image-safety)
 
 ## 1. Quick Start
 
-If you are starting from zero:
+**If you are starting from zero, follow this path:**
 
-1. Read [docs/SETUP.md](docs/SETUP.md) (includes beginner tips and where to find networking values)
-2. Then configure apps with [docs/APP-CONFIG.md](docs/APP-CONFIG.md)
-3. Then run the safety checks in [docs/OPERATIONS.md](docs/OPERATIONS.md)
-4. Then review update control in [docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md)
+1. **[docs/SETUP.md](docs/SETUP.md)** — Complete Step 1 to Step 10 setup guide  
+   Includes beginner tips and networking lookup help
 
-If the stack is already running and you only want the important checks:
+2. **[docs/APP-CONFIG.md](docs/APP-CONFIG.md)** — Configure each app  
+   App-by-app walkthrough with common lookup tips
 
-```bash
-cd /volume2/docker
-bash scripts/ops/preflight-full.sh
-```
+3. **[docs/OPERATIONS.md](docs/OPERATIONS.md)** — Run safety checks  
+   Daily operations, restarts, validation, and troubleshooting
 
-If you changed hostnames or domain settings (`DOMAIN_NAME`, `SUBDOMAIN_*`, `HOMEPAGE_ALLOWED_HOSTS`, `SABNZBD_HOST_WHITELIST`), run this quick checklist:
+4. **[docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md)** — Review controlled updates  
+   Image pinning and update policy
 
-```bash
-cd /volume2/docker
-bash scripts/compose.validate.sh
-bash scripts/ops/pihole-dns-setup.sh --nas-ip NAS_IP --pihole-password 'PIHOLE_PASSWORD' --apply
-bash scripts/ops/add-all-proxy-dns-hosts.sh --dns-target NAS_IP --npm-email NPM_ADMIN_EMAIL --npm-password 'NPM_ADMIN_PASSWORD' --npm-cert-id YOUR_CERT_ID --update-existing --apply
-bash scripts/docker-compose-restart.sh homepage sabnzbd
-```
-
-This validates env values, syncs Pi-hole DNS + NPM proxy mappings, and refreshes allowlist-driven services.
-
-One-time script permissions on the NAS:
-
-```bash
-cd /volume2/docker
-chmod +x ./scripts/*.sh ./scripts/ops/*.sh
-chmod 600 ./.secrets.env
-```
 
 ## 2. Network Diagram
 
@@ -137,107 +114,65 @@ flowchart LR
 	immich --> immichMl
 ```
 
-## 3. Documentation Map
+## 3. Documentation Shortcuts
 
 | Document | Purpose |
 | --- | --- |
-| [docs/SETUP.md](docs/SETUP.md) | 1 - Full Step 1 to Step 11 beginner setup guide with networking lookup help |
-| [docs/APP-CONFIG.md](docs/APP-CONFIG.md) | 2 - App-by-app configuration walkthrough with common value/key lookup tips |
-| [docs/OPERATIONS.md](docs/OPERATIONS.md) | 3 - Daily operations, restarts, validation, troubleshooting, and plain-English check guidance |
-| [docs/BACKUP.md](docs/BACKUP.md) | 4 - Backup, restore, and recovery workflow |
-| [docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) | 5 - Image pinning and controlled update policy |
-| [docs/EXTENDING.md](docs/EXTENDING.md) | 6 - Checklist for adding future services and stack files safely |
+| [SETUP.md](docs/SETUP.md) | Full Step 1–11 beginner guide with networking lookup help |
+| [APP-CONFIG.md](docs/APP-CONFIG.md) | App-by-app configuration with value/key lookup tips |
+| [OPERATIONS.md](docs/OPERATIONS.md) | Daily operations, restarts, validation, and troubleshooting |
+| [BACKUP.md](docs/BACKUP.md) | Backup, restore, and recovery workflow |
+| [UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) | Image pinning and controlled update policy |
+| [EXTENDING.md](docs/EXTENDING.md) | Checklist for adding future services safely |
 
 ## 4. Stack Overview
 
-| Stack file | Purpose | Main services |
+| Stack | Purpose | Services |
 | --- | --- | --- |
-| `compose/core.yml` | Core services | Pi-hole, NPM, Tailscale, Portainer, Watchtower, Homepage, Deunhealth |
-| `compose/media.yml` | Media stack | Gluetun, qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr, Bazarr, Jellyfin, Overseerr, Recyclarr |
-| `compose/photo.yml` | Photo stack | Immich server, machine learning, Postgres, Redis |
-| `compose/utility.yml` | Utility stack | Home Assistant, Duplicati, Uptime Kuma |
+| `compose/core.yml` | Core infrastructure | Pi-hole, NPM, Tailscale, Portainer, Watchtower, Homepage |
+| `compose/media.yml` | Media management | Gluetun, qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr, Bazarr, Jellyfin, Overseerr |
+| `compose/photo.yml` | Photo library | Immich, Postgres, Redis, Machine Learning |
+| `compose/utility.yml` | Monitoring & backup | Home Assistant, Duplicati, Uptime Kuma |
 
-## 5. Included Helper Scripts
+## 5. Helper Scripts
 
-| File | Purpose |
+**Common Tasks:**
+
+| Script | Purpose |
 | --- | --- |
-| `scripts/compose.validate.sh` | Validate all compose combinations |
-| `scripts/docker-compose-up.sh` | First-run deploy and stack startup |
-| `scripts/docker-compose-restart.sh` | Restart one container or a full stack safely |
-| `scripts/env-network-autofill.sh` | Auto-detect and fill network-related `.env` values with IP/subnet conflict checks |
-| `scripts/docker-macvlan-init.sh` | Install or run the macvlan host bridge helper |
-| `scripts/docker-macvlan-uninstall.sh` | Remove the macvlan host bridge helper |
-| `scripts/ops/vpn-leak-test.sh` | Confirm qBittorrent is using Gluetun and not your host IP |
-| `scripts/ops/backup-verify.sh` | Check backup paths, writability, recent artifacts, and health |
-| `scripts/ops/container-health.sh` | Show running, exited, healthy, unhealthy, or missing container state for this compose project |
-| `scripts/ops/add-all-proxy-dns-hosts.sh` | Create or update NPM proxy hosts for all stack services (authenticates once, Pi-hole DNS not touched) |
-| `scripts/ops/pihole-dns-setup.sh` | Add Pi-hole DNS A and CNAME records for all stack services via Pi-hole v6 API |
-| `scripts/ops/fix-homeassistant-proxy.sh` | Configure Home Assistant trusted proxy settings for NPM reverse proxy (and optionally restart HA) |
-| `scripts/ops/fresh-install-reset.sh` | Destructive fresh-install reset: remove containers, networks, macvlan host setup, and app configs while keeping media, photos, and backups |
-| `scripts/ops/safe-recreate-container.sh` | Remove and recreate one or more named containers using the full compose file set |
-| `scripts/ops/print-image-lock-env.sh` | Print env vars that freeze the currently running image tags |
-| `scripts/ops/preflight-full.sh` | Run compose validation, VPN leak test, and backup verification in one command |
-| `scripts/ops/host-compat-check.sh` | Verify host command/capability compatibility for UGOS before deployment |
-| `scripts/ops/tailscale-setup.sh` | Build/apply Tailscale subnet route command from `.env` and print DNS next steps |
+| `compose.validate.sh` | Validate all compose files |
+| `docker-compose-up.sh` | First-run deploy and startup |
+| `docker-compose-restart.sh` | Restart containers safely |
+| `env-network-autofill.sh` | Auto-fill network `.env` with conflict checks |
+| `docker-macvlan-init.sh` | Install macvlan host bridge |
+| `docker-macvlan-uninstall.sh` | Remove macvlan host bridge |
 
-## 6. Why The Docs Are Split
+**Operational Tasks:**
 
-Yes, splitting the old giant README is the right move here.
+| Script | Purpose |
+| `ops/vpn-leak-test.sh` | Verify qBittorrent uses Gluetun VPN |
+| `ops/backup-verify.sh` | Check backup health and paths |
+| `ops/container-health.sh` | Show container state and health |
+| `ops/add-all-proxy-dns-hosts.sh` | Bulk-create NPM proxy hosts |
+| `ops/pihole-dns-setup.sh` | Bulk-add Pi-hole DNS records |
+| `ops/fix-homeassistant-proxy.sh` | Configure HA trusted proxy settings |
+| `ops/fresh-install-reset.sh` | Destructive reset (keeps media/photos) |
+| `ops/safe-recreate-container.sh` | Recreate containers safely |
+| `ops/print-image-lock-env.sh` | Print image tag freeze variables |
+| `ops/preflight-full.sh` | Run all validation checks |
+| `ops/host-compat-check.sh` | Verify UGOS compatibility |
+| `ops/tailscale-setup.sh` | Configure Tailscale subnet routes |
 
-A short README is better when:
+## 6. Docker Image Safety
 
-- the project has multiple user journeys
-- setup, app configuration, operations, backup, and upgrade policy are all different topics
-- you want to change one section without risking accidental breakage elsewhere
-
-The README should be the front door.
-The `docs/` folder should hold the detailed manuals.
-
-If you add future services, use [docs/EXTENDING.md](docs/EXTENDING.md) so you do not miss script, backup, or image-lock updates.
-
-## 7. Update Safety
-
-This repo now supports controlled image pinning.
-
-Compose files accept env-controlled image tag overrides with sane fallbacks. Critical media apps are now documented for manual updates rather than broad Watchtower automation. After you have a known-good deployment, run:
+**Controlled image pinning** — After a successful deployment, freeze your running image versions:
 
 ```bash
 cd /volume2/docker
 bash scripts/ops/print-image-lock-env.sh
 ```
 
-Then paste the output into `.env` to freeze your running versions before future upgrades.
+Paste the output into `.env` to prevent unintended upgrades.
 
-Full workflow:
+📖 **Full workflow:** See [UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md)
 
-- [docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md)
-
-## 8. Important Safety Checks
-
-### Validate config
-
-```bash
-cd /volume2/docker
-bash scripts/compose.validate.sh
-```
-
-### Run the full safety preflight
-
-```bash
-cd /volume2/docker
-bash scripts/ops/preflight-full.sh
-```
-
-### Verify VPN kill switch
-
-```bash
-cd /volume2/docker
-bash scripts/ops/vpn-leak-test.sh
-```
-
-### Verify backup readiness
-
-```bash
-cd /volume2/docker
-bash scripts/ops/backup-verify.sh
-```

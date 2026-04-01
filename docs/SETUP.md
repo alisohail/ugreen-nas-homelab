@@ -4,42 +4,39 @@ Return to [README](../README.md).
 
 This is the complete Step 1 to Step 11 setup path, written for first-time and non-technical users.
 
-If a value feels confusing (especially networking), use the "Where do I find this?" notes in each step.
+If a value feels confusing (especially networking), use the **"Where do I find this?"** notes in each step.
 
-Before you start, keep these terms in mind: NAS IP (your NAS address), Router/Gateway IP (your router address), Subnet (your home network block), DHCP range (auto-assigned router IP range), macvlan IP range (reserved IP block outside DHCP for this stack), and `LAN_PARENT` (the NAS network interface, usually `eth0`).
 
 ## Table of Contents
 
-1. [1. Step 1 - Before You Begin](#1-step-1-before-you-begin)
-2. [2. Step 2 - Copy Files To The NAS](#2-step-2-copy-files-to-the-nas)
-3. [3. Step 3 - Create Local Env Files](#3-step-3-create-local-env-files)
-4. [4. Step 4 - Fill In Your Settings (Most Important Step)](#4-step-4-fill-in-your-settings-most-important-step)
-5. [5. Step 5 - Install The Macvlan Bridge](#5-step-5-install-the-macvlan-bridge)
-6. [6. Step 6 - Validate The Compose Config](#6-step-6-validate-the-compose-config)
-7. [7. Step 7 - Start The Stack](#7-step-7-start-the-stack)
-8. [8. Step 8 - Configure DNS, HTTPS, and Remote Access](#8-step-8-configure-dns-https-and-remote-access)
-9. [9. Step 9 - Configure Each App](#9-step-9-configure-each-app)
-10. [10. Step 10 - Turn On Monitoring, Safety Checks, and Backups](#10-step-10-turn-on-monitoring-safety-checks-and-backups)
-11. [11. Step 11 - Final Acceptance Checklist](#11-step-11-final-acceptance-checklist)
+1. [Step 1 - Before You Begin](#1-step-1-before-you-begin)
+2. [Step 2 - Copy Files To The NAS](#2-step-2-copy-files-to-the-nas)
+3. [Step 3 - Fill In Your Settings (Most Important Step)](#3-step-3-fill-in-your-settings-most-important-step)
+4. [Step 4 - Install The Macvlan Bridge](#4-step-4-install-the-macvlan-bridge)
+5. [Step 5 - Validate The Compose Config](#5-step-5-validate-the-compose-config)
+6. [Step 6 - Start The Stack](#6-step-6-start-the-stack)
+7. [Step 7 - Configure DNS, HTTPS, and Remote Access](#7-step-7-configure-dns-https-and-remote-access)
+8. [Step 8 - Turn On Monitoring, Safety Checks, and Backups](#8-step-8-turn-on-monitoring-safety-checks-and-backups)
+9. [Step 9 - Configure Each App](#9-step-9-configure-each-app)
+10. [Step 10 - Final Acceptance Checklist](#10-step-10-final-acceptance-checklist)
 
 ## 1. Step 1 - Before You Begin
 
-Check these off first:
+**Checklist:**
 
-- Docker is installed on the NAS
-- Git is installed on the NAS (or you plan to copy files manually/SCP)
-- SSH is enabled
-- Make sure port 80 and 443 are free and not used by your NAS.
-- You have VPN credentials for Gluetun
-- You have a Tailscale account
-- You have a domain (only needed if you want public HTTPS hostnames)
+- ☐ Docker is installed on the NAS
+- ☐ Git is installed (or you'll copy files manually/SCP)
+- ☐ SSH is enabled in NAS settings
+- ☐ Ports 80 & 443 are free (not used by NAS)
+- ☐ VPN credentials ready (for Gluetun)
+- ☐ Tailscale account created
+- ☐ Domain registered (optional, for public HTTPS)
 
-Root permissions (important):
+**Root Access:**
 
-- You do not need to permanently change your account to root.
-- You do need root privileges to run several setup commands.
+You don't need to permanently use root, but you'll need root privileges for several setup commands.
 
-Recommended flow:
+Open terminal where you can ssh and do following:
 
 ```bash
 ssh YOUR_SSH_USER@YOUR_NAS_IP
@@ -47,7 +44,7 @@ sudo -i
 id -u
 ```
 
-If `id -u` returns `0`, you are in a root shell and can continue.
+Note: If `id -u` returns `0`, you are in a root shell and can move to Step 2.
 
 If `sudo` is not available on your NAS shell:
 
@@ -56,15 +53,21 @@ su -
 id -u
 ```
 
-Recommended storage split:
+Recommended storage split (OPTIONAL):
+
+If you have both HHD and SSD do following:
+
+If you don't just use same volume later in env setup.
 
 | Volume | Used for |
 | --- | --- |
-| `/volume1` | media library, photos, backups |
-| `/volume2` | Docker config and this repo |
+| `/volume1` | media library, photos, backups | Usually your HHD
+| `/volume2` | Docker config and this repo | Usually your SSD
 
 ## 2. Step 2 - Copy Files To The NAS
 
+
+### 2A) OPTION 1: Using GIT:
 Quick Git check (run over SSH on your NAS):
 
 ```bash
@@ -75,28 +78,21 @@ If that command fails, install Git from your NAS package manager/app store first
 
 Recommended install paths:
 
-- UGREEN / Synology / QNAP style UI: open Package Center/App Center, search for `git`, install.
+- Open Package Center/App Center, search for `git`, install.
 - Debian/Ubuntu shell: `apt update && apt install -y git`
-- Alpine shell: `apk add git`
 
 Recommended (clone with git):
 
 ```bash
-ssh root@YOUR_NAS_IP
 mkdir -p /volume2
 cd /volume2
 git clone https://github.com/alisohail/ugreen-nas-homelab.git docker
 cd /volume2/docker
 ```
 
-If `/volume2/docker` already exists and is a git repo, update it instead:
+If you have done this step, skip to Step 2C.
 
-```bash
-ssh root@YOUR_NAS_IP
-cd /volume2/docker
-git pull --ff-only
-```
-
+### 2B) OPTION 2: Manually Copying files:
 If `git` is not available on your NAS, you can still copy files manually/SCP as long as the final path is exactly `/volume2/docker`.
 
 Expected layout:
@@ -117,11 +113,11 @@ Expected layout:
 `- README.md
 ```
 
-Then set script permissions:
+### 2C) File Permission and Renaming Env files:
+
+Make sure to set script permissions:
 
 ```bash
-ssh root@YOUR_NAS_IP
-cd /volume2/docker
 chmod +x ./scripts/*.sh ./scripts/ops/*.sh
 ```
 
@@ -140,18 +136,19 @@ Why this matters:
 - `.env` holds normal settings (paths, ports, network values).
 - `.secrets.env` holds passwords and keys.
 
-## 4. Step 4 - Fill In Your Settings (Most Important Step)
+## 3. Step 3 - Fill In Your Settings (Most Important Step)
 
 You have two ways to do this step:
 
 1. Use the helper script for the network-related values (recommended for most users)
 2. Fill everything manually
 
-In both cases, you still need to open `.env` and `.secrets.env` and verify the final values.
 
 ### 4A) Option 1 - Use the helper script for network values
 
 If you want the easiest path, use the helper script first:
+
+This command will do a dry-run and show you what network ip's it will use based on your LAN settings:
 
 ```bash
 cd /volume2/docker
@@ -164,7 +161,9 @@ If the detected values look correct, apply them:
 bash scripts/env-network-autofill.sh --write
 ```
 
-The script updates these keys in `.env`: `PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`, `LAN_PARENT`, `LAN_SUBNET`, `MACVLAN_SUBNET`, `MACVLAN_GATEWAY`, `MACVLAN_IP_RANGE`, `HOST_MACVLAN_IP`, `PIHOLE_MACVLAN_IP`.
+The script updates these keys in `.env` file. `PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`, `LAN_PARENT`, `LAN_SUBNET`, `MACVLAN_SUBNET`, `MACVLAN_GATEWAY`, `MACVLAN_IP_RANGE`, `HOST_MACVLAN_IP`, `PIHOLE_MACVLAN_IP`.
+
+NOTE:
 It checks candidate IPs against local interface addresses, ping replies, and neighbor cache before selecting them, and it also checks Docker network subnets to avoid overlap when assigning `PROXY_SUBNET`, `INTERNAL_SUBNET`, and `VPN_SUBNET`.
 
 After that, open both files and review them:
@@ -173,6 +172,8 @@ After that, open both files and review them:
 nano /volume2/docker/.env
 nano /volume2/docker/.secrets.env
 ```
+
+For Keys default or expected values go to step 4D.
 
 You can usually keep the auto-filled network values if they match your LAN.
 
@@ -191,6 +192,8 @@ ip route | awk '/default/ {print $3}'
 ip route | awk '$1 ~ /\// {print $1}'
 ```
 
+If your router uses a different subnet (for example `192.168.1.x`), replace all `192.168.68.x` examples with your own network.
+
 Then edit both files manually:
 
 ```bash
@@ -198,11 +201,11 @@ nano /volume2/docker/.env
 nano /volume2/docker/.secrets.env
 ```
 
-If you use the manual path, the reference tables below tell you what each value means and where to find it.
+If you use the manual path, the reference tables in Step 4D below tell you what each value means and where to find it.
 
-### 4C) Safe defaults you can keep for now
+### 4C) Important Note about Defaults:
 
-- Docker internal subnets (`PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`) are usually fine as-is.
+- Docker internal subnets (`PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`) are usually fine as-is unless you already using that ip range.
 - Most ports are already set and usually do not need changing.
 - `COMPOSE_PROJECT_NAME` can stay as `homelab` unless you intentionally want a different stack namespace.
 
@@ -224,19 +227,10 @@ If you use the manual path, the reference tables below tell you what each value 
 | `PIHOLE_MACVLAN_IP` | Pi-hole fixed IP | Any free IP inside `MACVLAN_IP_RANGE` | `grep '^PIHOLE_MACVLAN_IP=' /volume2/docker/.env` | `PIHOLE_MACVLAN_IP=192.168.68.241` |
 | `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP on LAN (not used by other devices) | `grep '^HOST_MACVLAN_IP=' /volume2/docker/.env` | `HOST_MACVLAN_IP=192.168.68.239` |
 
-### 4E) How to choose macvlan values without conflicts
 
-1. Find router DHCP range (example: `192.168.68.100-192.168.68.199`).
-2. Reserve a high range not used by DHCP (example: `192.168.68.240-192.168.68.254`).
-3. Set `MACVLAN_IP_RANGE` to that block (`192.168.68.240/28` usable hosts are typically `.241-.254`).
-4. Pick a free Pi-hole IP in that reserved block:
-  - `PIHOLE_MACVLAN_IP=192.168.68.241`
-5. Pick a free host bridge IP on the same LAN and make sure it does not conflict:
-  - `HOST_MACVLAN_IP=192.168.68.239` (common choice in this stack)
+### 4E) Secrets `.secrets.env` values
 
-If your router uses a different subnet (for example `192.168.1.x`), replace all `192.168.68.x` examples with your own network.
-
-### 4F) Minimum `.secrets.env` values
+This file is only visible to root user.
 
 ```env
 PIHOLE_PASSWORD=change-this
@@ -247,44 +241,39 @@ DUPLICATI_SETTINGS_ENCRYPTION_KEY=change-this-duplicati-key
 
 Where do I find these?
 
-- `TS_AUTHKEY`: Tailscale admin -> Settings -> Keys
+- `TS_AUTHKEY`: Tailscale admin console -> Settings -> Keys
 - `PIHOLE_PASSWORD`, `IMMICH_DB_PASSWORD`, and `DUPLICATI_SETTINGS_ENCRYPTION_KEY`: create strong values yourself
+
+### 4F) TorGuard WireGuard File
+I am using TorGuard example here but you can use any vpn supported by Gluetun (check there WIKI for ).
 
 TorGuard WireGuard config file setup (required for Gluetun):
 
 1. Open TorGuard WireGuard guide and follow the config generation steps:
   - https://blog.torguard.net/fun-with-gluetun-how-to-use-torguard-wireguard-in-docker/
 2. Download your `wg0.conf` from TorGuard members area.
-3. Place it on the NAS at:
-  - `/volume2/docker/config/media/gluetun/wg0.conf`
-4. Ensure the file is readable by Docker.
+3. Place wg0.conf to following path:
+  - `/volume2/docker/config/media/gluetun/`
 
 How to upload `wg0.conf` to the NAS:
 
-Option A (SCP from your local machine):
-
-```bash
-# First create the directory on the NAS
-ssh root@YOUR_NAS_IP "mkdir -p /volume2/docker/config/media/gluetun"
-scp /path/to/wg0.conf root@YOUR_NAS_IP:/volume2/docker/config/media/gluetun/wg0.conf
-```
-
-Option B (copy/paste in NAS shell editor):
-
-First create the directory, then open the file:
+First create the directory, then open the file
+Then paste the full TorGuard-generated config, save, and exit:
 
 ```bash
 mkdir -p /volume2/docker/config/media/gluetun
 nano /volume2/docker/config/media/gluetun/wg0.conf
 ```
 
-Then paste the full TorGuard-generated config, save, and exit.
+4. Ensure the file is readable by Docker.
 
 Quick permission check:
 
 ```bash
 ls -l /volume2/docker/config/media/gluetun/wg0.conf
 ```
+
+### 4G) Tailscale Settings:
 
 TS_AUTHKEY settings (important to avoid auth loops):
 
@@ -301,22 +290,8 @@ If Tailscale keeps asking to re-authenticate, common causes are:
 - expired key
 - key removed/revoked in Tailscale admin
 
-Quick check commands:
 
-```bash
-# Show required values from .env
-grep -E '^(TZ|COMPOSE_PROJECT_NAME|LAN_PARENT|MACVLAN_SUBNET|MACVLAN_GATEWAY|MACVLAN_IP_RANGE|PIHOLE_MACVLAN_IP|HOST_MACVLAN_IP|LAN_SUBNET)=' /volume2/docker/.env
-
-# Confirm required secret keys exist without printing secret values
-grep -E '^(PIHOLE_PASSWORD|TS_AUTHKEY|IMMICH_DB_PASSWORD|DUPLICATI_SETTINGS_ENCRYPTION_KEY)=' /volume2/docker/.secrets.env | sed 's/=.*$/=***set***/'
-
-# Confirm TorGuard WireGuard config file is present
-test -f /volume2/docker/config/media/gluetun/wg0.conf && echo "wg0.conf found"
-```
-
-Keep [compose/helper/hwaccel.ml.yml](../compose/helper/hwaccel.ml.yml) in place even if you don't plan to run the photo stack. The validation script (`scripts/compose.validate.sh`) expects this file to exist, and it is also required by `compose/photo.yml` if you enable the photo stack.
-
-## 5. Step 5 - Install The Macvlan Bridge
+## 4. Step 4 - Install The Macvlan Bridge
 
 Run:
 
@@ -344,7 +319,7 @@ If this fails:
 - Re-check `LAN_PARENT` and all macvlan IP values in `.env`
 - Confirm those IPs are not already in use by another device
 
-## 6. Step 6 - Validate The Compose Config
+## 5. Step 5 - Validate The Compose Config
 
 Run:
 
@@ -361,7 +336,7 @@ What this catches:
 - missing or invalid env values
 - missing Immich helper file for photo stack
 
-## 7. Step 7 - Start The Stack
+## 6. Step 6 - Start The Stack
 
 Run:
 
@@ -385,9 +360,10 @@ docker ps --format "table {{.Names}}\t{{.Status}}"
 Tip:
 
 - First startup may take a few minutes while images download.
-- If media stack is included, the startup script now waits for Gluetun to become ready before launching the rest of Gluetun-dependent services.
+- Gluetun sometime take a long time to grab your VPN IP, which can cause it to fail or other docker containers to not load.
+- If any container fails, restart.
 
-Check health right away:
+Check health:
 
 ```bash
 cd /volume2/docker
@@ -412,9 +388,9 @@ bash scripts/ops/safe-recreate-container.sh <container-name>
 
 Before configuring qBittorrent, SABnzbd, Sonarr, Radarr, or Prowlarr, finish DNS, NPM, SSL, and Tailscale setup first so their normal hostnames are already working.
 
-## 8. Step 8 - Configure DNS, HTTPS, and Remote Access
+## 7. Step 7 - Configure DNS, HTTPS, and Remote Access
 
-This step should be finished before you start the per-app guide. The normal sequence is:
+[IMPORTANT] This step should be completed before you start the per-app guide. The normal sequence is:
 
 1. Pi-hole DNS
 2. Nginx Proxy Manager
@@ -426,11 +402,14 @@ Quick path tip:
 
 Two helper scripts are available to speed up this step:
 
-- `scripts/ops/pihole-dns-setup.sh` — adds all Pi-hole DNS records automatically via the Pi-hole v6 API.
-- `scripts/ops/add-all-proxy-dns-hosts.sh` — creates all NPM proxy hosts in bulk.
+DON'T RUN THEM FOR NOW, Just read:
 
-You still need to create the SSL certificate manually in NPM first (8B).
-See the automation section at the bottom of Step 8 for the full commands.
+- `scripts/ops/pihole-dns-setup.sh` — adds all Pi-hole DNS records automatically via the Pi-hole v6 API.
+- `scripts/ops/add-all-proxy-dns-hosts.sh` — creates all NPM proxy hosts in bulk. 
+
+NOTE 1: This will auto point to default domain for SSL, If you have multiple subdomains defined, please manually change them after running the script.
+
+NOTE 2: You still need to create the SSL certificate manually in NPM (Step 8B).
 
 ### 8A) Pi-hole DNS
 
@@ -443,8 +422,30 @@ http://PIHOLE_MACVLAN_IP/admin
 Do this:
 
 1. Log in with `PIHOLE_PASSWORD` from `.secrets.env`
-2. Pick upstream DNS providers
-3. Add local DNS records for your apps
+2. Add local DNS records for your apps
+
+[IMPORTANT NOTE] Since Pi-hole will act as DNS, set Pi-hole IP as DNS in your router, or else Nginx Proxy wouldn't work.
+
+Choose one of the below options:
+
+**Option 1) Automate Using Script:** 
+
+```bash
+cd /volume2/docker
+bash scripts/ops/pihole-dns-setup.sh \
+  --nas-ip NAS_IP \
+  --pihole-password 'PIHOLE_PASSWORD' \
+  --apply
+```
+
+Replace `NAS_IP` with your NAS IP address.
+Replace `PIHOLE_PASSWORD` with the value from `.secrets.env`.
+`DOMAIN_NAME`, `PIHOLE_MACVLAN_IP`, and all `SUBDOMAIN_*` values are read from `.env` automatically.
+
+Open Pihole and check local dns A and CNAME should be populated.
+
+**Option 2) Manually Add:**
+Otherwise, add them manually here and continue.
 
 Example local DNS records:
 
@@ -460,12 +461,9 @@ Example local DNS records:
 | `<SUBDOMAIN_IMMICH>.<DOMAIN_NAME>` | NAS IP |
 | `<SUBDOMAIN_PIHOLE>.<DOMAIN_NAME>` | Pi-hole macvlan IP |
 
-> **Optional script:** `scripts/ops/pihole-dns-setup.sh` can add all of these DNS records automatically.
-> It uses the Pi-hole v6 API config endpoints, so created records show in the Pi-hole UI.
-> See the automation section at the bottom of Step 8 for the full command.
-> Otherwise, add them manually here and continue.
+Do similar for all the services.
 
-Tip:
+Explanation:
 
 - Why this points to NAS IP: Nginx Proxy Manager listens on NAS port 80/443 in this stack, so service hostnames must resolve to the NAS IP first, then NPM routes to the correct container.
 - Hostname labels are fully customizable. Set `SUBDOMAIN_*` values in `.env` if you prefer names like `tvmedia.<DOMAIN_NAME>` instead of `jellyfin.<DOMAIN_NAME>`.
@@ -479,26 +477,22 @@ Tip:
 
 ### 8B) Nginx Proxy Manager
 
+NOTE: This guide follow Cloudflare as registrar but you can probably grab this from any domain registry where you signed up, grabbing ssl key would be different so check FAQ's.
+
 Open:
 
 ```text
 http://NAS_IP:81
 ```
 
-Do this:
-
-1. Change default admin login immediately
-2. Add your Cloudflare DNS-01 wildcard certificate first
-3. Create proxy hosts after the certificate is ready
-
-Cloudflare DNS-01 setup (recommended normal path):
+Do this at your Domain Registrt:
 
 1. In Cloudflare dashboard, open your domain.
 2. Go to `My Profile` -> `API Tokens` -> `Create Token`.
 3. Start from the `Edit zone DNS` template.
 4. Limit the token to your homelab zone only.
 5. Create the token and copy it.
-6. In NPM, go to `SSL Certificates` -> `Add SSL Certificate` -> `Let's Encrypt`.
+6. In NPM (http://NAS_IP:81), go to `SSL Certificates` -> `Add SSL Certificate` -> `Let's Encrypt`.
 7. Enter these values:
   - Domain Names: `*.<DOMAIN_NAME>` and `<DOMAIN_NAME>`
   - Email Address: your real email
@@ -510,7 +504,7 @@ Cloudflare DNS-01 setup (recommended normal path):
 dns_cloudflare_api_token = YOUR_CLOUDFLARE_API_TOKEN
 ```
 
-8. Save and wait for the certificate to be issued.
+8. Save and wait for the certificate to be issued. ( If fails give it another go, sometimes it take few seconds to propogate)
 9. After the certificate is ready, create your proxy hosts.
 
 Important wildcard scope rule:
@@ -537,20 +531,38 @@ Certificate planning examples:
 
 Tip: you can include multiple groups in one certificate. Just add every wildcard/root pair you actually use.
 
-About automation:
 
-- The helper scripts in this repo create NPM proxy hosts.
-- `scripts/ops/pihole-dns-setup.sh` can create Pi-hole DNS records through API (UI-visible).
-- They do not create or renew NPM certificates.
-- Certificate issuance is still done in NPM and uses the Cloudflare DNS token there.
-- After the certificate exists, the scripts can attach it to proxy hosts using `--npm-cert-id`.
+How to add proxy host:
 
-Why this is the recommended path:
+You have two options:
 
-- it works without opening router ports for certificate issuance
-- it gives you one wildcard cert for all homelab subdomains
-- it lets you use the same hostnames locally and over Tailscale
-- it keeps Cloudflare API credentials inside NPM instead of spreading them into helper scripts
+**Option 1) Automate Using Script:**
+
+```bash
+cd /volume2/docker
+bash scripts/ops/add-all-proxy-dns-hosts.sh \
+  --dns-target NAS_IP \
+  --npm-email NPM_ADMIN_EMAIL \
+  --npm-password 'NPM_ADMIN_PASSWORD' \
+  --npm-cert-id YOUR_CERT_ID \
+  --update-existing \
+  --apply
+```
+
+- Replace `--npm-cert-id YOUR_CERT_ID` with your real NPM certificate id. Find it under `SSL Certificates` in the NPM UI, or run:
+
+```bash
+NPM_URL="http://127.0.0.1:81/api"
+TOKEN=$(curl -sS -X POST "$NPM_URL/tokens" -H "Content-Type: application/json" -d '{"identity":"EMAIL","secret":"PASSWORD"}' | jq -r '.token')
+curl -sS "$NPM_URL/nginx/certificates" -H "Authorization: Bearer $TOKEN" | jq -r '.[] | "id=\(.id) | domains=\((.domain_names // []) | join(","))"'
+```
+
+Open NPM and check all Host proxy should be populated.
+
+Reminder: This will auto point to default domain for SSL, If you have multiple subdomains defined, please manually change them after running the script.
+
+**Option 2) Manually Add:**
+Otherwise, add them manually here and continue.
 
 Forwarding rules:
 
@@ -570,54 +582,6 @@ Why some apps use `gluetun`:
 
 - Those apps run through Gluetun's network namespace by design.
 
-Optional automation (recommended if you want less manual entry):
-
-Both scripts read `SUBDOMAIN_*` and `DOMAIN_NAME` from `.env` automatically.
-Run each without `--apply` first to preview what will happen.
-
-**Step 1 — Pi-hole DNS records** (`scripts/ops/pihole-dns-setup.sh`):
-
-Creates DNS records through Pi-hole v6 API config endpoints so records are visible in the Pi-hole UI.
-
-```bash
-cd /volume2/docker
-bash scripts/ops/pihole-dns-setup.sh \
-  --nas-ip NAS_IP \
-  --pihole-password 'PIHOLE_PASSWORD' \
-  --apply
-```
-
-Replace `NAS_IP` with your NAS IP address.
-Replace `PIHOLE_PASSWORD` with the value from `.secrets.env`.
-`DOMAIN_NAME`, `PIHOLE_MACVLAN_IP`, and all `SUBDOMAIN_*` values are read from `.env` automatically.
-
-**Step 2 — NPM proxy hosts** (`scripts/ops/add-all-proxy-dns-hosts.sh`):
-
-Run this after your SSL certificate is ready in NPM (8B).
-
-```bash
-cd /volume2/docker
-bash scripts/ops/add-all-proxy-dns-hosts.sh \
-  --dns-target NAS_IP \
-  --npm-email NPM_ADMIN_EMAIL \
-  --npm-password 'NPM_ADMIN_PASSWORD' \
-  --npm-cert-id YOUR_CERT_ID \
-  --update-existing \
-  --apply
-```
-
-Tip:
-
-- Replace `--npm-cert-id YOUR_CERT_ID` with your real NPM certificate id. Find it under `SSL Certificates` in the NPM UI, or run:
-
-```bash
-NPM_URL="http://127.0.0.1:81/api"
-TOKEN=$(curl -sS -X POST "$NPM_URL/tokens" -H "Content-Type: application/json" -d '{"identity":"EMAIL","secret":"PASSWORD"}' | jq -r '.token')
-curl -sS "$NPM_URL/nginx/certificates" -H "Authorization: Bearer $TOKEN" | jq -r '.[] | "id=\(.id) | domains=\((.domain_names // []) | join(","))"'
-```
-
-- Keep `--update-existing` to update hosts that were already created.
-- `--dns-target NAS_IP` is needed for the Home Assistant proxy host (host-network service).
 
 ### 8C) Tailscale
 
@@ -686,20 +650,8 @@ docker exec tailscale tailscale up --accept-dns=false --accept-routes=false --ad
 
 - connect Tailscale
 - enable `Use Tailscale DNS`
-- enable subnet routes/LAN access in Tailscale app (wording varies by platform)
-- set Android `Private DNS` to Off or Automatic (not strict hostname mode)
-- disable browser Secure DNS/DoH if hostname lookups still fail
+- and verify if you can reach one of the urls to your containers.
 
-5. Validate from NAS first (must pass before client testing):
-
-```bash
-dig @PIHOLE_MACVLAN_IP <SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME> +short
-```
-
-6. Validate from remote client:
-
-- open `http://PIHOLE_MACVLAN_IP/admin` (proves DNS server is reachable over Tailscale)
-- then open your service URL, for example `https://<SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME>`
 
 Common issues and fixes:
 
@@ -715,6 +667,51 @@ cd /volume2/docker
 bash scripts/ops/container-health.sh
 docker logs --tail 80 npm
 ```
+
+## 8. Step 8 - Turn On Monitoring, Safety Checks, and Backups
+
+### 9A) Verify VPN kill switch
+
+```bash
+cd /volume2/docker
+bash scripts/ops/vpn-leak-test.sh
+```
+
+Pass means qBittorrent is routed through Gluetun and not exposing your host public IP.
+
+### 9B) Add Uptime Kuma monitors
+
+Suggested monitors:
+
+| Monitor | Type | Target |
+| --- | --- | --- |
+| Pi-hole DNS | DNS | `PIHOLE_MACVLAN_IP:53` |
+| Gluetun | HTTP | `http://gluetun:8000/v1/vpn/status` |
+| Jellyfin | HTTP | `http://jellyfin:8096/health` |
+| Immich | HTTP | `http://immich-server:2283/api/server/ping` |
+| NPM 80 | TCP | `npm:80` |
+| NPM 443 | TCP | `npm:443` |
+
+Tip:
+
+- Replace placeholder values with your actual IPs from `.env` before saving monitors.
+
+### 9C) Verify backup readiness
+
+```bash
+cd /volume2/docker
+bash scripts/ops/backup-verify.sh
+```
+
+### 9D) Configure Duplicati backup jobs
+
+Recommended jobs:
+
+| Job | Source |
+| --- | --- |
+| `docker-configs` | `/volume2/docker/config`, `/volume2/docker/compose`, `/volume2/docker/.env` |
+| `photos-library` | your `PHOTOS_ROOT`, example: `/volume1/photos` |
+| `media-library` | your media path under `MEDIA_ROOT`, example: `/volume1/docker-media/data/media` |
 
 ## 9. Step 9 - Configure Each App
 
@@ -748,52 +745,8 @@ Why this order:
 - access, DNS, proxy, SSL, and remote access are already finished in Step 8
 - downloader and ARR configuration works best after their normal hostnames are already reachable
 
-## 10. Step 10 - Turn On Monitoring, Safety Checks, and Backups
 
-### 10A) Verify VPN kill switch
-
-```bash
-cd /volume2/docker
-bash scripts/ops/vpn-leak-test.sh
-```
-
-Pass means qBittorrent is routed through Gluetun and not exposing your host public IP.
-
-### 10B) Add Uptime Kuma monitors
-
-Suggested monitors:
-
-| Monitor | Type | Target |
-| --- | --- | --- |
-| Pi-hole DNS | DNS | `PIHOLE_MACVLAN_IP:53` |
-| Gluetun | HTTP | `http://gluetun:8000/v1/vpn/status` |
-| Jellyfin | HTTP | `http://jellyfin:8096/health` |
-| Immich | HTTP | `http://immich-server:2283/api/server/ping` |
-| NPM 80 | TCP | `npm:80` |
-| NPM 443 | TCP | `npm:443` |
-
-Tip:
-
-- Replace placeholder values with your actual IPs from `.env` before saving monitors.
-
-### 10C) Verify backup readiness
-
-```bash
-cd /volume2/docker
-bash scripts/ops/backup-verify.sh
-```
-
-### 10D) Configure Duplicati backup jobs
-
-Recommended jobs:
-
-| Job | Source |
-| --- | --- |
-| `docker-configs` | `/volume2/docker/config`, `/volume2/docker/compose`, `/volume2/docker/.env` |
-| `photos-library` | your `PHOTOS_ROOT`, example: `/volume1/photos` |
-| `media-library` | your media path under `MEDIA_ROOT`, example: `/volume1/docker-media/data/media` |
-
-## 11. Step 11 - Final Acceptance Checklist
+## 10. Step 10 - Final Acceptance Checklist
 
 You are done when all checks below are true:
 
