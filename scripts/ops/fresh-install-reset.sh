@@ -132,6 +132,7 @@ It will keep:
 - photo library under: $photos_base
 - backups under: $backup_base
 - repo files, .env, and .secrets.env
+- Gluetun WireGuard config (wg0.conf) — contains your VPN private key
 
 Type RESET to continue:
 EOF
@@ -234,7 +235,23 @@ else
   echo "Skipping macvlan uninstall helper: $MACVLAN_UNINSTALL_SCRIPT not found or not executable."
 fi
 
+WG0_CONF_PATH="${CONFIG_BASE}/media/gluetun/wg0.conf"
+WG0_CONF_BACKUP=""
+if [ -f "$WG0_CONF_PATH" ]; then
+  WG0_CONF_BACKUP="$(mktemp)"
+  cp "$WG0_CONF_PATH" "$WG0_CONF_BACKUP"
+  echo "Backed up wg0.conf temporarily (will restore after wipe)..."
+fi
+
 remove_path_contents "$CONFIG_BASE"
+
+if [ -n "$WG0_CONF_BACKUP" ] && [ -f "$WG0_CONF_BACKUP" ]; then
+  mkdir -p "${CONFIG_BASE}/media/gluetun"
+  mv "$WG0_CONF_BACKUP" "$WG0_CONF_PATH"
+  chown root:root "$WG0_CONF_PATH"
+  chmod 600 "$WG0_CONF_PATH"
+  echo "Restored: $WG0_CONF_PATH"
+fi
 
 if [ -f "$MACVLAN_STATUS_LOG" ]; then
   rm -f "$MACVLAN_STATUS_LOG"
@@ -247,5 +264,8 @@ echo "Preserved data:"
 echo "- $MEDIA_BASE"
 echo "- $PHOTOS_BASE"
 echo "- $BACKUP_BASE"
+if [ -n "$WG0_CONF_BACKUP" ]; then
+  echo "- $WG0_CONF_PATH (VPN WireGuard config)"
+fi
 echo ""
 echo "Next step: run the setup flow again starting from docs/SETUP.md."
