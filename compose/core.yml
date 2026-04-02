@@ -29,6 +29,7 @@ services:
   pihole:
     image: pihole/pihole:${PIHOLE_IMAGE_TAG:-latest}
     container_name: pihole
+    hostname: pihole
     networks:
       macvlan:
         ipv4_address: ${PIHOLE_MACVLAN_IP}
