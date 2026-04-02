@@ -13,36 +13,36 @@ If a value feels confusing (especially networking), use the **"Where do I find t
 ## Table of Contents
 
 1. [Step 1 - Before You Begin](#1-step-1-before-you-begin)
-2. [Step 2 - Get the Docker Compose stack](#2-step-2-get-the-docker-compose-stack)
+2. [Step 2 - Copy Files To The NAS](#2-step-2-copy-files-to-the-nas)
     - Choose one:
       - [2A) Using Git](#step-2a---option-1-using-git)
       - [2B) Manual Copy](#step-2b---option-2-manually-copying-files)
     - Then required:
       - [2C) Set Permissions & Env Files](#step-2c---required-for-everyone-file-permissions-and-env-files)
-3. [Step 3 - Network Configuration](#3-step-3-network-configuration)
+3. [Step 3 - Fill In Your Settings (Most Important Step)](#3-step-3-fill-in-your-settings-most-important-step)
     - Choose one:
       - [3A) Auto-Fill Network Values](#step-3a---option-1-auto-fill-network-values-recommended)
       - [3B) Manual Setup](#step-3b---option-2-manual-network-values)
     - Then required:
       - [3C) Defaults + Required Values](#step-3c---required-for-everyone-defaults-and-required-values)
-      - [3D) Required Values](#3c2-values-you-must-verify)
-      - [3E) Secrets Configuration](#3c3-secrets-secretsenv-values)
-      - [3F) VPN Setup](#3c4-torguard-wireguard-file)
-      - [3G) Tailscale Settings](#3c5-tailscale-settings)
-4. [Step 4 - Create macvlan network](#4-step-4-create-macvlan-network)
-5. [Step 5 - Environment Files](#5-step-5-environment-files)
-6. [Step 6 - Bring up the stack](#6-step-6-bring-up-the-stack)
-7. [Step 7 - Configure Networking & Services](#7-step-7-configure-networking--services)
+      - [3C.2) Values you must verify](#3c2-values-you-must-verify)
+      - [3C.3) Secrets values](#3c3-secrets-secretsenv-values)
+      - [3C.4) VPN setup](#3c4-torguard-wireguard-file)
+      - [3C.5) Tailscale settings](#3c5-tailscale-settings)
+4. [Step 4 - Install The Macvlan Bridge](#4-step-4-install-the-macvlan-bridge)
+5. [Step 5 - Validate The Compose Config](#5-step-5-validate-the-compose-config)
+6. [Step 6 - Start The Stack](#6-step-6-start-the-stack)
+7. [Step 7 - Configure DNS, HTTPS, and Remote Access](#7-step-7-configure-dns-https-and-remote-access)
     - [7A) Pi-hole DNS](#7a-pi-hole-dns)
     - [7B) Nginx Proxy Manager](#7b-nginx-proxy-manager)
     - [7C) Tailscale](#7c-tailscale)
-8. [Step 8 - Monitoring & Backup](#8-step-8-monitoring--backup)
+8. [Step 8 - Turn On Monitoring, Safety Checks, and Backups](#8-step-8-turn-on-monitoring-safety-checks-and-backups)
     - [8A) Verify VPN kill switch](#8a-verify-vpn-kill-switch)
     - [8B) Add Uptime Kuma monitors](#8b-add-uptime-kuma-monitors)
     - [8C) Verify backup readiness](#8c-verify-backup-readiness)
     - [8D) Configure Duplicati backup jobs](#8d-configure-duplicati-backup-jobs)
-9. [Step 9 - Post-Setup Configuration](#9-step-9-post-setup-configuration)
-10. [Step 10 - Next Steps](#10-step-10-next-steps)
+9. [Step 9 - Configure Each App](#9-step-9-configure-each-app)
+10. [Step 10 - Final Acceptance Checklist](#10-step-10-final-acceptance-checklist)
 
 
 ---
@@ -98,9 +98,9 @@ If you do not, use the same volume later in the env setup.
 
 **Skip Links (Step 2):**
 
-- Have Git on NAS: jump to [Step 2A - Option 1 (Using Git)](#step-2a---option-1-using-git)
-- No Git on NAS: jump to [Step 2B - Option 2 (Manual Copy)](#step-2b---option-2-manually-copying-files)
-- Already copied files: jump to [Step 2C - Required for everyone](#step-2c---required-for-everyone-file-permissions-and-env-files)
+- Have Git on NAS: go to [Step 2A - Option 1 (Using Git)](#step-2a---option-1-using-git)
+- No Git on NAS: go to [Step 2B - Option 2 (Manual Copy)](#step-2b---option-2-manually-copying-files)
+- Already copied files: go to [Step 2C - Required for everyone](#step-2c---required-for-everyone-file-permissions-and-env-files)
 
 
 ### Step 2A - Option 1 (Using Git)
@@ -127,7 +127,7 @@ git clone https://github.com/alisohail/ugreen-nas-homelab.git docker-compose
 cd /volume2/docker/docker-compose
 ```
 
-If you have done this step, skip to Step 2C.
+If you have done this step, go to [Step 2C](#step-2c---required-for-everyone-file-permissions-and-env-files).
 
 ### Step 2B - Option 2 (Manually Copying Files)
 
@@ -213,7 +213,7 @@ You have two ways to do this step:
   - Easier path (auto network): [Step 3A](#step-3a---option-1-auto-fill-network-values-recommended)
   - Manual path: [Step 3B](#step-3b---option-2-manual-network-values)
 - Then required for everyone:
-  - Continue to [Step 3C - Required for everyone](#step-3c---required-for-everyone-defaults-and-required-values)
+  - Go to [Step 3C - Required for everyone](#step-3c---required-for-everyone-defaults-and-required-values)
 
 
 ### Step 3A - Option 1 (Auto-fill Network Values, Recommended)
@@ -245,7 +245,7 @@ nano /volume2/docker/docker-compose/.env
 nano /volume2/docker/docker-compose/.secrets.env
 ```
 
-For default or expected key values, go to Step 3D.
+For default or expected key values, go to Section 3C.2 below.
 
 You can usually keep the auto-filled network values if they match your LAN.
 
@@ -273,7 +273,7 @@ nano /volume2/docker/docker-compose/.env
 nano /volume2/docker/docker-compose/.secrets.env
 ```
 
-If you use the manual path, the reference tables in Step 3D below tell you what each value means and where to find it.
+If you use the manual path, the reference table in Section 3C.2 below tells you what each value means and where to find it.
 
 ### Step 3C - Required for everyone (Defaults and Required Values)
 
@@ -293,8 +293,7 @@ After finishing **either Step 3A or Step 3B**, complete this required section.
 | `COMPOSE_PROJECT_NAME` | Compose project namespace used by scripts | Keep `homelab`, or set a custom project name | `grep '^COMPOSE_PROJECT_NAME=' /volume2/docker/docker-compose/.env` | `COMPOSE_PROJECT_NAME=homelab` |
 | `DOMAIN_NAME` | Base domain used by DNS/NPM helper scripts | Your DNS zone root (no protocol), for example `domain.com` | `grep '^DOMAIN_NAME=' /volume2/docker/docker-compose/.env` | `DOMAIN_NAME=domain.com` |
 | `SUBDOMAIN_*` | App hostname prefixes used by DNS/NPM helper scripts | Set to your preferred names (for example `SUBDOMAIN_JELLYFIN=tvmedia` or `SUBDOMAIN_SONARR=sonarr.download`) | `grep '^SUBDOMAIN_' /volume2/docker/docker-compose/.env` | `SUBDOMAIN_JELLYFIN=tvmedia` |
-
-| `SABNZBD_HOST_WHITELIST` | Hostname(s) SABnzbd accepts through reverse proxy | Use your SABnzbd URL host (comma-separated if multiple) | `grep '^SABNZBD_HOST_WHITELIST=' /volume2/docker/docker-compose/.env` | `SABNZBD_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>` |
+| `SABNZBD_HOST_WHITELIST` | Hostname(s) SABnzbd accepts through reverse proxy | Use your SABnzbd URL host (comma-separated if multiple) | `grep '^SABNZBD_HOST_WHITELIST=' /volume2/docker/docker-compose/.env` | `SABNZBD_HOST_WHITELIST=sabnzbd.domain.com` |
 | `LAN_PARENT` | NAS network interface | Interface used by default route (often `eth0`) | `grep '^LAN_PARENT=' /volume2/docker/docker-compose/.env` | `LAN_PARENT=eth0` |
 | `MACVLAN_SUBNET` | Your home network block | LAN subnet on your home router | `grep '^MACVLAN_SUBNET=' /volume2/docker/docker-compose/.env` | `MACVLAN_SUBNET=192.168.68.0/22` |
 | `MACVLAN_GATEWAY` | Router IP | Usually the default gateway | `grep '^MACVLAN_GATEWAY=' /volume2/docker/docker-compose/.env` | `MACVLAN_GATEWAY=192.168.68.1` |
@@ -516,14 +515,14 @@ Before configuring qBittorrent, SABnzbd, Sonarr, Radarr, or Prowlarr, finish DNS
 2. Nginx Proxy Manager
 3. Tailscale remote access
 
-After those three are working, move on to Step 9 and configure each app through its normal hostname.
+After those three are working, go to Step 9 and configure each app through its normal hostname.
 
 **Skip Links (Step 7):**
 
-- Start DNS first: jump to [7A) Pi-hole DNS](#7a-pi-hole-dns)
-- DNS done, now reverse proxy: jump to [7B) Nginx Proxy Manager](#7b-nginx-proxy-manager)
-- DNS and proxy done, now remote access: jump to [7C) Tailscale](#7c-tailscale)
-- Step 7 already complete: jump to [Step 8](#8-step-8-turn-on-monitoring-safety-checks-and-backups)
+- Start DNS first: go to [7A) Pi-hole DNS](#7a-pi-hole-dns)
+- DNS done, now reverse proxy: go to [7B) Nginx Proxy Manager](#7b-nginx-proxy-manager)
+- DNS and proxy done, now remote access: go to [7C) Tailscale](#7c-tailscale)
+- Step 7 already complete: go to [Step 8](#8-step-8-turn-on-monitoring-safety-checks-and-backups)
 
 Quick path tip:
 
@@ -536,7 +535,7 @@ Do not run them yet. Review them first:
 
 NOTE 1: This script auto-points to the default SSL domain. If you use multiple subdomain groups, update them manually after it runs.
 
-NOTE 2: You still need to create the SSL certificate manually in NPM (Step 8B).
+NOTE 2: You still need to create the SSL certificate manually in NPM (Step 7B).
 
 ### 7A) Pi-hole DNS
 Nested Section: Step 7 -> 7A
@@ -843,7 +842,7 @@ docker logs --tail 80 npm
 - Monitoring setup: [8B) Add Uptime Kuma monitors](#8b-add-uptime-kuma-monitors)
 - Backup readiness check: [8C) Verify backup readiness](#8c-verify-backup-readiness)
 - Backup jobs in Duplicati: [8D) Configure Duplicati backup jobs](#8d-configure-duplicati-backup-jobs)
-- All checks done here: jump to [Step 9](#9-step-9-configure-each-app)
+- All checks done here: go to [Step 9](#9-step-9-configure-each-app)
 
 ### 8A) Verify VPN kill switch
 Nested Section: Step 8 -> 8A
