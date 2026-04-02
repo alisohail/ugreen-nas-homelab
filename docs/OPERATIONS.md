@@ -103,6 +103,30 @@ cd /volume2/docker/docker-compose
 bash scripts/docker-compose-restart.sh <container-name>
 ```
 
+### Update one container to a new version
+
+Use this helper when Diun reports an update and you want to upgrade only one container:
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/update-one-container.sh <container-name> <new-version>
+```
+
+Example:
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/update-one-container.sh diun 4.31.0
+```
+
+What this script does automatically:
+
+- updates the matching image key in `.env`
+- runs `scripts/compose.validate.sh`
+- runs `scripts/ops/safe-recreate-container.sh <container-name>`
+- prints container health and recent logs
+- appends an audit record to `update.log` with container, key, from-version, to-version, and status
+
 If that is not enough, safely recreate just that container:
 
 ```bash

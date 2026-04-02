@@ -1,219 +1,274 @@
-# Update Strategy
+# Update and Extension Strategy
 
 Return to [README](../README.md).
 
-This repo now supports controlled image updates without breaking first-time installs.
+This guide is the single source of truth for:
+
+- updating existing containers safely
+- extending the stack with new services
+- adding a brand new compose stack file
+
+Use this page for all change-management tasks.
 
 ## Table of Contents
 
-1. [1. The problem with `latest`](#1-the-problem-with-latest)
-2. [2. How this repo handles it now](#2-how-this-repo-handles-it-now)
-3. [3. Recommended workflow](#3-recommended-workflow)
-4. [4. Suggested update order](#4-suggested-update-order)
-5. [5. What not to do](#5-what-not-to-do)
-6. [6. Minimum safe update checklist](#6-minimum-safe-update-checklist)
+1. [1. Quick decision map](#1-quick-decision-map)
+2. [2. Why pin versions](#2-why-pin-versions)
+3. [3. Baseline first-time workflow](#3-baseline-first-time-workflow)
+4. [4. Method A: update one container](#4-method-a-update-one-container)
+5. [5. Method B: update a stack group](#5-method-b-update-a-stack-group)
+6. [6. Method C: add new service to existing stack](#6-method-c-add-new-service-to-existing-stack)
+7. [7. Method D: add a brand new stack file](#7-method-d-add-a-brand-new-stack-file)
+8. [8. Practical example: add and maintain Diun](#8-practical-example-add-and-maintain-diun)
+9. [9. Final safety checklist](#9-final-safety-checklist)
 
-## 1. The problem with `latest`
+## 1. Quick decision map
 
-Using floating tags is easy at the start, but it increases surprise-break risk:
+Use this map to pick the right method quickly:
 
-- upstream images can change behavior at any time
-- multiple services may update at once
-- when something breaks, rollback is harder
+| What you are changing | Recommended method | Main script |
+| --- | --- | --- |
+| One container version only | Method A | `scripts/ops/update-one-container.sh` |
+| Several containers in one stack | Method B | `scripts/docker-compose-restart.sh` |
+| Add a service to core/media/photo/utility | Method C | `scripts/compose.validate.sh` + restart helpers |
+| Create a new compose stack file | Method D | register file in startup/restart/validate scripts |
 
-## 2. How this repo handles it now
+## 2. Why pin versions
 
-All compose image references now support env-controlled tag overrides.
+Floating tags like `latest` are easy for first boot but risky later.
 
-Examples:
+Pinned values help you:
 
-- `PIHOLE_IMAGE_TAG`
-- `GLUETUN_IMAGE_TAG`
-- `QBITTORRENT_IMAGE_TAG`
-- `SONARR_IMAGE_TAG`
-- `RADARR_IMAGE_TAG`
-- `JELLYFIN_IMAGE_TAG`
-- `HOMEASSISTANT_IMAGE_TAG`
+- keep behavior reproducible across restarts and restores
+- upgrade intentionally instead of accidentally
+- rollback faster when something breaks
 
-If these variables are unset, the compose files fall back to the current default tag behavior.
+This repo supports `tag` and `tag@digest` style values. `tag@digest` is best for reproducibility.
 
-## 3. Recommended workflow
+## 3. Baseline first-time workflow
 
-### 1. First install
-
-Use the repo as-is and get the stack healthy.
-
-Do these checks:
+### Step 1: get healthy first
 
 ```bash
+cd /volume2/docker/docker-compose
 bash scripts/compose.validate.sh
 bash scripts/ops/container-health.sh
 bash scripts/ops/preflight-full.sh
 bash scripts/ops/backup-verify.sh
 ```
 
-### 2. Freeze your known-good versions
-
-Once the stack is working well, export the currently running tags:
+### Step 2: freeze currently running versions
 
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/print-image-lock-env.sh
 ```
 
-That script prints env assignments you can paste into `.env`.
-
-Example:
-
-```env
-PIHOLE_IMAGE_TAG=2025.02.0
-GLUETUN_IMAGE_TAG=v3.40.0
-QBITTORRENT_IMAGE_TAG=5.0.4
-SONARR_IMAGE_TAG=4.0.14
-RADARR_IMAGE_TAG=5.20.2
-```
-
-After pasting them into `.env`, run:
+Paste output into `.env`, then run:
 
 ```bash
 bash scripts/compose.validate.sh
+bash scripts/docker-compose-restart.sh
 bash scripts/ops/container-health.sh
+```
+
+## 4. Method A: update one container
+
+Best for low blast-radius updates.
+
+### Recommended automated path
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/update-one-container.sh <container-name> <new-version>
+```
+
+Examples:
+
+```bash
+bash scripts/ops/update-one-container.sh diun v4.31.0
+bash scripts/ops/update-one-container.sh diun v4.31.0@sha256:4102bf5d788fd0580ee5adb367cf48fc269a154b8fd284e6315e0dd8b24bb03c
+```
+
+What this script does:
+
+- updates the correct image env key in `.env`
+- runs `scripts/compose.validate.sh`
+- runs `scripts/ops/safe-recreate-container.sh <container-name>`
+- prints health/logs
+- appends records to `update.log` (`started`, `success`, `rolled_back`, `failed`)
+
+### If update fails
+
+```bash
+docker logs --tail 120 <container-name>
+bash scripts/ops/container-health.sh <container-name>
+```
+
+The helper will rollback env value automatically when validation fails.
+
+## 5. Method B: update a stack group
+
+Use this when several related services change together.
+
+### Step 1: edit only the needed image variables in `.env`
+
+Examples: `SONARR_IMAGE_TAG`, `RADARR_IMAGE_TAG`, `DIUN_IMAGE_TAG`.
+
+### Step 2: validate before restart
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/compose.validate.sh
+bash scripts/ops/container-health.sh
+```
+
+### Step 3: restart affected stack/containers
+
+```bash
 bash scripts/docker-compose-restart.sh
 ```
 
-Now your stack is pinned to the versions you already tested.
-
-### 3. Update on purpose, not by accident
-
-When you want to update:
-
-1. change only one or a small group of image tag variables in `.env`
-2. validate the compose config
-3. check current container health before restart
-4. restart only the affected stack or container
-5. run health and leak checks again
-
-If you change hostname-routing values in `.env` instead of image tags, treat that as infrastructure work too. This includes:
-
-- `DOMAIN_NAME`
-- any `SUBDOMAIN_*` variable
-- `SABNZBD_HOST_WHITELIST`
-
-After those changes, re-run your Pi-hole/NPM host automation (or update records manually), then recreate affected services if their allowlist env changed.
-
-Affected stack mapping for `bash scripts/docker-compose-restart.sh`:
-
-| If you changed | Restart choice |
-| --- | --- |
-| ARR, downloaders, Jellyfin, or Gluetun (`SONARR_IMAGE_TAG`, `RADARR_IMAGE_TAG`, `QBITTORRENT_IMAGE_TAG`, `SABNZBD_IMAGE_TAG`, `PROWLARR_IMAGE_TAG`, `BAZARR_IMAGE_TAG`, `RECYCLARR_IMAGE_TAG`, `JELLYFIN_IMAGE_TAG`, `GLUETUN_IMAGE_TAG`) | `1) ARR Stack (core + media)` |
-| Immich services (`IMMICH_VERSION`, `IMMICH_POSTGRES_IMAGE_TAG`, `IMMICH_REDIS_IMAGE_TAG`) | `2) Photos (core + photo)` |
-| Utility apps (`HOMEASSISTANT_IMAGE_TAG`, `DUPLICATI_IMAGE_TAG`, `UPTIME_KUMA_IMAGE_TAG`) | `3) Utility (core + utility)` |
-| Shared core services (`PIHOLE_IMAGE_TAG`, `NPM_IMAGE_TAG`, `TAILSCALE_IMAGE_TAG`, `PORTAINER_IMAGE_TAG`, `DEUNHEALTH_IMAGE_TAG`) or mixed changes across stacks | `4) All` |
-
-You can also restart specific containers directly, for example:
+or targeted:
 
 ```bash
 bash scripts/docker-compose-restart.sh sonarr radarr
 ```
 
-Service name reference (use these exact names with `scripts/docker-compose-restart.sh <name...>`):
+### Stack mapping quick reference
 
-| Stack | Service name |
+| If you changed | Restart choice |
 | --- | --- |
-| Core | `pihole` |
-| Core | `npm` |
-| Core | `tailscale` |
-| Core | `portainer` |
-| Core | `deunhealth` |
-| Media | `gluetun` |
-| Media | `qbittorrent` |
-| Media | `sabnzbd` |
-| Media | `prowlarr` |
-| Media | `flaresolverr` |
-| Media | `sonarr` |
-| Media | `radarr` |
-| Media | `jellyfin` |
-| Media | `seerr` |
-| Media | `bazarr` |
-| Media | `recyclarr` |
-| Photos | `immich-postgres` |
-| Photos | `immich-redis` |
-| Photos | `immich-server` |
-| Photos | `immich-machine-learning` |
-| Utility | `homeassistant` |
-| Utility | `duplicati` |
-| Utility | `uptime-kuma` |
+| ARR, downloaders, Jellyfin, Gluetun | `1) ARR Stack (core + media)` |
+| Immich services | `2) Photos (core + photo)` |
+| Utility apps (`homeassistant`, `duplicati`, `uptime-kuma`, `diun`) | `3) Utility (core + utility)` |
+| Core services or mixed stack changes | `4) All` |
 
-Example:
+### Step 4: post-update checks
 
 ```bash
-nano /volume2/docker/docker-compose/.env
-bash scripts/compose.validate.sh
-bash scripts/ops/container-health.sh
-bash scripts/docker-compose-restart.sh
 bash scripts/ops/container-health.sh
 bash scripts/ops/preflight-full.sh
 bash scripts/ops/backup-verify.sh
 ```
 
-If one updated container fails, use this safer recovery order:
+If Gluetun/qBittorrent changed:
 
 ```bash
-docker logs --tail 100 <container-name>
-bash scripts/docker-compose-restart.sh <container-name>
+bash scripts/ops/vpn-leak-test.sh
+```
+
+## 6. Method C: add new service to existing stack
+
+### Step 1: choose correct compose file
+
+- `compose/core.yml`
+- `compose/media.yml`
+- `compose/photo.yml`
+- `compose/utility.yml`
+
+### Step 2: add service with safe defaults
+
+- `restart: unless-stopped`
+- healthcheck when supported
+- `deunhealth.restart.on.unhealthy=true` label when desired
+
+### Step 3: wire config and update policy
+
+If service should be pin-capable:
+
+1. use env-variable image tag in compose
+2. add tag variable to `.env.example`
+3. add container mapping in `scripts/ops/print-image-lock-env.sh`
+
+### Step 4: add any new env keys safely
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/env-sync-missing-keys.sh --apply
+```
+
+### Step 5: validate + deploy only changed service
+
+```bash
+bash scripts/compose.validate.sh
+bash scripts/ops/safe-recreate-container.sh <container-name>
 bash scripts/ops/container-health.sh <container-name>
 ```
 
-If it is still broken, remove and recreate only that container after you review logs:
+### Step 6: update docs and checks
+
+Review and update when needed:
+
+- [SETUP.md](SETUP.md)
+- [APP-CONFIG.md](APP-CONFIG.md)
+- [OPERATIONS.md](OPERATIONS.md)
+- [BACKUP.md](BACKUP.md)
+
+If exposed via domain, also update hostname guidance and automation references.
+
+## 7. Method D: add a brand new stack file
+
+Start from [compose/_stack-template.yml.example](../compose/_stack-template.yml.example).
+
+Then do all of these:
+
+1. create `compose/<name>.yml`
+2. add `.env` and `.secrets.env` variables
+3. register file in `scripts/docker-compose-up.sh`
+4. register file in `scripts/docker-compose-restart.sh`
+5. register file in `scripts/compose.validate.sh`
+6. verify health output still useful in `scripts/ops/container-health.sh`
+7. verify recreate flow in `scripts/ops/safe-recreate-container.sh`
+8. update docs for setup/operations/backup as required
+
+## 8. Practical example: add and maintain Diun
+
+### Add Diun
+
+1. Set in `.env`: `DIUN_NOTIF_MAIL_HOST`, `DIUN_NOTIF_MAIL_PORT`, `DIUN_NOTIF_MAIL_FROM`, `DIUN_NOTIF_MAIL_TO`, optional `DIUN_NOTIF_MAIL_USERNAME`, optional `DIUN_NOTIF_MAIL_TEMPLATETITLE`
+2. Set in `.secrets.env`: `DIUN_NOTIF_MAIL_PASSWORD`
+3. Validate + deploy:
 
 ```bash
-bash scripts/ops/safe-recreate-container.sh <container-name>
+cd /volume2/docker/docker-compose
+bash scripts/compose.validate.sh
+bash scripts/ops/safe-recreate-container.sh diun
+bash scripts/ops/container-health.sh diun
+docker logs --tail 120 diun
 ```
 
-## 4. Suggested update order
+### Keep Diun updated later
 
-Use this order so the blast radius stays small:
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/update-one-container.sh diun <new-version>
+```
 
-1. Utility apps
-2. Portainer and non-critical core services
-3. Pi-hole and NPM
-4. Jellyfin and Immich
-5. ARR apps and downloaders
-6. Gluetun last, and test VPN egress immediately after
+### Freeze after good state
 
-## 5. What not to do
+```bash
+bash scripts/ops/print-image-lock-env.sh
+```
 
-Avoid these patterns:
+Copy generated `DIUN_IMAGE_TAG=...` into `.env`.
 
-- updating every service at once
-- pulling everything and hoping for the best
-- changing Gluetun and qBittorrent together without rerunning the leak test
+## 9. Final safety checklist
 
-## 6. Minimum safe update checklist
+Before changing anything:
 
-Before update:
+- [ ] backup path and artifacts are healthy
+- [ ] `bash scripts/compose.validate.sh` passes
+- [ ] you know exactly which service(s) are changing
 
-- backup is healthy
-- compose validation passes
-- you know which services are changing
-- if hostname/domain values changed, Pi-hole and NPM changes are planned too
+After changing:
 
-After update:
+- [ ] `bash scripts/ops/container-health.sh` looks healthy
+- [ ] critical UIs still open
+- [ ] VPN leak check still passes if download stack changed
+- [ ] backup verification still passes
 
-- containers are healthy
-- `bash scripts/ops/container-health.sh` shows expected running/healthy state
-- qBittorrent still passes VPN leak check
-- core UIs load
-- Tailscale still connects
-- Pi-hole still resolves DNS
+If hostname/domain values changed (`DOMAIN_NAME`, `SUBDOMAIN_*`, `SABNZBD_HOST_WHITELIST`):
 
-If the update touched NPM, Pi-hole, or Tailscale, also re-check:
-
-- Cloudflare-issued certificate still exists in NPM
-- Pi-hole still resolves your service domains to the intended NAS IP
-- Tailscale split DNS still works for your domain
-
-If the change touched `DOMAIN_NAME`, `SUBDOMAIN_*`, or `SABNZBD_HOST_WHITELIST`, also re-check:
-
-- `bash scripts/ops/add-all-proxy-dns-hosts.sh --update-existing` has been rerun if you use the script-driven path
-- SABnzbd still opens on `<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>`
+- [ ] rerun host automation scripts (`add-all-proxy-dns-hosts.sh`, `pihole-dns-setup.sh`) as needed
+- [ ] verify service domains resolve and route correctly

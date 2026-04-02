@@ -35,8 +35,8 @@ A Docker Compose homelab stack for UGREEN NAS focused on:
 4. **[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)** — Diagnose and fix failures  
 	Focused runbook for container errors, connectivity issues, and recovery
 
-5. **[docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md)** — Review controlled updates  
-   Image pinning and update policy
+5. **[docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md)** — Manage updates and stack changes  
+	Image pinning, per-container updates, and extension workflows
 
 
 ## 2. Network Diagram
@@ -124,8 +124,7 @@ flowchart LR
 | [OPERATIONS.md](docs/OPERATIONS.md) | Daily operations, restarts, and validation |
 | [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Failure diagnosis and recovery runbook |
 | [BACKUP.md](docs/BACKUP.md) | Backup, restore, and recovery workflow |
-| [UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) | Image pinning and controlled update policy |
-| [EXTENDING.md](docs/EXTENDING.md) | Checklist for adding future services safely |
+| [UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) | Image pinning, update workflows, and stack extension methods |
 
 ## 4. Stack Overview
 
@@ -169,6 +168,7 @@ flowchart LR
 | `ops/uptime-kuma-add-all-monitors.sh` | Bulk-create Uptime Kuma monitors from `.env` hostnames |
 | `ops/env-sync-missing-keys.sh` | Sync missing keys from `.env.example` and `.secrets.env.example` into your local env files (dry-run by default, use `--apply` to write) |
 | `ops/fix-config-permissions.sh` | Normalize bind-mount ownership/modes using `.env` UID/GID values |
+| `ops/update-one-container.sh` | Update one container to a chosen version, validate, safely recreate, check health/logs, and append update history to `update.log` |
 
 ## 6. Docker Image Safety
 
@@ -181,5 +181,5 @@ bash scripts/ops/print-image-lock-env.sh
 
 Paste the output into `.env` to prevent unintended upgrades.
 
-📖 **Full workflow:** See [UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md)
+📖 **Full workflow:** See [UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) for both updates and extension changes
 
