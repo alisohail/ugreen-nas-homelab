@@ -111,7 +111,8 @@ services:
     image: 'portainer/portainer-ce:${PORTAINER_IMAGE_TAG:-latest}'
     container_name: portainer
     networks:
-      - proxy
+      proxy:
+        ipv4_address: ${PORTAINER_PROXY_IP:-172.20.0.2}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/portainer:/data

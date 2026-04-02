@@ -45,8 +45,10 @@ services:
       pihole:
         condition: service_healthy
     networks:
-      - vpn
-      - proxy
+      vpn:
+        ipv4_address: ${GLUETUN_VPN_IP:-172.22.0.2}
+      proxy:
+        ipv4_address: ${GLUETUN_PROXY_IP:-172.20.0.3}
     cap_add:
       - NET_ADMIN
     devices:
@@ -223,7 +225,8 @@ services:
       - "7359:7359/udp"
       - "1900:1900/udp"
     networks:
-      - proxy
+      proxy:
+        ipv4_address: ${JELLYFIN_PROXY_IP:-172.20.0.4}
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/jellyfin/config:/config
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/jellyfin/cache:/cache
@@ -244,7 +247,8 @@ services:
         condition: service_healthy
         restart: true
     networks:
-      - proxy
+      proxy:
+        ipv4_address: ${SEERR_PROXY_IP:-172.20.0.5}
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/seerr:/app/config
     labels:
@@ -263,7 +267,8 @@ services:
         condition: service_healthy
         restart: true
     networks:
-      - proxy
+      proxy:
+        ipv4_address: ${BAZARR_PROXY_IP:-172.20.0.6}
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
@@ -283,7 +288,8 @@ services:
     image: recyclarr/recyclarr:${RECYCLARR_IMAGE_TAG:-latest}
     container_name: recyclarr
     networks:
-      - proxy
+      proxy:
+        ipv4_address: ${RECYCLARR_PROXY_IP:-172.20.0.7}
     environment:
       - TZ=${TZ}
     volumes:

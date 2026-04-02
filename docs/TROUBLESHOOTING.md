@@ -44,6 +44,43 @@ sudo systemctl restart docker-macvlan-init
 cat /volume2/docker/docker-compose/macvlan-status.log
 ```
 
+### Pi-hole recreate fails with "Address already in use"
+
+`safe-recreate-container.sh` checks for static IP conflicts before attempting recreate. If a conflict is detected it exits immediately with a message like:
+
+```
+ERROR: static IP conflict — pihole needs 172.20.0.10 on homelab_proxy
+       but it is currently held by: some-other-container
+```
+
+**Why this happens on existing deployments:** All services now have static `ipv4_address` assignments, so Docker can no longer steal IPs dynamically. However if your proxy network was created *before* these static IPs took effect, stale container endpoints from a previous run may still hold the addresses. The fix is a one-time network recreation:
+
+```bash
+cd /volume2/docker/docker-compose
+docker network rm homelab_proxy
+bash scripts/docker-compose-restart.sh
+```
+
+If `COMPOSE_PROJECT_NAME` is not `homelab`, replace `homelab_proxy` with `<COMPOSE_PROJECT_NAME>_proxy`.
+
+**If the error is a macvlan IP conflict instead**, run:
+
+```bash
+cd /volume2/docker/docker-compose
+docker rm -f pihole 2>/dev/null || true
+sudo systemctl restart docker
+sudo systemctl restart docker-macvlan-init
+bash scripts/ops/safe-recreate-container.sh pihole
+```
+
+Verify no duplicate endpoint is using your Pi-hole IPs:
+
+```bash
+grep -E '^(PIHOLE_PROXY_IP|PIHOLE_MACVLAN_IP)=' .env
+docker network inspect homelab_proxy --format '{{range .Containers}}{{println .Name .IPv4Address}}{{end}}'
+docker network inspect homelab_macvlan --format '{{range .Containers}}{{println .Name .IPv4Address}}{{end}}'
+```
+
 ### Home Assistant unreachable via NPM
 
 Forward target must be NAS host networking address:

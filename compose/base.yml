@@ -10,19 +10,40 @@
 networks:
   # Most containers live here. Pi-hole is dual-homed (macvlan + proxy) so
   # other containers reach it directly without a LAN hairpin.
+  # All service IPs are declared as aux_addresses so Docker never hands them
+  # out dynamically to other containers — even if a service is stopped.
   proxy:
     driver: bridge
     ipam:
       config:
         - subnet: ${PROXY_SUBNET}
+          aux_addresses:
+            portainer_reserved:  ${PORTAINER_PROXY_IP:-172.20.0.2}
+            gluetun_reserved:    ${GLUETUN_PROXY_IP:-172.20.0.3}
+            jellyfin_reserved:   ${JELLYFIN_PROXY_IP:-172.20.0.4}
+            seerr_reserved:      ${SEERR_PROXY_IP:-172.20.0.5}
+            bazarr_reserved:     ${BAZARR_PROXY_IP:-172.20.0.6}
+            recyclarr_reserved:  ${RECYCLARR_PROXY_IP:-172.20.0.7}
+            immich_reserved:     ${IMMICH_SERVER_PROXY_IP:-172.20.0.8}
+            duplicati_reserved:  ${DUPLICATI_PROXY_IP:-172.20.0.9}
+            pihole_reserved:     ${PIHOLE_PROXY_IP}
+            npm_reserved:        ${NPM_VIRTUAL_IP}
+            kuma_reserved:       ${UPTIME_KUMA_PROXY_IP:-172.20.0.12}
 
   # Isolated network for Immich's database — not reachable from proxy.
+  # All Immich service IPs are reserved here for the same reason as proxy.
   internal:
     driver: bridge
     internal: true
     ipam:
       config:
         - subnet: ${INTERNAL_SUBNET}
+          aux_addresses:
+            postgres_reserved:   ${IMMICH_POSTGRES_INTERNAL_IP:-172.21.0.2}
+            redis_reserved:      ${IMMICH_REDIS_INTERNAL_IP:-172.21.0.3}
+            immich_reserved:     ${IMMICH_SERVER_INTERNAL_IP:-172.21.0.4}
+            ml_reserved:         ${IMMICH_ML_INTERNAL_IP:-172.21.0.5}
+
 
   # Gluetun VPN tunnel network. Only Gluetun and its sidecar containers live here.
   vpn:

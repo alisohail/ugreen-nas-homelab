@@ -41,81 +41,6 @@ get_env_value() {
   ' "$ENV_FILE"
 }
 
-normalize_pihole_permissions() {
-  local ssd_root config_root pihole_base puid pgid
-  local pihole_dir dnsmasq_dir
-
-  if ! is_target_container "pihole"; then
-    return 0
-  fi
-
-  ssd_root="$(get_env_value SSD_VOLUME_ROOT)"
-  config_root="$(get_env_value CONFIG_ROOT)"
-  puid="$(get_env_value PUID)"
-  pgid="$(get_env_value PGID)"
-
-  [ -z "$ssd_root" ] && ssd_root="/volume2"
-  [ -z "$config_root" ] && config_root="/docker/config"
-  [ -z "$puid" ] && puid="1000"
-  [ -z "$pgid" ] && pgid="1000"
-
-  pihole_base="${ssd_root}${config_root}/pihole"
-  pihole_dir="${pihole_base}/etc-pihole"
-  dnsmasq_dir="${pihole_base}/etc-dnsmasq.d"
-
-  if [ ! -d "$pihole_base" ]; then
-    return 0
-  fi
-
-  echo "Normalizing Pi-hole permissions at: $pihole_base"
-
-  # Recover from mode 000 directories first so recursive operations can traverse.
-  chmod 755 "$pihole_base" 2>/dev/null || true
-  [ -d "$pihole_dir" ] && chmod 755 "$pihole_dir" 2>/dev/null || true
-  [ -d "$dnsmasq_dir" ] && chmod 755 "$dnsmasq_dir" 2>/dev/null || true
-
-  chown -R "${puid}:${pgid}" "$pihole_base" 2>/dev/null || true
-
-  if command -v find >/dev/null 2>&1; then
-    find "$pihole_base" -type d -exec chmod 755 {} + 2>/dev/null || true
-    find "$pihole_base" -type f -exec chmod 644 {} + 2>/dev/null || true
-  fi
-}
-
-normalize_immich_redis_permissions() {
-  local ssd_root config_root redis_base puid pgid
-
-  if ! is_target_container "immich-redis"; then
-    return 0
-  fi
-
-  ssd_root="$(get_env_value SSD_VOLUME_ROOT)"
-  config_root="$(get_env_value CONFIG_ROOT)"
-  puid="$(get_env_value PUID)"
-  pgid="$(get_env_value PGID)"
-
-  [ -z "$ssd_root" ] && ssd_root="/volume2"
-  [ -z "$config_root" ] && config_root="/docker/config"
-  [ -z "$puid" ] && puid="1000"
-  [ -z "$pgid" ] && pgid="1000"
-
-  redis_base="${ssd_root}${config_root}/media/immich/redis"
-
-  if [ ! -d "$redis_base" ]; then
-    return 0
-  fi
-
-  echo "Normalizing Immich Redis permissions at: $redis_base"
-
-  chmod 755 "$redis_base" 2>/dev/null || true
-  chown -R "${puid}:${pgid}" "$redis_base" 2>/dev/null || true
-
-  if command -v find >/dev/null 2>&1; then
-    find "$redis_base" -type d -exec chmod 755 {} + 2>/dev/null || true
-    find "$redis_base" -type f -exec chmod 644 {} + 2>/dev/null || true
-  fi
-}
-
 require_command docker
 
 if [ ! -f "$ENV_FILE" ] || [ ! -f "$SECRETS_FILE" ]; then
@@ -226,6 +151,53 @@ wait_for_container_removal() {
   return 0
 }
 
+validate_static_proxy_ips() {
+  # Check that any service being recreated is not blocked by a stale container
+  # already occupying its configured static proxy IP on the live network.
+  # Extend the map below when new services gain static proxy IPs.
+  local -A service_ip_map
+  service_ip_map["pihole"]="$(get_env_value PIHOLE_PROXY_IP)"
+  service_ip_map["npm"]="$(get_env_value NPM_VIRTUAL_IP)"
+  service_ip_map["portainer"]="$(get_env_value PORTAINER_PROXY_IP)"
+  service_ip_map["gluetun"]="$(get_env_value GLUETUN_PROXY_IP)"
+  service_ip_map["jellyfin"]="$(get_env_value JELLYFIN_PROXY_IP)"
+  service_ip_map["seerr"]="$(get_env_value SEERR_PROXY_IP)"
+  service_ip_map["bazarr"]="$(get_env_value BAZARR_PROXY_IP)"
+  service_ip_map["recyclarr"]="$(get_env_value RECYCLARR_PROXY_IP)"
+  service_ip_map["immich-server"]="$(get_env_value IMMICH_SERVER_PROXY_IP)"
+  service_ip_map["duplicati"]="$(get_env_value DUPLICATI_PROXY_IP)"
+  service_ip_map["uptime-kuma"]="$(get_env_value UPTIME_KUMA_PROXY_IP)"
+
+  local proxy_network="${project_name}_proxy"
+  local proxy_rows
+  proxy_rows="$(docker network inspect "$proxy_network" --format '{{range .Containers}}{{println .Name .IPv4Address}}{{end}}' 2>/dev/null || true)"
+
+  local target_service target_ip holder conflict=false
+  for target_service in "${containers[@]}"; do
+    target_ip="${service_ip_map[$target_service]:-}"
+    [ -z "$target_ip" ] && continue
+    [ -z "$proxy_rows" ] && continue
+
+    holder="$(echo "$proxy_rows" | awk -v ip="$target_ip" 'index($2, ip"/") == 1 { print $1 }' | head -n1)"
+    if [ -n "$holder" ] && [ "$holder" != "$target_service" ]; then
+      echo "ERROR: static IP conflict — $target_service needs $target_ip on $proxy_network"
+      echo "       but it is currently held by: $holder"
+      echo ""
+      echo "Current proxy allocations:"
+      echo "$proxy_rows"
+      echo ""
+      echo "Fix: update the IP variable for $target_service in .env to a free address"
+      echo "     in PROXY_SUBNET, or recreate the network after stopping all containers:"
+      echo "       docker network rm $proxy_network"
+      echo "       bash scripts/docker-compose-restart.sh"
+      conflict=true
+    fi
+  done
+
+  [ "$conflict" = true ] && return 1
+  return 0
+}
+
 compose_up_with_retries() {
   local max_attempts=6
   local retry_delay_seconds=3
@@ -250,6 +222,50 @@ compose_up_with_retries() {
     echo "$compose_output"
 
     if echo "$compose_output" | grep -Eiq 'address already in use|port is already allocated|driver failed programming external connectivity'; then
+      if is_target_container "pihole" && echo "$compose_output" | grep -Eiq 'address already in use'; then
+        local pihole_ip macvlan_network network_rows
+
+        pihole_ip="$(get_env_value PIHOLE_MACVLAN_IP)"
+        macvlan_network="${project_name}_macvlan"
+
+        echo ""
+        echo "Detected persistent Pi-hole address conflict (not a transient restart race)."
+        echo "This is usually a duplicate macvlan IP assignment or stale Docker/macvlan network state."
+        echo ""
+        echo "Suggested recovery:"
+        echo "  1) docker rm -f pihole 2>/dev/null || true"
+        if command -v systemctl >/dev/null 2>&1; then
+          echo "  2) sudo systemctl restart docker"
+          echo "  3) sudo systemctl restart docker-macvlan-init"
+        else
+          echo "  2) restart Docker service/daemon from NAS UI"
+          echo "  3) rerun your macvlan-init script/service"
+        fi
+        echo "  4) bash scripts/ops/safe-recreate-container.sh pihole"
+
+        if [ -n "$pihole_ip" ]; then
+          echo ""
+          echo "Diagnostics for PIHOLE_MACVLAN_IP=$pihole_ip on network $macvlan_network:"
+          if docker network inspect "$macvlan_network" >/dev/null 2>&1; then
+            network_rows="$(docker network inspect "$macvlan_network" --format '{{range .Containers}}{{println .Name .IPv4Address}}{{end}}' 2>/dev/null || true)"
+            if [ -n "$network_rows" ]; then
+              echo "$network_rows"
+              if echo "$network_rows" | grep -Fq "$pihole_ip/"; then
+                echo "NOTE: a container endpoint already holds $pihole_ip on $macvlan_network"
+              fi
+            else
+              echo "No attached endpoints found on $macvlan_network"
+            fi
+          else
+            echo "Network $macvlan_network not found (compose may recreate it on next run)."
+          fi
+        fi
+
+        echo ""
+        echo "ERROR: failed to recreate container(s): ${containers[*]}"
+        return 1
+      fi
+
       if [ "$attempt" -lt "$max_attempts" ]; then
         echo "WARN: transient port allocation race detected (attempt $attempt/$max_attempts)."
         echo "      Waiting ${retry_delay_seconds}s and retrying recreate..."
@@ -289,8 +305,9 @@ if [ "$pause_automation" = true ]; then
   pause_automation_containers
 fi
 
-normalize_pihole_permissions
-normalize_immich_redis_permissions
+bash "$SCRIPT_DIR/fix-config-permissions.sh" --quiet
+
+validate_static_proxy_ips
 
 docker rm -f "${containers[@]}" 2>/dev/null || true
 

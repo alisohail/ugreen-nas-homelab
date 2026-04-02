@@ -241,6 +241,63 @@ run_preflight_checks() {
     exit 1
   fi
 
+  # Validate that all configured static proxy IPs are unique.
+  # PIHOLE_PROXY_IP and NPM_VIRTUAL_IP both get ipv4_address assignments on the
+  # proxy network. If they collide with each other OR with a dynamically assigned
+  # container address from a previous run, Docker will refuse to start the service.
+  local all_proxy_ip_vars=(
+    PORTAINER_PROXY_IP
+    GLUETUN_PROXY_IP
+    JELLYFIN_PROXY_IP
+    SEERR_PROXY_IP
+    BAZARR_PROXY_IP
+    RECYCLARR_PROXY_IP
+    IMMICH_SERVER_PROXY_IP
+    DUPLICATI_PROXY_IP
+    PIHOLE_PROXY_IP
+    NPM_VIRTUAL_IP
+    UPTIME_KUMA_PROXY_IP
+  )
+  local all_internal_ip_vars=(
+    IMMICH_POSTGRES_INTERNAL_IP
+    IMMICH_REDIS_INTERNAL_IP
+    IMMICH_SERVER_INTERNAL_IP
+    IMMICH_ML_INTERNAL_IP
+  )
+
+  for proxy_ip_var in "${all_proxy_ip_vars[@]}"; do
+    local val="${!proxy_ip_var:-}"
+    [ -z "$val" ] && continue
+    if ! validate_ipv4 "$val"; then
+      echo "ERROR: invalid IPv4 in $proxy_ip_var='$val'"
+      exit 1
+    fi
+    assert_ip_in_cidr "$proxy_ip_var" "$val" "$PROXY_SUBNET"
+  done
+
+  for internal_ip_var in "${all_internal_ip_vars[@]}"; do
+    local val="${!internal_ip_var:-}"
+    [ -z "$val" ] && continue
+    if ! validate_ipv4 "$val"; then
+      echo "ERROR: invalid IPv4 in $internal_ip_var='$val'"
+      exit 1
+    fi
+    assert_ip_in_cidr "$internal_ip_var" "$val" "$INTERNAL_SUBNET"
+  done
+
+  # Collect set values and check for duplicates within each network.
+  local proxy_vals=() internal_vals=()
+  for v in "${all_proxy_ip_vars[@]}"; do
+    local val="${!v:-}"
+    [ -n "$val" ] && proxy_vals+=("$val")
+  done
+  for v in "${all_internal_ip_vars[@]}"; do
+    local val="${!v:-}"
+    [ -n "$val" ] && internal_vals+=("$val")
+  done
+  validate_unique_values "proxy static IP" "${proxy_vals[@]}"
+  [ ${#internal_vals[@]} -gt 0 ] && validate_unique_values "internal static IP" "${internal_vals[@]}"
+
   local vpn_service_provider="${VPN_SERVICE_PROVIDER:-custom}"
   local vpn_type="${VPN_TYPE:-wireguard}"
   if [ "$vpn_service_provider" = "custom" ] && [ "$vpn_type" = "wireguard" ]; then

@@ -54,7 +54,8 @@ services:
     hostname: ${DUPLICATI_HOSTNAME:-nas_backup}
     user: "0:0"
     networks:
-      - proxy
+      proxy:
+        ipv4_address: ${DUPLICATI_PROXY_IP:-172.20.0.9}
     environment:
       # Run as root to avoid NAS ACL mismatches on local backup destinations.
       - PUID=0
@@ -79,7 +80,8 @@ services:
     image: louislam/uptime-kuma:${UPTIME_KUMA_IMAGE_TAG:-latest}
     container_name: uptime-kuma
     networks:
-      - proxy
+      proxy:
+        ipv4_address: ${UPTIME_KUMA_PROXY_IP:-172.20.0.12}
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/uptime-kuma:/app/data
     labels:
