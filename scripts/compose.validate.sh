@@ -16,6 +16,85 @@ require_command() {
   fi
 }
 
+validate_ipv4() {
+  local ip="$1"
+  local a b c d
+  IFS=. read -r a b c d <<< "$ip"
+  if [[ ! "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+     [ -z "$a" ] || [ -z "$b" ] || [ -z "$c" ] || [ -z "$d" ]; then
+    return 1
+  fi
+
+  local na nb nc nd
+  na=$((10#$a)); nb=$((10#$b)); nc=$((10#$c)); nd=$((10#$d))
+  if [ "$na" -gt 255 ] || [ "$nb" -gt 255 ] || [ "$nc" -gt 255 ] || [ "$nd" -gt 255 ]; then
+    return 1
+  fi
+
+  return 0
+}
+
+ip_to_int() {
+  local ip="$1"
+  local a b c d
+  IFS=. read -r a b c d <<< "$ip"
+  echo $(( (10#$a << 24) + (10#$b << 16) + (10#$c << 8) + 10#$d ))
+}
+
+validate_cidr() {
+  local cidr="$1"
+  local ip prefix
+
+  IFS=/ read -r ip prefix <<< "$cidr"
+  if [ -z "$ip" ] || [ -z "$prefix" ] || [[ ! "$prefix" =~ ^[0-9]+$ ]]; then
+    return 1
+  fi
+  if [ "$prefix" -lt 0 ] || [ "$prefix" -gt 32 ]; then
+    return 1
+  fi
+
+  validate_ipv4 "$ip"
+}
+
+cidr_bounds() {
+  local cidr="$1"
+  local ip prefix mask network broadcast host_int
+
+  IFS=/ read -r ip prefix <<< "$cidr"
+  host_int="$(ip_to_int "$ip")"
+  if [ "$prefix" -eq 0 ]; then
+    mask=0
+  else
+    mask=$(( (0xFFFFFFFF << (32 - prefix)) & 0xFFFFFFFF ))
+  fi
+
+  network=$(( host_int & mask ))
+  broadcast=$(( network | (0xFFFFFFFF ^ mask) ))
+  echo "$network $broadcast"
+}
+
+cidr_contains_ip() {
+  local cidr="$1"
+  local ip="$2"
+  local start end ip_int
+
+  read -r start end <<< "$(cidr_bounds "$cidr")"
+  ip_int="$(ip_to_int "$ip")"
+
+  [ "$ip_int" -ge "$start" ] && [ "$ip_int" -le "$end" ]
+}
+
+assert_ip_in_cidr() {
+  local label="$1"
+  local ip="$2"
+  local cidr="$3"
+
+  if ! cidr_contains_ip "$cidr" "$ip"; then
+    echo "ERROR: $label ($ip) is not inside $cidr"
+    exit 1
+  fi
+}
+
 require_env_var() {
   local var_name="$1"
   if [ -z "${!var_name:-}" ]; then
@@ -117,9 +196,48 @@ run_preflight_checks() {
 
   require_env_var DOMAIN_NAME
 
+  for var in PROXY_SUBNET INTERNAL_SUBNET VPN_SUBNET LAN_SUBNET MACVLAN_SUBNET MACVLAN_IP_RANGE HOST_MACVLAN_IP PIHOLE_MACVLAN_IP MACVLAN_GATEWAY; do
+    require_env_var "$var"
+  done
+
   if ! is_valid_domain "$DOMAIN_NAME"; then
     echo "ERROR: invalid DOMAIN_NAME='$DOMAIN_NAME'"
     echo "       Use a base domain like example.com (no protocol, no path)"
+    exit 1
+  fi
+
+  for cidr_var in PROXY_SUBNET INTERNAL_SUBNET VPN_SUBNET LAN_SUBNET MACVLAN_SUBNET MACVLAN_IP_RANGE; do
+    if ! validate_cidr "${!cidr_var}"; then
+      echo "ERROR: invalid CIDR in $cidr_var='${!cidr_var}'"
+      exit 1
+    fi
+  done
+
+  for ip_var in HOST_MACVLAN_IP PIHOLE_MACVLAN_IP MACVLAN_GATEWAY; do
+    if ! validate_ipv4 "${!ip_var}"; then
+      echo "ERROR: invalid IPv4 in $ip_var='${!ip_var}'"
+      exit 1
+    fi
+  done
+
+  if [ "$LAN_SUBNET" != "$MACVLAN_SUBNET" ]; then
+    echo "ERROR: LAN_SUBNET ($LAN_SUBNET) must match MACVLAN_SUBNET ($MACVLAN_SUBNET)"
+    exit 1
+  fi
+
+  read -r macvlan_start macvlan_end <<< "$(cidr_bounds "$MACVLAN_SUBNET")"
+  read -r range_start range_end <<< "$(cidr_bounds "$MACVLAN_IP_RANGE")"
+  if [ "$range_start" -lt "$macvlan_start" ] || [ "$range_end" -gt "$macvlan_end" ]; then
+    echo "ERROR: MACVLAN_IP_RANGE ($MACVLAN_IP_RANGE) must be contained within MACVLAN_SUBNET ($MACVLAN_SUBNET)"
+    exit 1
+  fi
+
+  assert_ip_in_cidr "HOST_MACVLAN_IP" "$HOST_MACVLAN_IP" "$MACVLAN_SUBNET"
+  assert_ip_in_cidr "PIHOLE_MACVLAN_IP" "$PIHOLE_MACVLAN_IP" "$MACVLAN_IP_RANGE"
+  assert_ip_in_cidr "MACVLAN_GATEWAY" "$MACVLAN_GATEWAY" "$MACVLAN_SUBNET"
+
+  if [ "$HOST_MACVLAN_IP" = "$PIHOLE_MACVLAN_IP" ]; then
+    echo "ERROR: HOST_MACVLAN_IP and PIHOLE_MACVLAN_IP must be different"
     exit 1
   fi
 
