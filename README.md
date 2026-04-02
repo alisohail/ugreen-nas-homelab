@@ -4,6 +4,21 @@
 ![Platform](https://img.shields.io/badge/platform-UGREEN%20UGOS-orange)
 ![Docker](https://img.shields.io/badge/runtime-Docker%20Compose-2496ED)
 
+## Disclaimer
+
+⚠️ This project is provided as-is for educational and homelab use.
+
+- You are responsible for reviewing all configuration values before deployment.
+- You are responsible for your network exposure, DNS, reverse proxy, and remote access settings.
+- Always test in your own environment before relying on this in production.
+- Always keep backups of config, secrets, and data before updates or major changes.
+- Never commit real secrets (`.secrets.env`, API keys, auth tokens, VPN keys) to git.
+
+Use at your own risk.
+
+
+## Project Description
+
 A Docker Compose homelab stack for UGREEN NAS focused on:
 
 - Pi-hole on macvlan for LAN DNS
