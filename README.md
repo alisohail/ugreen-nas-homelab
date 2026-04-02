@@ -134,7 +134,7 @@ flowchart LR
 | `compose/core.yml` | Core infrastructure | Pi-hole, NPM, Tailscale, Portainer, Deunhealth |
 | `compose/media.yml` | Media management | Gluetun, qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr, Bazarr, Jellyfin, Overseerr |
 | `compose/photo.yml` | Photo library | Immich, Postgres, Redis, Machine Learning |
-| `compose/utility.yml` | Monitoring & backup | Home Assistant, Duplicati, Uptime Kuma |
+| `compose/utility.yml` | Monitoring & backup | Home Assistant, Duplicati, Uptime Kuma, Diun |
 
 ## 5. Helper Scripts
 

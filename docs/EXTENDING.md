@@ -16,6 +16,7 @@ The goal is simple: do not add a container in one place and forget the scripts, 
 6. [6. Validate after adding the service](#6-validate-after-adding-the-service)
 7. [7. If you add a brand new stack file](#7-if-you-add-a-brand-new-stack-file)
 8. [8. Minimum future-addition checklist](#8-minimum-future-addition-checklist)
+9. [9. Practical example: add Diun](#9-practical-example-add-diun)
 
 ## 1. If you add a service to an existing stack
 
@@ -210,3 +211,63 @@ Use this every time:
 - [ ] `bash scripts/compose.validate.sh` passes
 
 If you follow that checklist, future additions should not break the operational model added in this repo.
+
+## 9. Practical example: add Diun
+
+Use this exact flow if you want to add Diun as a utility service with email notifications.
+
+### Step 1: Fill Diun env values
+
+In `.env`, set:
+
+- `DIUN_NOTIF_MAIL_HOST`
+- `DIUN_NOTIF_MAIL_PORT`
+- `DIUN_NOTIF_MAIL_FROM`
+- `DIUN_NOTIF_MAIL_TO`
+- `DIUN_NOTIF_MAIL_USERNAME` (if SMTP auth is required)
+
+In `.secrets.env`, set:
+
+- `DIUN_NOTIF_MAIL_PASSWORD` (leave empty only if your SMTP relay has no auth)
+
+### Step 2: Validate compose and env consistency
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/compose.validate.sh
+```
+
+If this fails, fix the reported env key first, then rerun until it passes.
+
+### Step 3: Deploy only the new container safely
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/safe-recreate-container.sh diun
+```
+
+This avoids unnecessary restarts for the rest of the stack.
+
+### Step 4: Confirm health and schedule
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/container-health.sh diun
+docker logs --tail 120 diun
+```
+
+In logs, look for the provider and schedule startup lines.
+
+### Step 5: Freeze image tags after successful run
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/print-image-lock-env.sh
+```
+
+If you want manual image control, copy the generated `DIUN_IMAGE_TAG=...` line into `.env`.
+
+### Step 6: Ongoing maintenance
+
+- if you change Diun env values only: run `bash scripts/docker-compose-restart.sh diun`
+- weekly sanity check: run `bash scripts/ops/preflight-full.sh`

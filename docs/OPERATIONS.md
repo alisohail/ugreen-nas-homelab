@@ -143,6 +143,7 @@ Use this when you want to inspect the last failure before restarting or recreati
 docker logs -f gluetun
 docker logs -f qbittorrent
 docker logs -f pihole
+docker logs -f diun
 ```
 
 ### Check running state
@@ -172,6 +173,13 @@ nano /volume2/docker/docker-compose/.env
 nano /volume2/docker/docker-compose/.secrets.env
 bash scripts/compose.validate.sh
 bash scripts/docker-compose-restart.sh
+```
+
+If you changed only Diun notification values, a targeted restart is enough:
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/docker-compose-restart.sh diun
 ```
 
 ### Hostname or domain changes

@@ -271,6 +271,40 @@ Compose already wires Immich to Postgres and Redis on internal network.
 7. Optional: run without `--apply` first for a dry-run preview.
 8. Add notifications (Discord, Telegram, email, etc.)
 
+### Diun
+
+1. Set these values in `.env` before first start:
+   - `DIUN_NOTIF_MAIL_HOST`
+   - `DIUN_NOTIF_MAIL_PORT`
+   - `DIUN_NOTIF_MAIL_FROM`
+   - `DIUN_NOTIF_MAIL_TO`
+   - `DIUN_NOTIF_MAIL_USERNAME` (if your SMTP server requires auth)
+2. Set `DIUN_NOTIF_MAIL_PASSWORD` in `.secrets.env`.
+3. Validate config:
+
+   ```bash
+   cd /volume2/docker/docker-compose
+   bash scripts/compose.validate.sh
+   ```
+
+4. Start or recreate Diun safely:
+
+   ```bash
+   cd /volume2/docker/docker-compose
+   bash scripts/ops/safe-recreate-container.sh diun
+   ```
+
+5. Confirm Diun loaded the Docker provider and schedule:
+
+   ```bash
+   docker logs --tail 120 diun
+   ```
+
+6. Current stack behavior for Diun:
+   - watches all containers by default
+   - includes stopped containers
+   - relies on Diun built-in defaults for watch interval and other advanced settings
+
 ### Home Assistant
 
 1. Access: `http://NAS_IP:8123` (host-network service, fixed port)

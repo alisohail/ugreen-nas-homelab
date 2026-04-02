@@ -1,7 +1,7 @@
 ###############################################################################
 # utility.yml — Monitoring, backup, and home automation services.
 #
-# Includes: Home Assistant, Duplicati, Uptime Kuma
+# Includes: Home Assistant, Duplicati, Uptime Kuma, Diun
 #
 # Requires core.yml.
 # Combine with base.yml + core.yml:
@@ -84,6 +84,36 @@ services:
         ipv4_address: ${UPTIME_KUMA_PROXY_IP:-172.20.0.12}
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/uptime-kuma:/app/data
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Diun — Docker image update notifier.
+  # Watches Docker containers and sends email notifications for new image tags.
+  # ---------------------------------------------------------------------------
+  diun:
+    image: crazymax/diun:${DIUN_IMAGE_TAG:-latest}
+    container_name: diun
+    command: serve
+    networks:
+      proxy:
+        ipv4_address: ${DIUN_PROXY_IP:-172.20.0.13}
+    environment:
+      - TZ=${TZ}
+      - DIUN_PROVIDERS_DOCKER=true
+      - DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
+      - DIUN_PROVIDERS_DOCKER_WATCHSTOPPED=true
+      - DIUN_NOTIF_MAIL_HOST=${DIUN_NOTIF_MAIL_HOST}
+      - DIUN_NOTIF_MAIL_PORT=${DIUN_NOTIF_MAIL_PORT:-587}
+      - DIUN_NOTIF_MAIL_FROM=${DIUN_NOTIF_MAIL_FROM}
+      - DIUN_NOTIF_MAIL_TO=${DIUN_NOTIF_MAIL_TO}
+      - DIUN_NOTIF_MAIL_USERNAME=${DIUN_NOTIF_MAIL_USERNAME:-}
+      - DIUN_NOTIF_MAIL_PASSWORD=${DIUN_NOTIF_MAIL_PASSWORD:-}
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/diun:/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     labels:
       - deunhealth.restart.on.unhealthy=true
     restart: unless-stopped
