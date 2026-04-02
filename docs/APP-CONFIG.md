@@ -31,7 +31,7 @@ Your stack is running. This guide walks through configuring each app so everythi
 
 ## 1. Troubleshooting Guide
 
-If an app setup step fails, do not guess. Go straight to the dedicated troubleshooting guide:
+🛠️ If an app setup step fails, do not guess. Go straight to the dedicated troubleshooting guide:
 
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 
@@ -42,7 +42,7 @@ Use that page for app-specific errors, connectivity failures, restart-loop diagn
 
 ## 2. Before You Start (Beginner Notes)
 
-**Keep this simple rule in mind:**
+💡 **Keep this simple rule in mind:**
 
 - When the guide says `NAS_IP`, use your NAS local IP (example `192.168.68.10`).
 - Or use the user-friendly domain you set in NPM Proxy Host during setup:
@@ -54,7 +54,7 @@ Use that page for app-specific errors, connectivity failures, restart-loop diagn
 
 ## 3. Configuration Order
 
-Follow this order to avoid circular setup issues:
+🧭 Follow this order to avoid circular setup issues:
 
 1. Jellyfin (media server)
 2. qBittorrent (torrent downloads)
@@ -72,7 +72,7 @@ Follow this order to avoid circular setup issues:
 
 ## 4. Path Model Used by This Stack
 
-**Shared mount root for all downloader and ARR apps:**
+🗂️ **Shared mount root for all downloader and ARR apps:**
 
 ```
 /data                           <- Shared mount root
@@ -94,7 +94,7 @@ Follow this order to avoid circular setup issues:
 
 ## 5. Jellyfin
 
-**Access:** `http://NAS_IP:JELLYFIN_PORT` (default: `http://NAS_IP:8096`)
+🌐 **Access:** `http://NAS_IP:JELLYFIN_PORT` (default: `http://NAS_IP:8096`)
 
 1. Complete the first-run wizard and create an admin account
 2. Add libraries:
@@ -123,7 +123,7 @@ docker logs qbittorrent 2>&1 | grep -i "temporary password"
    - movies -> /data/torrents/movies
 7. Set stalled timeout and queue limits to prevent NAS overload.
 
-After qBittorrent is configured, verify it is still behind the VPN:
+✅ After qBittorrent is configured, verify it is still behind the VPN:
 
 ```bash
 bash scripts/ops/vpn-leak-test.sh
@@ -142,7 +142,7 @@ bash scripts/ops/vpn-leak-test.sh
    - Completed Download Folder -> /data/usenet/complete
 4. Copy API key (Config -> General).
 
-Do not use relative paths in SABnzbd folders.
+⚠️ Do not use relative paths in SABnzbd folders.
 
 
 
@@ -207,7 +207,7 @@ Do not use relative paths in SABnzbd folders.
 5. Pick default quality profiles and root folders in each service mapping.
 6. Sync Jellyfin libraries from Overseerr settings.
 
-If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/Radarr matching metadata.
+🛠️ If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/Radarr matching metadata.
 
 
 ---
@@ -271,9 +271,9 @@ Compose already wires Immich to Postgres and Redis on internal network.
 ### Duplicati
 
 1. Access through NPM proxy (internal port `8200`)
-2. **Default credentials:** `admin` / `changeme` (change immediately after first login)
+2. 🔐 **Default credentials:** `admin` / `changeme` (change immediately after first login)
 3. Ensure `.secrets.env` includes `DUPLICATI_SETTINGS_ENCRYPTION_KEY` before first start
-4. If showing "Missing encryption key", update the key and recreate:
+4. ⚠️ If showing "Missing encryption key", update the key and recreate:
 
    ```bash
    bash scripts/ops/safe-recreate-container.sh duplicati
@@ -290,7 +290,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
 1. Access through NPM proxy (internal port `3001`)
 
-2. Run the monitor import script:
+2. ▶️ Run the monitor import script:
 
    ```bash
    cd /volume2/docker/docker-compose
@@ -304,7 +304,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
    This avoids changing UGOS system packages.
 
-4. Why this dependency exists: Uptime Kuma monitor create/update automation uses a Socket.IO API, so there is no practical dependency-free `curl`-only version of this script.
+4. 💡 Why this dependency exists: Uptime Kuma monitor create/update automation uses a Socket.IO API, so there is no practical dependency-free `curl`-only version of this script.
 
 5. If your NAS Python is too minimal and the private environment cannot be created, try these safer fallback options:
 
@@ -324,7 +324,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
 ### Diun
 
-1. Set these values in `.env` before first start:
+1. ⚙️ Set these values in `.env` before first start:
    - `DIUN_NOTIF_MAIL_HOST`
    - `DIUN_NOTIF_MAIL_PORT`
    - `DIUN_NOTIF_MAIL_FROM`
@@ -332,21 +332,21 @@ Compose already wires Immich to Postgres and Redis on internal network.
    - `DIUN_NOTIF_MAIL_USERNAME` (if your SMTP server requires auth)
    - optional: `DIUN_NOTIF_MAIL_TEMPLATETITLE` if you want a custom email subject line
 2. Set `DIUN_NOTIF_MAIL_PASSWORD` in `.secrets.env`.
-3. Validate config:
+3. ✅ Validate config:
 
    ```bash
    cd /volume2/docker/docker-compose
    bash scripts/compose.validate.sh
    ```
 
-4. Start or recreate Diun safely:
+4. ▶️ Start or recreate Diun safely:
 
    ```bash
    cd /volume2/docker/docker-compose
    bash scripts/ops/safe-recreate-container.sh diun
    ```
 
-5. Confirm Diun loaded the Docker provider and schedule:
+5. ✅ Confirm Diun loaded the Docker provider and schedule:
 
    ```bash
    docker logs --tail 120 diun
@@ -361,7 +361,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
 1. Access: `http://NAS_IP:8123` (host-network service, fixed port)
 2. Complete onboarding and create user
-3. Configure trusted proxy for NPM:
+3. ⚙️ Configure trusted proxy for NPM:
 
    ```bash
    cd /volume2/docker/docker-compose
@@ -371,5 +371,5 @@ Compose already wires Immich to Postgres and Redis on internal network.
      --restart
    ```
 
-   **Tip:** Use `NPM_VIRTUAL_IP` value from `.env` if you customized it
+   💡 **Tip:** Use `NPM_VIRTUAL_IP` value from `.env` if you customized it
 

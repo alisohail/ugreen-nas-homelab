@@ -21,14 +21,14 @@ Use this guide after the initial setup is done.
 
 ## 1. For Non-Technical Users
 
-Use this simple schedule:
+🧭 Use this simple schedule:
 
 - Before changing settings: run `bash scripts/compose.validate.sh`
 - After changing settings: run `bash scripts/docker-compose-restart.sh`
 - After first deploy or after a failure: run `bash scripts/ops/container-health.sh`
 - Weekly health check: run `bash scripts/ops/preflight-full.sh`
 
-How to read pass/fail quickly:
+✅ How to read pass/fail quickly:
 
 - Good: command exits cleanly and prints success text
 - Needs attention: command prints `ERROR`, `FAIL`, or containers show restart loops in `docker ps`
@@ -40,6 +40,8 @@ How to read pass/fail quickly:
 
 ### Validate before changes
 
+▶️ Run this before any edits.
+
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/compose.validate.sh
@@ -47,7 +49,7 @@ bash scripts/compose.validate.sh
 
 ### Reduce git permission noise
 
-If your NAS keeps showing permission-only changes in `git status`, run this once inside the repo:
+💡 If your NAS keeps showing permission-only changes in `git status`, run this once inside the repo:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -56,12 +58,16 @@ git config core.fileMode false
 
 ### Verify host compatibility (UGOS prerequisites)
 
+✅ Confirms required host features are available.
+
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/host-compat-check.sh
 ```
 
 ### First-run or redeploy
+
+▶️ Use this for initial bring-up or full redeploy.
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -70,6 +76,8 @@ sudo bash scripts/docker-compose-up.sh
 
 ### Restart one or more containers
 
+▶️ Targeted restart for selected services.
+
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/docker-compose-restart.sh sonarr radarr prowlarr
@@ -77,14 +85,14 @@ bash scripts/docker-compose-restart.sh sonarr radarr prowlarr
 
 ### Normalize bind-mount permissions (non-root app model)
 
-Use this when apps report `Permission denied` under `/config`, `/data`, or other bind mounts.
+⚙️ Use this when apps report `Permission denied` under `/config`, `/data`, or other bind mounts.
 
 ```bash
 cd /volume2/docker/docker-compose
 sudo bash scripts/ops/fix-config-permissions.sh
 ```
 
-What it does:
+💡 What it does:
 
 - ensures all stack bind-mount directories exist
 - assigns ownership to your configured `PUID:PGID` for app config/data paths
@@ -93,12 +101,16 @@ What it does:
 
 ### Restart an entire stack
 
+▶️ Full stack restart.
+
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/docker-compose-restart.sh
 ```
 
 ### Check healthy vs unhealthy quickly
+
+✅ Fast health snapshot for all services.
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -107,6 +119,8 @@ bash scripts/ops/container-health.sh
 
 ### Re-run only one failed container
 
+▶️ Retry just the failed service.
+
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/docker-compose-restart.sh <container-name>
@@ -114,7 +128,7 @@ bash scripts/docker-compose-restart.sh <container-name>
 
 ### Update one container to a new version
 
-Use this helper when Diun reports an update and you want to upgrade only one container:
+🛠️ Use this helper when Diun reports an update and you want to upgrade only one container:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -128,7 +142,7 @@ cd /volume2/docker/docker-compose
 bash scripts/ops/update-one-container.sh diun 4.31.0
 ```
 
-What this script does automatically:
+💡 What this script does automatically:
 
 - updates the matching image key in `.env`
 - runs `scripts/compose.validate.sh`
@@ -136,25 +150,25 @@ What this script does automatically:
 - prints container health and recent logs
 - appends an audit record to `update.log` with container, key, from-version, to-version, and status
 
-If that is not enough, safely recreate just that container:
+⚠️ If that is not enough, safely recreate just that container:
 
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/safe-recreate-container.sh <container-name>
 ```
 
-What this script now does automatically:
+💡 What this script now does automatically:
 
 - waits until the old container is fully removed
 - temporarily pauses `deunhealth`
 - recreates the target container
 - resumes `deunhealth` after completion
 
-Why this matters:
+💡 Why this matters:
 
 - prevents common restart races where edge services (like `npm`) can fail with `Address already in use` during rapid remove/recreate cycles
 
-Optional flag:
+🔧 Optional flag:
 
 ```bash
 bash scripts/ops/safe-recreate-container.sh --no-pause-automation <container-name>
@@ -162,15 +176,19 @@ bash scripts/ops/safe-recreate-container.sh --no-pause-automation <container-nam
 
 ### Safely stop a container before redoing config
 
+▶️ Stop and inspect before applying new changes.
+
 ```bash
 cd /volume2/docker/docker-compose
 docker stop <container-name>
 docker logs --tail 100 <container-name>
 ```
 
-Use this when you want to inspect the last failure before restarting or recreating it.
+💡 Use this when you want to inspect the last failure before restarting or recreating it.
 
 ### Watch logs
+
+✅ Live logs for troubleshooting.
 
 ```bash
 docker logs -f gluetun
@@ -180,6 +198,8 @@ docker logs -f diun
 ```
 
 ### Check running state
+
+✅ Current container status table.
 
 ```bash
 docker ps --format "table {{.Names}}\t{{.Status}}"
@@ -195,7 +215,7 @@ docker compose ls
 docker ps --filter "label=com.docker.compose.project=homelab"
 ```
 
-If you changed `COMPOSE_PROJECT_NAME` to something else, replace `homelab` in the last command.
+💡 If you changed `COMPOSE_PROJECT_NAME` to something else, replace `homelab` in the last command.
 
 
 ---
@@ -203,6 +223,8 @@ If you changed `COMPOSE_PROJECT_NAME` to something else, replace `homelab` in th
 ## 3. After changing config
 
 ### `.env` or `.secrets.env`
+
+▶️ Edit values, validate, then restart.
 
 ```bash
 nano /volume2/docker/docker-compose/.env
@@ -213,33 +235,33 @@ bash scripts/docker-compose-restart.sh
 
 ### Sync new env keys after pulling repo updates
 
-If the repo adds new variables to `.env.example` or `.secrets.env.example`, you can safely add only missing keys into your local files:
+🛠️ If the repo adds new variables to `.env.example` or `.secrets.env.example`, you can safely add only missing keys into your local files:
 
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/env-sync-missing-keys.sh
 ```
 
-Then apply the sync:
+▶️ Then apply the sync:
 
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/env-sync-missing-keys.sh --apply
 ```
 
-What this script does:
+💡 What this script does:
 
 - keeps your existing `.env` and `.secrets.env` values unchanged
 - adds only missing keys from the example files
 - inserts keys into matching sections when possible
 - creates a backup before writing unless you pass `--no-backup`
 
-Optional flags:
+🔧 Optional flags:
 
 - `--env-only` syncs only `.env`
 - `--secrets-only` syncs only `.secrets.env`
 
-If you changed only Diun notification values, a targeted restart is enough:
+▶️ If you changed only Diun notification values, a targeted restart is enough:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -254,7 +276,7 @@ If you change any of these:
 - any `SUBDOMAIN_*` value
 - `SABNZBD_HOST_WHITELIST`
 
-Do this in order:
+🧭 Do this in order:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -263,7 +285,7 @@ bash scripts/ops/add-all-proxy-dns-hosts.sh --dns-target NAS_IP --npm-email NPM_
 bash scripts/docker-compose-restart.sh sabnzbd
 ```
 
-What this does:
+💡 What this does:
 
 - validates the new hostname values
 - updates NPM proxy host mappings
@@ -283,7 +305,7 @@ If you change any of these:
 - `MACVLAN_SUBNET`
 - `MACVLAN_GATEWAY`
 
-Reinstall the bridge service:
+▶️ Reinstall the bridge service:
 
 ```bash
 sudo bash /volume2/docker/docker-compose/scripts/docker-macvlan-init.sh --install
@@ -296,12 +318,14 @@ sudo bash /volume2/docker/docker-compose/scripts/docker-macvlan-init.sh --instal
 
 ### Full preflight in one command
 
+▶️ One command for end-to-end validation checks.
+
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/preflight-full.sh
 ```
 
-This runs, in order:
+✅ This runs, in order:
 
 - `scripts/compose.validate.sh`
 - `scripts/ops/container-health.sh` should be run separately before or after if you need a container-by-container view
@@ -310,12 +334,14 @@ This runs, in order:
 
 ### VPN leak test
 
+▶️ Confirms downloader traffic stays behind VPN.
+
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/vpn-leak-test.sh
 ```
 
-What it checks:
+✅ What it checks:
 
 - qBittorrent is sharing Gluetun's network namespace (`container:gluetun` or Docker's internal `container:<gluetun-id>` form)
 - qBittorrent public IP matches Gluetun public IP
@@ -323,12 +349,14 @@ What it checks:
 
 ### Backup readiness check
 
+▶️ Verifies backup paths, space, and health prerequisites.
+
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/backup-verify.sh
 ```
 
-What it checks:
+✅ What it checks:
 
 - required backup paths exist
 - backup root is writable
@@ -336,7 +364,7 @@ What it checks:
 - recent backup artifact exists
 - key backup-related containers are healthy enough to trust
 
-Recommended use:
+💡 Recommended use:
 
 - after compose changes
 - after image updates
@@ -348,7 +376,7 @@ Recommended use:
 
 ## 5. Uptime Kuma recommendations
 
-Suggested monitors:
+💡 Suggested monitors:
 
 | Monitor | Type | Target |
 | --- | --- | --- |
@@ -365,7 +393,7 @@ Suggested monitors:
 
 ## 6. Troubleshooting Guide
 
-Troubleshooting has moved to a dedicated guide:
+🛠️ Troubleshooting has moved to a dedicated guide:
 
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 

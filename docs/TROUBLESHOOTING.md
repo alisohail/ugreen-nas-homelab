@@ -22,7 +22,7 @@ Use this guide when something is broken and you need fast diagnosis and fixes.
 
 ## 1. Quick Triage
 
-Start here first:
+🧭 Start here first:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -30,14 +30,14 @@ bash scripts/ops/container-health.sh
 docker ps --format "table {{.Names}}\t{{.Status}}"
 ```
 
-If one container is failing, inspect logs and safely recreate it:
+▶️ If one container is failing, inspect logs and safely recreate it:
 
 ```bash
 docker logs --tail 120 <container-name>
 bash scripts/ops/safe-recreate-container.sh <container-name>
 ```
 
-`safe-recreate-container.sh` automatically waits for full removal and pauses `deunhealth` to avoid restart races.
+💡 `safe-recreate-container.sh` automatically waits for full removal and pauses `deunhealth` to avoid restart races.
 
 
 ---
@@ -45,6 +45,8 @@ bash scripts/ops/safe-recreate-container.sh <container-name>
 ## 2. Core Services
 
 ### Pi-hole unreachable
+
+▶️ Pi-hole unreachable checks:
 
 ```bash
 ip addr show macvlan-host
@@ -62,7 +64,7 @@ ERROR: static IP conflict - pihole needs 172.20.0.10 on homelab_proxy
        but it is currently held by: some-other-container
 ```
 
-**Why this happens on existing deployments:** All services now have static `ipv4_address` assignments, so Docker can no longer steal IPs dynamically. However if your proxy network was created *before* these static IPs took effect, stale container endpoints from a previous run may still hold the addresses. The fix is a one-time network recreation:
+💡 **Why this happens on existing deployments:** All services now have static `ipv4_address` assignments, so Docker can no longer steal IPs dynamically. However if your proxy network was created *before* these static IPs took effect, stale container endpoints from a previous run may still hold the addresses. The fix is a one-time network recreation:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -72,7 +74,7 @@ bash scripts/docker-compose-restart.sh
 
 If `COMPOSE_PROJECT_NAME` is not `homelab`, replace `homelab_proxy` with `<COMPOSE_PROJECT_NAME>_proxy`.
 
-**If the error is a macvlan IP conflict instead**, run:
+⚠️ **If the error is a macvlan IP conflict instead**, run:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -82,7 +84,7 @@ sudo systemctl restart docker-macvlan-init
 bash scripts/ops/safe-recreate-container.sh pihole
 ```
 
-Verify no duplicate endpoint is using your Pi-hole IPs:
+✅ Verify no duplicate endpoint is using your Pi-hole IPs:
 
 ```bash
 grep -E '^(PIHOLE_PROXY_IP|PIHOLE_MACVLAN_IP)=' .env
@@ -92,20 +94,22 @@ docker network inspect homelab_macvlan --format '{{range .Containers}}{{println 
 
 ### Home Assistant unreachable via NPM
 
+⚙️ Home Assistant unreachable via NPM:
+
 Forward target must be NAS host networking address:
 
 - Use `NAS_IP:8123` in NPM upstream.
 
 ### NPM recreate fails with "Address already in use"
 
-Use safe recreate (handles common Docker race conditions):
+▶️ Use safe recreate (handles common Docker race conditions):
 
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/safe-recreate-container.sh npm
 ```
 
-If it still fails after retries, use this last-resort daemon reset and retry:
+⚠️ If it still fails after retries, use this last-resort daemon reset and retry:
 
 ```bash
 sudo systemctl restart docker
@@ -113,7 +117,7 @@ cd /volume2/docker/docker-compose
 bash scripts/ops/safe-recreate-container.sh npm
 ```
 
-Note: restarting Docker briefly interrupts all containers.
+⚠️ Note: restarting Docker briefly interrupts all containers.
 
 
 ---
@@ -122,11 +126,13 @@ Note: restarting Docker briefly interrupts all containers.
 
 ### VPN not connecting (Gluetun)
 
+▶️ VPN not connecting checks:
+
 ```bash
 docker logs gluetun
 ```
 
-Check:
+✅ Check:
 
 - `VPN_SERVICE_PROVIDER`
 - `VPN_TYPE`
@@ -134,6 +140,8 @@ Check:
 - `wg0.conf` matches your intended endpoint/profile
 
 ### qBittorrent WebUI says Unauthorized
+
+▶️ qBittorrent WebUI fix:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -147,7 +155,7 @@ bash scripts/ops/fix-qbittorrent-webui.sh --restart
 
 ### SABnzbd hostname verification failed
 
-If NPM proxy access shows host verification errors:
+🛠️ If NPM proxy access shows host verification errors:
 
 ```bash
 # Ensure .env has hostname plus trusted subnets
@@ -164,14 +172,14 @@ This updates `host_whitelist` and `local_ranges` in `sabnzbd.ini` so SABnzbd acc
 - your browser client subnet (`LAN_SUBNET`)
 - your reverse proxy source subnet (`PROXY_SUBNET`, e.g. `172.20.0.0/24`)
 
-If logs show warnings like `Refused connection from ...172.20.0.11 (X-Forwarded-For: 192.168.x.x)`, your proxy subnet was not trusted yet.
+💡 If logs show warnings like `Refused connection from ...172.20.0.11 (X-Forwarded-For: 192.168.x.x)`, your proxy subnet was not trusted yet.
 
-Quick example values:
+🔎 Quick example values:
 
 - `SABNZBD_HOST_WHITELIST=sabnzbd.download.yourdomain.com`
 - `LAN_SUBNET=192.168.68.0/22`
 
-If your LAN subnet is different from `.env`, pass it directly:
+⚙️ If your LAN subnet is different from `.env`, pass it directly:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -183,7 +191,7 @@ bash scripts/ops/fix-sabnzbd-hostname.sh --local-ranges 192.168.1.0/24 --restart
 
 ## 5. App Connectivity Checks
 
-Use these quick checks when apps cannot talk to each other:
+✅ Use these quick checks when apps cannot talk to each other:
 
 | Problem | Check | Expected / Fix |
 | --- | --- | --- |
@@ -192,21 +200,21 @@ Use these quick checks when apps cannot talk to each other:
 | Sonarr/Radarr cannot reach qBittorrent | Download client host/port | Use `localhost:8085` inside VPN namespace setup |
 | Prowlarr cannot use FlareSolverr | FlareSolverr URL | Must be `http://localhost:8191` |
 
-If request workflows are stuck at `Requested`, verify Jellyfin sync and metadata matching in Overseerr, Sonarr, and Radarr.
+🛠️ If request workflows are stuck at `Requested`, verify Jellyfin sync and metadata matching in Overseerr, Sonarr, and Radarr.
 
 
 ---
 
 ## 6. Immich Redis Permission Error
 
-If `immich-redis` fails with errors like:
+⚠️ If `immich-redis` fails with errors like:
 
 - `can't open the RDB file dump.rdb for reading: Permission denied`
 - `directory '/data' is not writable by current user (999)`
 
-then the mounted Redis data path on the host has incorrect ownership/permissions.
+💡 then the mounted Redis data path on the host has incorrect ownership/permissions.
 
-Fix while keeping existing Redis files:
+▶️ Fix while keeping existing Redis files:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -217,7 +225,7 @@ bash scripts/ops/safe-recreate-container.sh immich-redis
 docker logs --tail 100 immich-redis
 ```
 
-If permissions are still broken, recreate only Redis cache data directory:
+▶️ If permissions are still broken, recreate only Redis cache data directory:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -228,28 +236,28 @@ sudo chmod 755 /volume2/docker/config/media/immich/redis
 bash scripts/ops/safe-recreate-container.sh immich-redis
 ```
 
-Note: A `vm.overcommit_memory` warning may appear in logs. It is recommended to fix, but it is usually not the immediate startup blocker for this specific error.
+ℹ️ Note: A `vm.overcommit_memory` warning may appear in logs. It is recommended to fix, but it is usually not the immediate startup blocker for this specific error.
 
 
 ---
 
 ## 7. Last Resort Reset
 
-Use this only when you want to wipe Docker app state and rebuild without deleting media/photos/backups.
+⚠️ Use this only when you want to wipe Docker app state and rebuild without deleting media/photos/backups.
 
 ```bash
 cd /volume2/docker/docker-compose
 sudo bash scripts/ops/fresh-install-reset.sh
 ```
 
-What it removes:
+🧹 What it removes:
 
 - containers for current `COMPOSE_PROJECT_NAME`
 - compose networks for that project
 - macvlan host bridge/service created by this repo
 - app config data under `SSD_VOLUME_ROOT + CONFIG_ROOT`
 
-What it keeps:
+✅ What it keeps:
 
 - media under `HHD_VOLUME_ROOT + MEDIA_ROOT`
 - photos under `HHD_VOLUME_ROOT + PHOTOS_ROOT`

@@ -21,7 +21,7 @@ Return to [README](../README.md).
 
 ## 1. What to back up
 
-Back up these at minimum:
+🧾 Back up these at minimum:
 
 - `/volume2/docker/docker-compose/.env`
 - `/volume2/docker/docker-compose/.secrets.env`
@@ -32,14 +32,14 @@ Back up these at minimum:
 - `the path from PHOTOS_ROOT` if using Immich photo storage, for example `/volume1/photos/`
 - `the media library under HHD_VOLUME_ROOT + MEDIA_ROOT` if you want the actual media files backed up too, for example `/volume1/docker-media/data/media/`
 
-Important: `.env` now contains hostname-routing settings too, including `DOMAIN_NAME`, `SUBDOMAIN_*`, and `SABNZBD_HOST_WHITELIST`. If those values are lost, your Pi-hole and NPM hostnames may stop matching the proxy configuration you expect.
+⚠️ Important: `.env` now contains hostname-routing settings too, including `DOMAIN_NAME`, `SUBDOMAIN_*`, and `SABNZBD_HOST_WHITELIST`. If those values are lost, your Pi-hole and NPM hostnames may stop matching the proxy configuration you expect.
 
 
 ---
 
 ## 2. Recommended backup layout
 
-Use more than one backup job:
+🧭 Use more than one backup job:
 
 | Job | Source |
 | --- | --- |
@@ -47,12 +47,14 @@ Use more than one backup job:
 | `photos-library` | `your PHOTOS_ROOT path, for example /volume1/photos` |
 | `media-library` | `your media library path under MEDIA_ROOT, for example /volume1/docker-media/data/media` |
 
-> Do not keep your only backup on the same NAS.
+> ⚠️ Do not keep your only backup on the same NAS.
 
 
 ---
 
 ## 3. Manual archive example
+
+▶️ Manual archive command:
 
 ```bash
 tar -czf /volume1/nas-backup/docker-config-$(date +%F).tar.gz \
@@ -63,14 +65,14 @@ tar -czf /volume1/nas-backup/docker-config-$(date +%F).tar.gz \
   /volume2/docker/config
 ```
 
-If `update.log` does not exist yet, remove that line from the command.
+💡 If `update.log` does not exist yet, remove that line from the command.
 
 
 ---
 
 ## 4. Duplicati recommendations
 
-Recommended settings:
+💡 Recommended settings:
 
 - source paths inside Duplicati should use the same mounted NAS paths, such as `/volume2/docker/config`, `/volume2/docker/docker-compose`, `/volume1/photos`, and `/volume1/docker-media/data/media`
 - local destination paths can use `/backups/...`, `/volume1/...`, or `/volume2/...` depending on where you want the backup data stored
@@ -86,27 +88,27 @@ Recommended settings:
 
 ## 5. Immich note
 
-For the safest Immich backup, create a Postgres dump as well:
+▶️ For the safest Immich backup, create a Postgres dump as well:
 
 ```bash
 docker exec immich-postgres pg_dump -U immich -d immich > /volume1/nas-backup/immich-$(date +%F).sql
 ```
 
-You still need the media files and upload files. The database dump alone is not enough.
+⚠️ You still need the media files and upload files. The database dump alone is not enough.
 
 
 ---
 
 ## 6. Backup verification
 
-Run:
+▶️ Run:
 
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/backup-verify.sh
 ```
 
-This checks:
+✅ This checks:
 
 - required backup paths exist
 - backup root is writable
@@ -120,6 +122,8 @@ This checks:
 
 ## 7. Restore order
 
+🧭 Restore in this order:
+
 1. Restore `/volume2/docker/docker-compose/`
 2. Restore `/volume2/docker/config/`
 3. Restore `/volume1/photos/` and any media folders
@@ -130,7 +134,7 @@ This checks:
 8. Run validation
 9. Start the stack
 
-Restore commands:
+▶️ Restore commands:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -142,14 +146,14 @@ bash scripts/compose.validate.sh
 sudo bash scripts/docker-compose-up.sh
 ```
 
-If the dry-run shows missing keys, apply them before validation:
+⚠️ If the dry-run shows missing keys, apply them before validation:
 
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/env-sync-missing-keys.sh --apply
 ```
 
-After stack startup, run:
+✅ After stack startup, run:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -162,7 +166,7 @@ bash scripts/ops/preflight-full.sh
 
 ## 8. Restore checklist
 
-After restore, verify:
+✅ After restore, verify:
 
 - `bash scripts/compose.validate.sh` passes
 - `bash scripts/ops/env-sync-missing-keys.sh` reports no missing keys
