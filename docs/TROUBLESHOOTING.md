@@ -98,14 +98,26 @@ bash scripts/ops/fix-qbittorrent-webui.sh --restart
 If NPM proxy access shows host verification errors:
 
 ```bash
-# Add/update in .env
-SABnzbd_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>
+# Ensure .env has both hostname and subnet values
+SABNZBD_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>
+LAN_SUBNET=<your-lan-cidr>
 
-# Recreate container
-docker compose -f /volume2/docker/docker-compose/compose/base.yml \
-  -f /volume2/docker/docker-compose/compose/core.yml \
-  -f /volume2/docker/docker-compose/compose/media.yml \
-  up -d --force-recreate sabnzbd
+cd /volume2/docker/docker-compose
+bash scripts/ops/fix-sabnzbd-hostname.sh --restart
+```
+
+This updates `host_whitelist` and `local_ranges` in `sabnzbd.ini` so both proxy hostname and your LAN subnet pass verification.
+
+Quick example values:
+
+- `SABNZBD_HOST_WHITELIST=sabnzbd.download.yourdomain.com`
+- `LAN_SUBNET=192.168.68.0/22`
+
+If your LAN subnet is different from `.env`, pass it directly:
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/fix-sabnzbd-hostname.sh --local-ranges 192.168.1.0/24 --restart
 ```
 
 ## 5. App Connectivity Checks

@@ -161,6 +161,7 @@ flowchart LR
 | `ops/fix-homeassistant-proxy.sh` | Configure HA trusted proxy settings |
 | `ops/fresh-install-reset.sh` | Destructive reset (keeps media/photos) |
 | `ops/safe-recreate-container.sh` | Recreate containers safely (auto-pauses deunhealth to avoid restart races) |
+| `ops/fix-sabnzbd-hostname.sh` | Fix SABnzbd hostname verification by setting host whitelist and local subnet ranges |
 | `ops/print-image-lock-env.sh` | Print image tag freeze variables |
 | `ops/preflight-full.sh` | Run all validation checks |
 | `ops/host-compat-check.sh` | Verify UGOS compatibility |
