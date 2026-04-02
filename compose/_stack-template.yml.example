@@ -1,0 +1,71 @@
+###############################################################################
+# _stack-template.yml.example — Template for creating a new independent stack.
+#
+# Usage:
+#   1. Copy this file to compose/<your-stack>.yml
+#   2. Rename the header and service names
+#   3. Add any required .env / .secrets.env variables
+#   4. Register the new stack in:
+#      - scripts/docker-compose-up.sh
+#      - scripts/docker-compose-restart.sh
+#      - scripts/compose.validate.sh
+#   5. If the service should support manual version pinning, update:
+#      - .env.example
+#      - scripts/ops/print-image-lock-env.sh
+#   6. If it stores important state, update:
+#      - docs/BACKUP.md
+#      - scripts/ops/backup-verify.sh (if you want automated readiness checks)
+#   7. See docs/EXTENDING.md for the full future-addition checklist.
+###############################################################################
+
+# NOTE: YAML anchors are per-file. This anchor is local to this file only.
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # app-name — Replace this with your service description.
+  # Choose one of the following network patterns:
+  #   - networks: [proxy]     for web apps behind NPM
+  #   - networks: [internal]  for backend-only services
+  #   - network_mode: host    only if the service truly needs host networking
+  # ---------------------------------------------------------------------------
+  app-name:
+    image: example/app-name:latest
+    container_name: app-name
+    networks:
+      - proxy
+    environment:
+      - TZ=${TZ}
+      # Add non-secret variables from .env here.
+      # Add secret variables from .secrets.env here.
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/app-name:/config
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    healthcheck:
+      test: ["CMD", "true"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # app-worker — Optional second service example.
+  # ---------------------------------------------------------------------------
+  app-worker:
+    image: example/app-worker:latest
+    container_name: app-worker
+    depends_on:
+      - app-name
+    networks:
+      - internal
+    environment:
+      - TZ=${TZ}
+    restart: unless-stopped
+    logging: *default-logging

@@ -1,0 +1,50 @@
+###############################################################################
+# base.yml — Shared Docker networks.
+#
+# Always include this file FIRST with every docker compose command.
+# It defines all networks that service files reference.
+#
+# Never add service definitions here.
+###############################################################################
+
+networks:
+  # Most containers live here. Pi-hole is dual-homed (macvlan + proxy) so
+  # other containers reach it directly without a LAN hairpin.
+  # Service IPs are assigned directly on each service with ipv4_address.
+  # Do not duplicate those same IPs in aux_addresses: Docker treats aux
+  # addresses as reserved/unusable for endpoints, which causes false
+  # "Address already in use" failures when a container starts.
+  proxy:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${PROXY_SUBNET}
+
+  # Isolated network for Immich's database — not reachable from proxy.
+  # Immich service IPs are assigned directly on each service.
+  internal:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: ${INTERNAL_SUBNET}
+
+
+  # Gluetun VPN tunnel network. Only Gluetun and its sidecar containers live here.
+  vpn:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${VPN_SUBNET}
+
+  # Pi-hole gets its own real LAN IP via macvlan so it can bind port 53
+  # (which UGOS already occupies on the host).
+  macvlan:
+    driver: macvlan
+    driver_opts:
+      parent: ${LAN_PARENT}
+    ipam:
+      config:
+        - subnet: ${MACVLAN_SUBNET}
+          gateway: ${MACVLAN_GATEWAY}
+          ip_range: ${MACVLAN_IP_RANGE}

@@ -1,0 +1,300 @@
+###############################################################################
+# media.yml — ARR media stack: VPN, downloaders, indexers, media server.
+#
+# Includes: Gluetun (VPN), qBittorrent, SABnzbd, Prowlarr, Flaresolverr,
+#           Sonarr, Radarr, Jellyfin, Overseerr, Bazarr, Recyclarr
+#
+# Requires core.yml (Pi-hole must be healthy before Gluetun starts).
+# Combine with base.yml + core.yml:
+#   docker compose --env-file .env \
+#     -f compose/base.yml \
+#     -f compose/core.yml \
+#     -f compose/media.yml \
+#     up -d
+#
+# All download clients (qBittorrent, SABnzbd, Prowlarr, Flaresolverr, Sonarr,
+# Radarr) use network_mode: service:gluetun — they share Gluetun's network
+# namespace so all their traffic exits through the VPN tunnel.
+#
+# To add a new VPN-tunnelled service: set network_mode: 'service:gluetun'
+#   and add its port to FIREWALL_INPUT_PORTS in the gluetun environment block.
+# To add a new non-tunnelled media service: attach it to the proxy network.
+###############################################################################
+
+# NOTE: YAML anchors are per-file. This anchor is local to media.yml.
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Gluetun — VPN gateway container.
+  # All *arr apps and downloaders share this container's network namespace
+  # via network_mode: service:gluetun, so their traffic exits through the VPN.
+  # Ports for tunnelled services are punched through the firewall here.
+  # They are bound to 127.0.0.1 for host-only access; NPM and other containers
+  # on the proxy network reach them via gluetun:<port> (shared network namespace).
+  # ---------------------------------------------------------------------------
+  gluetun:
+    image: qmcgaw/gluetun:${GLUETUN_IMAGE_TAG:-latest}
+    container_name: gluetun
+    depends_on:
+      pihole:
+        condition: service_healthy
+    networks:
+      vpn:
+        ipv4_address: ${GLUETUN_VPN_IP:-172.22.0.2}
+      proxy:
+        ipv4_address: ${GLUETUN_PROXY_IP:-172.20.0.3}
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - '/dev/net/tun:/dev/net/tun'
+    environment:
+      - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER:-custom}
+      - VPN_TYPE=${VPN_TYPE:-wireguard}
+      - DNS_ADDRESS=${PIHOLE_PROXY_IP}
+      - FIREWALL_INPUT_PORTS=8989,7878,9696,8085,8080
+      - FIREWALL_OUTBOUND_SUBNETS=${LAN_SUBNET},${PROXY_SUBNET}
+      - DOT=off
+    ports:
+      - "127.0.0.1:${SONARR_PORT}:8989"
+      - "127.0.0.1:${RADARR_PORT}:7878"
+      - "127.0.0.1:${PROWLARR_PORT}:9696"
+      - "127.0.0.1:${TORRENT_PORT}:8085"
+      - "127.0.0.1:${SABNZBD_PORT}:8080"
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/gluetun:/gluetun
+      - type: bind
+        source: ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/gluetun/wg0.conf
+        target: /gluetun/wireguard/wg0.conf
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: unless-stopped
+    logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+
+  # ---------------------------------------------------------------------------
+  # qBittorrent — Torrent client (runs inside Gluetun's network namespace).
+  # ---------------------------------------------------------------------------
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:${QBITTORRENT_IMAGE_TAG:-latest}
+    container_name: qbittorrent
+    network_mode: 'service:gluetun'
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - WEBUI_PORT=8085
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/qbittorrent:/config
+      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
+    restart: unless-stopped
+    logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+
+  # ---------------------------------------------------------------------------
+  # SABnzbd — Usenet downloader (runs inside Gluetun's network namespace).
+  # ---------------------------------------------------------------------------
+  sabnzbd:
+    image: lscr.io/linuxserver/sabnzbd:${SABNZBD_IMAGE_TAG:-latest}
+    container_name: sabnzbd
+    network_mode: 'service:gluetun'
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - HOST_WHITELIST_ENTRIES=${SABNZBD_HOST_WHITELIST:-${SUBDOMAIN_SABNZBD:-sabnzbd}.${DOMAIN_NAME:-domain.com}}
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/sabnzbd:/config
+      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
+    restart: unless-stopped
+    logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+
+  # ---------------------------------------------------------------------------
+  # Prowlarr — Indexer manager (runs inside Gluetun's network namespace).
+  # ---------------------------------------------------------------------------
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:${PROWLARR_IMAGE_TAG:-latest}
+    container_name: prowlarr
+    network_mode: 'service:gluetun'
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/prowlarr:/config
+    restart: unless-stopped
+    logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+
+  # ---------------------------------------------------------------------------
+  # Flaresolverr — Cloudflare bypass proxy for Prowlarr (inside Gluetun).
+  # ---------------------------------------------------------------------------
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:${FLARESOLVERR_IMAGE_TAG:-latest}
+    container_name: flaresolverr
+    network_mode: 'service:gluetun'
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    environment:
+      - LOG_LEVEL=info
+      - TZ=${TZ}
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Sonarr — TV series automation (runs inside Gluetun's network namespace).
+  # ---------------------------------------------------------------------------
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:${SONARR_IMAGE_TAG:-latest}
+    container_name: sonarr
+    network_mode: 'service:gluetun'
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/sonarr:/config
+      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
+    restart: unless-stopped
+    logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+
+  # ---------------------------------------------------------------------------
+  # Radarr — Movie automation (runs inside Gluetun's network namespace).
+  # ---------------------------------------------------------------------------
+  radarr:
+    image: lscr.io/linuxserver/radarr:${RADARR_IMAGE_TAG:-latest}
+    container_name: radarr
+    network_mode: 'service:gluetun'
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/radarr:/config
+      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
+    restart: unless-stopped
+    logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+
+  # ---------------------------------------------------------------------------
+  # Jellyfin — Media server. Exposes ports directly for local LAN playback
+  # and DLNA/SSDP discovery in addition to the NPM proxy path.
+  # ---------------------------------------------------------------------------
+  jellyfin:
+    image: jellyfin/jellyfin:${JELLYFIN_IMAGE_TAG:-latest}
+    container_name: jellyfin
+    ports:
+      - "${JELLYFIN_PORT}:8096"
+      - "7359:7359/udp"
+      - "1900:1900/udp"
+    networks:
+      proxy:
+        ipv4_address: ${JELLYFIN_PROXY_IP:-172.20.0.4}
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/jellyfin/config:/config
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/jellyfin/cache:/cache
+      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}/media:/data/media:ro
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Overseerr — Media request management for Jellyfin.
+  # ---------------------------------------------------------------------------
+  seerr:
+    image: sctx/overseerr:${OVERSEERR_IMAGE_TAG:-latest}
+    container_name: seerr
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    networks:
+      proxy:
+        ipv4_address: ${SEERR_PROXY_IP:-172.20.0.5}
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/seerr:/app/config
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Bazarr — Subtitle management for Sonarr/Radarr.
+  # ---------------------------------------------------------------------------
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:${BAZARR_IMAGE_TAG:-latest}
+    container_name: bazarr
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    networks:
+      proxy:
+        ipv4_address: ${BAZARR_PROXY_IP:-172.20.0.6}
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/bazarr:/config
+      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}/media:/data/media
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Recyclarr — Syncs Sonarr/Radarr quality profiles from TRaSH-Guides.
+  # ---------------------------------------------------------------------------
+  recyclarr:
+    image: recyclarr/recyclarr:${RECYCLARR_IMAGE_TAG:-latest}
+    container_name: recyclarr
+    networks:
+      proxy:
+        ipv4_address: ${RECYCLARR_PROXY_IP:-172.20.0.7}
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/recyclarr:/config
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    logging: *default-logging
+    restart: unless-stopped
