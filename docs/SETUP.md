@@ -14,17 +14,17 @@ If a value feels confusing (especially networking), use the **"Where do I find t
 
 1. [Step 1 - Before You Begin](#1-step-1-before-you-begin)
 2. [Step 2 - Get the Docker Compose stack](#2-step-2-get-the-docker-compose-stack)
-   - [2A) Using Git](#2a-option-1-using-git)
-   - [2B) Manual Copy](#2b-option-2-manually-copying-files)
-   - [2C) Set Permissions & Env Files](#2c-file-permission-and-renaming-env-files)
+  - [2A) Using Git](#step-2a---option-1-using-git)
+  - [2B) Manual Copy](#step-2b---option-2-manually-copying-files)
+  - [2C) Set Permissions & Env Files](#step-2c---required-for-everyone-file-permissions-and-env-files)
 3. [Step 3 - Network Configuration](#3-step-3-network-configuration)
-  - [3A) Auto-Fill Network Values](#3a-option-1-use-the-helper-script-for-network-values)
-  - [3B) Manual Setup](#3b-option-2-fill-the-network-values-manually)
-  - [3C) Default Values](#3c-important-note-about-defaults)
-  - [3D) Required Values](#3d-values-you-must-verify)
-  - [3E) Secrets Configuration](#3e-secrets-secrets-env-values)
-  - [3F) VPN Setup](#3f-torguard-wireguard-file)
-  - [3G) Tailscale Settings](#3g-tailscale-settings)
+  - [3A) Auto-Fill Network Values](#step-3a---option-1-auto-fill-network-values-recommended)
+  - [3B) Manual Setup](#step-3b---option-2-manual-network-values)
+  - [3C) Defaults + Required Values](#step-3c---required-for-everyone-defaults-and-required-values)
+  - [3D) Required Values](#3c2-values-you-must-verify)
+  - [3E) Secrets Configuration](#3c3-secrets-secretsenv-values)
+  - [3F) VPN Setup](#3c4-torguard-wireguard-file)
+  - [3G) Tailscale Settings](#3c5-tailscale-settings)
 4. [Step 4 - Create macvlan network](#4-step-4-create-macvlan-network)
 5. [Step 5 - Environment Files](#5-step-5-environment-files)
 6. [Step 6 - Bring up the stack](#6-step-6-bring-up-the-stack)
@@ -94,13 +94,12 @@ If you do not, use the same volume later in the env setup.
 
 **Skip Links (Step 2):**
 
-- Have Git on NAS: jump to [2A) OPTION 1: Using Git](#2a-option-1-using-git)
-- No Git on NAS: jump to [2B) OPTION 2: Manually Copying Files](#2b-option-2-manually-copying-files)
-- Files already copied: jump to [2C) File Permission and Renaming Env Files](#2c-file-permission-and-renaming-env-files)
+- Have Git on NAS: jump to [Step 2A - Option 1 (Using Git)](#step-2a---option-1-using-git)
+- No Git on NAS: jump to [Step 2B - Option 2 (Manual Copy)](#step-2b---option-2-manually-copying-files)
+- Already copied files: jump to [Step 2C - Required for everyone](#step-2c---required-for-everyone-file-permissions-and-env-files)
 
 
-### 2A) OPTION 1: Using Git
-Nested Section: Step 2 -> 2A
+### Step 2A - Option 1 (Using Git)
 
 Quick Git check (run over SSH on your NAS):
 
@@ -126,8 +125,7 @@ cd /volume2/docker/docker-compose
 
 If you have done this step, skip to Step 2C.
 
-### 2B) OPTION 2: Manually Copying Files
-Nested Section: Step 2 -> 2B
+### Step 2B - Option 2 (Manually Copying Files)
 
 If `git` is not available on your NAS, you can still copy files manually/SCP as long as the final path is exactly `/volume2/docker/docker-compose`.
 
@@ -149,8 +147,9 @@ Expected layout:
 `- README.md
 ```
 
-### 2C) File Permission and Renaming Env Files
-Nested Section: Step 2 -> 2C
+### Step 2C - Required for everyone (File Permissions and Env Files)
+
+After finishing **either Step 2A or Step 2B**, complete this required section.
 
 Make sure to set script permissions:
 
@@ -206,13 +205,12 @@ You have two ways to do this step:
 
 **Skip Links (Step 3):**
 
-- Easier path (auto network): [3A](#3a-option-1-use-the-helper-script-for-network-values) -> [3D](#3d-values-you-must-verify) -> [3E](#3e-secrets-secrets-env-values) -> [3F](#3f-torguard-wireguard-file) -> [3G](#3g-tailscale-settings)
-- Manual path: [3B](#3b-option-2-fill-the-network-values-manually) -> [3D](#3d-values-you-must-verify) -> [3E](#3e-secrets-secrets-env-values) -> [3F](#3f-torguard-wireguard-file) -> [3G](#3g-tailscale-settings)
-- Already have network values: jump to [3D) Values you must verify](#3d-values-you-must-verify)
+- Easier path (auto network): [Step 3A](#step-3a---option-1-auto-fill-network-values-recommended) -> [Step 3C](#step-3c---required-for-everyone-defaults-and-required-values)
+- Manual path: [Step 3B](#step-3b---option-2-manual-network-values) -> [Step 3C](#step-3c---required-for-everyone-defaults-and-required-values)
+- Already have network values: jump to [Step 3C - Required for everyone](#step-3c---required-for-everyone-defaults-and-required-values)
 
 
-### 3A) Option 1 - Use the helper script for network values
-Nested Section: Step 3 -> 3A
+### Step 3A - Option 1 (Auto-fill Network Values, Recommended)
 
 If you want the easiest path, use the helper script first:
 
@@ -245,8 +243,7 @@ For default or expected key values, go to Step 3D.
 
 You can usually keep the auto-filled network values if they match your LAN.
 
-### 3B) Option 2 - Fill the network values manually
-Nested Section: Step 3 -> 3B
+### Step 3B - Option 2 (Manual Network Values)
 
 If you prefer to enter the network values yourself, use these lookup commands first:
 
@@ -272,15 +269,17 @@ nano /volume2/docker/docker-compose/.secrets.env
 
 If you use the manual path, the reference tables in Step 3D below tell you what each value means and where to find it.
 
-### 3C) Important Note about Defaults:
-Nested Section: Step 3 -> 3C
+### Step 3C - Required for everyone (Defaults and Required Values)
+
+After finishing **either Step 3A or Step 3B**, complete this required section.
+
+#### 3C.1 Important Note about Defaults
 
 - Docker internal subnets (`PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`) are usually fine as-is unless you are already using that IP range.
 - Most ports are already set and usually do not need changing.
 - `COMPOSE_PROJECT_NAME` can stay as `homelab` unless you intentionally want a different stack namespace.
 
-### 3D) Values you must verify
-Nested Section: Step 3 -> 3D
+#### 3C.2 Values you must verify
 
 | Variable | What it means | How to find it | Command example | Example |
 | --- | --- | --- | --- | --- |
@@ -299,8 +298,7 @@ Nested Section: Step 3 -> 3D
 | `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP on LAN (not used by other devices) | `grep '^HOST_MACVLAN_IP=' /volume2/docker/docker-compose/.env` | `HOST_MACVLAN_IP=192.168.71.239` |
 
 
-### 3E) Secrets `.secrets.env` values
-Nested Section: Step 3 -> 3E
+#### 3C.3 Secrets `.secrets.env` values
 
 This file should only be visible to root.
 
@@ -316,8 +314,7 @@ Where do I find these?
 - `TS_AUTHKEY`: Tailscale admin console -> Settings -> Keys
 - `PIHOLE_PASSWORD`, `IMMICH_DB_PASSWORD`, and `DUPLICATI_SETTINGS_ENCRYPTION_KEY`: create strong values yourself
 
-### 3F) TorGuard WireGuard File
-Nested Section: Step 3 -> 3F
+#### 3C.4 TorGuard WireGuard File
 
 This guide uses a TorGuard example, but you can use any VPN supported by Gluetun (check the Gluetun wiki for supported providers).
 
@@ -364,8 +361,7 @@ ls -ld /volume2/docker/config/media/gluetun
 ls -l /volume2/docker/config/media/gluetun/wg0.conf
 ```
 
-### 3G) Tailscale Settings:
-Nested Section: Step 3 -> 3G
+#### 3C.5 Tailscale Settings
 
 TS_AUTHKEY settings (important to avoid auth loops):
 
