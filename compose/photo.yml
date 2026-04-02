@@ -57,6 +57,7 @@ services:
   immich-redis:
     image: docker.io/valkey/valkey:${IMMICH_REDIS_IMAGE_TAG:-9}
     container_name: immich-redis
+    user: '${PUID}:${PGID}'
     networks:
       - internal
     volumes:

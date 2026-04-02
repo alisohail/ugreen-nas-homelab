@@ -30,6 +30,22 @@ normalize_pihole_permissions() {
   fi
 }
 
+normalize_immich_redis_permissions() {
+  local redis_base="$1"
+
+  if [ ! -d "$redis_base" ]; then
+    return 0
+  fi
+
+  chmod 755 "$redis_base" 2>/dev/null || true
+  chown -R "${PUID:-1000}:${PGID:-1000}" "$redis_base" 2>/dev/null || true
+
+  if command -v find >/dev/null 2>&1; then
+    find "$redis_base" -type d -exec chmod 755 {} + 2>/dev/null || true
+    find "$redis_base" -type f -exec chmod 644 {} + 2>/dev/null || true
+  fi
+}
+
 validate_ipv4() {
   local ip="$1"
   local a b c d
@@ -155,6 +171,7 @@ source "$ENV_FILE"
 set +a
 
 normalize_pihole_permissions "${SSD_VOLUME_ROOT}${CONFIG_ROOT}/pihole"
+normalize_immich_redis_permissions "${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/immich/redis"
 
 ALL_FILES=(
   -f "$COMPOSE_DIR/base.yml"

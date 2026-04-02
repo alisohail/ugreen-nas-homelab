@@ -82,6 +82,40 @@ normalize_pihole_permissions() {
   fi
 }
 
+normalize_immich_redis_permissions() {
+  local ssd_root config_root redis_base puid pgid
+
+  if ! is_target_container "immich-redis"; then
+    return 0
+  fi
+
+  ssd_root="$(get_env_value SSD_VOLUME_ROOT)"
+  config_root="$(get_env_value CONFIG_ROOT)"
+  puid="$(get_env_value PUID)"
+  pgid="$(get_env_value PGID)"
+
+  [ -z "$ssd_root" ] && ssd_root="/volume2"
+  [ -z "$config_root" ] && config_root="/docker/config"
+  [ -z "$puid" ] && puid="1000"
+  [ -z "$pgid" ] && pgid="1000"
+
+  redis_base="${ssd_root}${config_root}/media/immich/redis"
+
+  if [ ! -d "$redis_base" ]; then
+    return 0
+  fi
+
+  echo "Normalizing Immich Redis permissions at: $redis_base"
+
+  chmod 755 "$redis_base" 2>/dev/null || true
+  chown -R "${puid}:${pgid}" "$redis_base" 2>/dev/null || true
+
+  if command -v find >/dev/null 2>&1; then
+    find "$redis_base" -type d -exec chmod 755 {} + 2>/dev/null || true
+    find "$redis_base" -type f -exec chmod 644 {} + 2>/dev/null || true
+  fi
+}
+
 require_command docker
 
 if [ ! -f "$ENV_FILE" ] || [ ! -f "$SECRETS_FILE" ]; then
@@ -256,6 +290,7 @@ if [ "$pause_automation" = true ]; then
 fi
 
 normalize_pihole_permissions
+normalize_immich_redis_permissions
 
 docker rm -f "${containers[@]}" 2>/dev/null || true
 
