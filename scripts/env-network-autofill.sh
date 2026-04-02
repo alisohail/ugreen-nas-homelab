@@ -436,12 +436,9 @@ fi
 
 read -r lan_start lan_end <<< "$(cidr_bounds "$iface_cidr")"
 
-# For homelab macvlan, normalize the subnet to /24 (standard for home networks)
-# If the interface is /22 or similar, we still use /24 for docker/macvlan purposes
-normalized_prefix=24
-if [ "$lan_prefix" -gt 24 ]; then
-  normalized_prefix="$lan_prefix"
-fi
+# Keep the detected LAN prefix for homelab macvlan so routes, examples, and
+# Tailscale advertised subnets stay consistent with the actual home network.
+normalized_prefix="$lan_prefix"
 macvlan_subnet="$(int_to_ip "$lan_start")/$normalized_prefix"
 
 EXTERNAL_DOCKER_SUBNETS=()

@@ -242,12 +242,12 @@ If you use the manual path, the reference tables in Step 3D below tell you what 
 
 | `SABNZBD_HOST_WHITELIST` | Hostname(s) SABnzbd accepts through reverse proxy | Use your SABnzbd URL host (comma-separated if multiple) | `grep '^SABNZBD_HOST_WHITELIST=' /volume2/docker/docker-compose/.env` | `SABNZBD_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>` |
 | `LAN_PARENT` | NAS network interface | Interface used by default route (often `eth0`) | `grep '^LAN_PARENT=' /volume2/docker/docker-compose/.env` | `LAN_PARENT=eth0` |
-| `MACVLAN_SUBNET` | Your home network block | LAN subnet on your home router | `grep '^MACVLAN_SUBNET=' /volume2/docker/docker-compose/.env` | `MACVLAN_SUBNET=192.168.68.0/24` |
+| `MACVLAN_SUBNET` | Your home network block | LAN subnet on your home router | `grep '^MACVLAN_SUBNET=' /volume2/docker/docker-compose/.env` | `MACVLAN_SUBNET=192.168.68.0/22` |
 | `MACVLAN_GATEWAY` | Router IP | Usually the default gateway | `grep '^MACVLAN_GATEWAY=' /volume2/docker/docker-compose/.env` | `MACVLAN_GATEWAY=192.168.68.1` |
-| `LAN_SUBNET` | LAN range Gluetun should allow | Usually same as `MACVLAN_SUBNET` in this stack | `grep '^LAN_SUBNET=' /volume2/docker/docker-compose/.env` | `LAN_SUBNET=192.168.68.0/24` |
-| `MACVLAN_IP_RANGE` | Reserved block for macvlan IPs | Pick small range outside DHCP pool, then confirm saved value | `grep '^MACVLAN_IP_RANGE=' /volume2/docker/docker-compose/.env` | `MACVLAN_IP_RANGE=192.168.68.240/28` |
-| `PIHOLE_MACVLAN_IP` | Pi-hole fixed IP | Any free IP inside `MACVLAN_IP_RANGE` | `grep '^PIHOLE_MACVLAN_IP=' /volume2/docker/docker-compose/.env` | `PIHOLE_MACVLAN_IP=192.168.68.241` |
-| `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP on LAN (not used by other devices) | `grep '^HOST_MACVLAN_IP=' /volume2/docker/docker-compose/.env` | `HOST_MACVLAN_IP=192.168.68.239` |
+| `LAN_SUBNET` | LAN range Gluetun should allow | Usually same as `MACVLAN_SUBNET` in this stack | `grep '^LAN_SUBNET=' /volume2/docker/docker-compose/.env` | `LAN_SUBNET=192.168.68.0/22` |
+| `MACVLAN_IP_RANGE` | Reserved block for macvlan IPs | Pick small range outside DHCP pool, then confirm saved value | `grep '^MACVLAN_IP_RANGE=' /volume2/docker/docker-compose/.env` | `MACVLAN_IP_RANGE=192.168.71.240/28` |
+| `PIHOLE_MACVLAN_IP` | Pi-hole fixed IP | Any free IP inside `MACVLAN_IP_RANGE` | `grep '^PIHOLE_MACVLAN_IP=' /volume2/docker/docker-compose/.env` | `PIHOLE_MACVLAN_IP=192.168.71.241` |
+| `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP on LAN (not used by other devices) | `grep '^HOST_MACVLAN_IP=' /volume2/docker/docker-compose/.env` | `HOST_MACVLAN_IP=192.168.71.239` |
 
 
 ### 3E) Secrets `.secrets.env` values
@@ -287,11 +287,28 @@ mkdir -p /volume2/docker/config/media/gluetun
 nano /volume2/docker/config/media/gluetun/wg0.conf
 ```
 
-4. Ensure the file is readable by Docker.
+4. Set safe permissions after saving the file:
+
+```bash
+chmod 755 /volume2/docker/config/media/gluetun
+chown root:root /volume2/docker/config/media/gluetun/wg0.conf
+chmod 600 /volume2/docker/config/media/gluetun/wg0.conf
+```
+
+Why these permissions:
+
+- the directory needs execute/traverse permission so Docker and Gluetun can reach the file
+- `wg0.conf` should not be world-readable because it contains private VPN keys
+- `600` is the safest normal setting for this file in this stack
+
+Do not use `----------` on `wg0.conf` because mode `000` can prevent the container from reading it on some NAS setups.
+
+5. Ensure the file is readable by Docker.
 
 Quick permission check:
 
 ```bash
+ls -ld /volume2/docker/config/media/gluetun
 ls -l /volume2/docker/config/media/gluetun/wg0.conf
 ```
 
@@ -687,10 +704,10 @@ docker exec tailscale tailscale up --accept-dns=false --accept-routes=false --ad
 
 Replace `LAN_SUBNET` and `MACVLAN_SUBNET` with real values from `.env`.
 
-Example (different subnets):
+Example (same subnet, /22 home LAN):
 
 ```bash
-docker exec tailscale tailscale up --accept-dns=false --accept-routes=false --advertise-routes=192.168.68.0/24,192.168.71.0/24 --hostname=mynas
+docker exec tailscale tailscale up --accept-dns=false --accept-routes=false --advertise-routes=192.168.68.0/22 --hostname=mynas
 ```
 
 3. In Tailscale admin console:
