@@ -157,7 +157,6 @@ npm_upsert_host() {
     if [ "$UPDATE_EXISTING" = true ]; then
       local payload
       payload=$(jq -nc \
-        --argjson id      "$existing_id" \
         --arg     domain  "$full_host" \
         --arg     fhost   "$forward_host" \
         --argjson fport   "$forward_port" \
@@ -165,7 +164,6 @@ npm_upsert_host() {
         --argjson fssl    "$force_ssl" \
         --argjson ws      "$websockets" \
         '{
-          id: $id,
           domain_names: [$domain],
           forward_scheme: "http",
           forward_host: $fhost,
@@ -178,8 +176,7 @@ npm_upsert_host() {
           allow_websocket_upgrade: $ws,
           http2_support: true,
           hsts_enabled: false,
-          hsts_subdomains: false,
-          advanced_config: ""
+          hsts_subdomains: false
         }')
 
       local resp http_code body
