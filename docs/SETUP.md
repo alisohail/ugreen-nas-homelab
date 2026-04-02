@@ -332,6 +332,14 @@ If Tailscale keeps asking to re-authenticate, common causes are:
 
 ## 4. Step 4 - Install The Macvlan Bridge
 
+The macvlan bridge is a virtual network interface that lets the NAS talk to Pi-hole's dedicated LAN IP.
+Without it, Pi-hole is unreachable from the NAS host — even if the container is running and healthy.
+
+The bridge is not persistent by default. It disappears after every reboot.
+The `--install` flag below registers a systemd service so it is recreated automatically on every boot.
+
+**Always use `--install`.** Running it without `--install` creates the bridge once but it will vanish on the next reboot and Pi-hole DNS will stop working.
+
 Run:
 
 ```bash
@@ -352,6 +360,12 @@ Expected result:
 - `macvlan-host` exists
 - it shows `HOST_MACVLAN_IP`
 - route includes `MACVLAN_IP_RANGE`
+
+If after a reboot the macvlan bridge is missing again, it means the systemd service did not register correctly. Re-run with `--install` to fix it:
+
+```bash
+sudo bash scripts/docker-macvlan-init.sh --install
+```
 
 If this fails:
 

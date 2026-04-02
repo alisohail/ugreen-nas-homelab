@@ -39,15 +39,17 @@ if [[ "$1" == "--install" ]]; then
   cat > "$SERVICE_PATH" <<EOF
 [Unit]
 Description=Create macvlan host bridge so the NAS can reach Pi-hole
-After=network-online.target
-Before=docker.service
+After=network-online.target network.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
+ExecStartPre=/bin/sleep 5
 ExecStart=/bin/bash $CURRENT_SCRIPT
 ExecStop=/bin/bash -c 'ip link delete macvlan-host 2>/dev/null || true'
+Restart=on-failure
+RestartSec=10
 
 [Install]
 WantedBy=multi-user.target
