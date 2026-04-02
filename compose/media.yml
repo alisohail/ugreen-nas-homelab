@@ -66,7 +66,12 @@ services:
       - "127.0.0.1:${SABNZBD_PORT}:8080"
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/gluetun:/gluetun
-      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/gluetun/wg0.conf:/gluetun/wireguard/wg0.conf:ro
+      - type: bind
+        source: ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/gluetun/wg0.conf
+        target: /gluetun/wireguard/wg0.conf
+        read_only: true
+        bind:
+          create_host_path: false
     restart: unless-stopped
     logging: *default-logging
     labels:

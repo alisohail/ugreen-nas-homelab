@@ -241,6 +241,38 @@ run_preflight_checks() {
     exit 1
   fi
 
+  local vpn_service_provider="${VPN_SERVICE_PROVIDER:-custom}"
+  local vpn_type="${VPN_TYPE:-wireguard}"
+  if [ "$vpn_service_provider" = "custom" ] && [ "$vpn_type" = "wireguard" ]; then
+    local gluetun_wg0_conf="${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/gluetun/wg0.conf"
+
+    if [ ! -e "$gluetun_wg0_conf" ]; then
+      echo "ERROR: custom WireGuard requires wg0.conf at $gluetun_wg0_conf"
+      echo "       Docker may create this as a directory if the source file is missing."
+      echo "       Create it as a file before running compose."
+      exit 1
+    fi
+
+    if [ -d "$gluetun_wg0_conf" ]; then
+      echo "ERROR: $gluetun_wg0_conf is a directory, but it must be a file"
+      echo "       Fix: rmdir $gluetun_wg0_conf"
+      echo "            then create the file and paste your WireGuard config"
+      exit 1
+    fi
+
+    if [ ! -f "$gluetun_wg0_conf" ]; then
+      echo "ERROR: $gluetun_wg0_conf exists but is not a regular file"
+      exit 1
+    fi
+
+    for required_key in PrivateKey Address PublicKey Endpoint; do
+      if ! grep -Eq "^[[:space:]]*$required_key[[:space:]]*=" "$gluetun_wg0_conf"; then
+        echo "ERROR: wg0.conf is missing required WireGuard key: $required_key"
+        exit 1
+      fi
+    done
+  fi
+
   local npm_subdomain="${SUBDOMAIN_NPM:-npm}"
   local pihole_subdomain="${SUBDOMAIN_PIHOLE:-pihole}"
   local jellyfin_subdomain="${SUBDOMAIN_JELLYFIN:-jellyfin}"
