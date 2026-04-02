@@ -19,6 +19,7 @@ Back up these at minimum:
 
 - `/volume2/docker/docker-compose/.env`
 - `/volume2/docker/docker-compose/.secrets.env`
+- `/volume2/docker/docker-compose/update.log` (if you use `scripts/ops/update-one-container.sh` and want upgrade audit history)
 - `/volume2/docker/docker-compose/compose/`
 - `/volume2/docker/config/`
 - `/volume1/nas-backup/`
@@ -33,7 +34,7 @@ Use more than one backup job:
 
 | Job | Source |
 | --- | --- |
-| `docker-configs` | `/volume2/docker/config`, `/volume2/docker/docker-compose/compose`, `/volume2/docker/docker-compose/.env` |
+| `docker-configs` | `/volume2/docker/config`, `/volume2/docker/docker-compose/compose`, `/volume2/docker/docker-compose/.env`, `/volume2/docker/docker-compose/.secrets.env`, optional `/volume2/docker/docker-compose/update.log` |
 | `photos-library` | `your PHOTOS_ROOT path, for example /volume1/photos` |
 | `media-library` | `your media library path under MEDIA_ROOT, for example /volume1/docker-media/data/media` |
 
@@ -45,9 +46,12 @@ Use more than one backup job:
 tar -czf /volume1/nas-backup/docker-config-$(date +%F).tar.gz \
   /volume2/docker/docker-compose/.env \
   /volume2/docker/docker-compose/.secrets.env \
+  /volume2/docker/docker-compose/update.log \
   /volume2/docker/docker-compose/compose \
   /volume2/docker/config
 ```
+
+If `update.log` does not exist yet, remove that line from the command.
 
 ## 4. Duplicati recommendations
 
@@ -96,16 +100,18 @@ This checks:
 2. Restore `/volume2/docker/config/`
 3. Restore `/volume1/photos/` and any media folders
 4. Run `chmod +x /volume2/docker/docker-compose/scripts/*.sh /volume2/docker/docker-compose/scripts/ops/*.sh`
-5. Sync any newer missing `.env` and `.secrets.env` keys from the current repo templates
-6. Reinstall macvlan bridge
-7. Run validation
-8. Start the stack
+5. Re-apply secure permissions for `.secrets.env`
+6. Sync any newer missing `.env` and `.secrets.env` keys from the current repo templates
+7. Reinstall macvlan bridge
+8. Run validation
+9. Start the stack
 
 Restore commands:
 
 ```bash
 cd /volume2/docker/docker-compose
 chmod +x ./scripts/*.sh ./scripts/ops/*.sh
+chmod 600 .secrets.env
 bash scripts/ops/env-sync-missing-keys.sh
 sudo bash scripts/docker-macvlan-init.sh --install
 bash scripts/compose.validate.sh
@@ -119,6 +125,14 @@ cd /volume2/docker/docker-compose
 bash scripts/ops/env-sync-missing-keys.sh --apply
 ```
 
+After stack startup, run:
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/container-health.sh
+bash scripts/ops/preflight-full.sh
+```
+
 ## 8. Restore checklist
 
 After restore, verify:
@@ -126,6 +140,7 @@ After restore, verify:
 - `bash scripts/compose.validate.sh` passes
 - `bash scripts/ops/env-sync-missing-keys.sh` reports no missing keys
 - `docker ps` shows expected containers
+- `bash scripts/ops/container-health.sh` shows expected running/healthy state
 - Pi-hole answers DNS on the IP set in `PIHOLE_MACVLAN_IP`
 - NPM still has its proxy hosts and certificates
 - your restored `.env` still contains the intended `DOMAIN_NAME` and `SUBDOMAIN_*` values
@@ -134,3 +149,4 @@ After restore, verify:
 - Immich can see the existing photos
 - Home Assistant opens normally
 - Uptime Kuma still has its monitors
+- if you use automated per-container updates, `update.log` is restored and still readable
