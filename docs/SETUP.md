@@ -321,12 +321,14 @@ PIHOLE_PASSWORD=change-this
 TS_AUTHKEY=tskey-example
 IMMICH_DB_PASSWORD=change-this-too
 DUPLICATI_SETTINGS_ENCRYPTION_KEY=change-this-duplicati-key
+DIUN_NOTIF_MAIL_PASSWORD=change-this-smtp-password
 ```
 
 🔐 Where do I find these?
 
 - `TS_AUTHKEY`: Tailscale admin console -> Settings -> Keys
-- `PIHOLE_PASSWORD`, `IMMICH_DB_PASSWORD`, and `DUPLICATI_SETTINGS_ENCRYPTION_KEY`: create strong values yourself
+- `PIHOLE_PASSWORD`, `IMMICH_DB_PASSWORD`, `DUPLICATI_SETTINGS_ENCRYPTION_KEY`, and `DIUN_NOTIF_MAIL_PASSWORD`: create strong values yourself
+- `DIUN_NOTIF_MAIL_PASSWORD` can be left blank only if your SMTP relay does not require authentication
 
 #### 3C.4 TorGuard WireGuard File
 
