@@ -98,15 +98,21 @@ bash scripts/ops/fix-qbittorrent-webui.sh --restart
 If NPM proxy access shows host verification errors:
 
 ```bash
-# Ensure .env has both hostname and subnet values
+# Ensure .env has hostname plus trusted subnets
 SABNZBD_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>
 LAN_SUBNET=<your-lan-cidr>
+PROXY_SUBNET=<your-docker-proxy-cidr>
 
 cd /volume2/docker/docker-compose
 bash scripts/ops/fix-sabnzbd-hostname.sh --restart
 ```
 
-This updates `host_whitelist` and `local_ranges` in `sabnzbd.ini` so both proxy hostname and your LAN subnet pass verification.
+This updates `host_whitelist` and `local_ranges` in `sabnzbd.ini` so SABnzbd accepts both:
+
+- your browser client subnet (`LAN_SUBNET`)
+- your reverse proxy source subnet (`PROXY_SUBNET`, e.g. `172.20.0.0/24`)
+
+If logs show warnings like `Refused connection from ...172.20.0.11 (X-Forwarded-For: 192.168.x.x)`, your proxy subnet was not trusted yet.
 
 Quick example values:
 

@@ -13,6 +13,18 @@ STOP_FIRST=true
 HOST_WHITELIST=""
 LOCAL_RANGES=""
 
+join_csv_unique() {
+  awk -v RS=',' '
+    {
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", $0)
+      if ($0 != "" && !seen[$0]++) {
+        out = out (out ? "," : "") $0
+      }
+    }
+    END { print out }
+  '
+}
+
 usage() {
   cat <<'EOF'
 Fix SABnzbd "Hostname verification failed" by setting both host whitelist and local subnet ranges.
@@ -26,7 +38,7 @@ Options:
   --host-whitelist VALUE  Comma-separated hostnames for host_whitelist
                           default from .env: SABNZBD_HOST_WHITELIST or SUBDOMAIN_SABNZBD.DOMAIN_NAME
   --local-ranges VALUE    Comma-separated subnets/CIDRs for local_ranges
-                          default from .env: LAN_SUBNET
+                          default from .env: LAN_SUBNET + PROXY_SUBNET
   --no-stop               Skip stopping sabnzbd (not recommended)
   --restart               Start sabnzbd after patching
   -h, --help              Show help
@@ -100,11 +112,19 @@ if [ -z "$HOST_WHITELIST" ]; then
 fi
 
 if [ -z "$LOCAL_RANGES" ]; then
-  LOCAL_RANGES="${LAN_SUBNET:-}"
+  default_ranges=""
+  if [ -n "${LAN_SUBNET:-}" ]; then
+    default_ranges="$LAN_SUBNET"
+  fi
+  if [ -n "${PROXY_SUBNET:-}" ]; then
+    default_ranges="${default_ranges:+$default_ranges,}${PROXY_SUBNET}"
+  fi
+  LOCAL_RANGES="$default_ranges"
 fi
 
 HOST_WHITELIST="$(trim_spaces "$HOST_WHITELIST")"
 LOCAL_RANGES="$(trim_spaces "$LOCAL_RANGES")"
+LOCAL_RANGES="$(printf '%s' "$LOCAL_RANGES" | join_csv_unique)"
 
 if [ -z "$HOST_WHITELIST" ]; then
   echo "ERROR: host whitelist is empty. Set --host-whitelist or SABNZBD_HOST_WHITELIST in .env"
@@ -112,7 +132,7 @@ if [ -z "$HOST_WHITELIST" ]; then
 fi
 
 if [ -z "$LOCAL_RANGES" ]; then
-  echo "ERROR: local ranges is empty. Set --local-ranges or LAN_SUBNET in .env"
+  echo "ERROR: local ranges is empty. Set --local-ranges or LAN_SUBNET/PROXY_SUBNET in .env"
   exit 1
 fi
 
