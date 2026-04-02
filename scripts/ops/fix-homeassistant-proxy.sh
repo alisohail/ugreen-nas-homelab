@@ -4,7 +4,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
-CONFIG_FILE="$PROJECT_DIR/config/homeassistant/configuration.yaml"
+ENV_FILE="$PROJECT_DIR/.env"
+CONFIG_FILE=""
 PROXY_LIST="172.20.0.11"
 RESTART=false
 
@@ -78,6 +79,16 @@ require_command awk
 require_command cp
 require_command date
 require_command mktemp
+
+if [ -z "$CONFIG_FILE" ]; then
+  if [ -f "$ENV_FILE" ]; then
+    set -a
+    # shellcheck source=/dev/null
+    source "$ENV_FILE"
+    set +a
+  fi
+  CONFIG_FILE="${SSD_VOLUME_ROOT:-/volume2}${CONFIG_ROOT:-/docker/config}/homeassistant/configuration.yaml"
+fi
 
 if [ -z "$CONFIG_FILE" ]; then
   echo "ERROR: empty config file path"

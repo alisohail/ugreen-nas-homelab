@@ -280,7 +280,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
    ```bash
    cd /volume2/docker/docker-compose
    bash scripts/ops/fix-homeassistant-proxy.sh \
-     --config-file config/homeassistant/configuration.yaml \
+       --config-file /volume2/docker/config/homeassistant/configuration.yaml \
      --proxies 172.20.0.11 \
      --restart
    ```
