@@ -196,7 +196,25 @@ bash scripts/ops/safe-recreate-container.sh <container-name>
 bash scripts/ops/container-health.sh <container-name>
 ```
 
-### Step 6: update docs and checks
+### Step 6: script touchpoints for new containers
+
+When you introduce a new container, review these scripts on purpose:
+
+| Script | Update needed when |
+| --- | --- |
+| `scripts/ops/print-image-lock-env.sh` | Service should support image pinning/freezing via `*_IMAGE_TAG` |
+| `scripts/ops/update-one-container.sh` | You want one-command upgrades for that container |
+| `scripts/docker-compose-up.sh` | Service is in a new stack file, or installer flow must include it |
+| `scripts/docker-compose-restart.sh` | Service is in a new stack file, or restart menu/flow must include it |
+| `scripts/compose.validate.sh` | New stack file or new required env validation rules are added |
+| `scripts/ops/container-health.sh` | Health output needs custom handling for the new service |
+| `scripts/ops/backup-verify.sh` | Service adds important data paths/backup prerequisites |
+| `scripts/ops/add-all-proxy-dns-hosts.sh` | Service is user-facing behind NPM and should be auto-managed |
+| `scripts/ops/pihole-dns-setup.sh` | Service hostname should be auto-added to Pi-hole local DNS |
+
+Minimum rule: if a helper script has a static service map/table, add the new container there if you expect that helper to manage it.
+
+### Step 7: update docs and checks
 
 Review and update when needed:
 
