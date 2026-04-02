@@ -290,7 +290,14 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
 1. Access through NPM proxy (internal port `3001`)
 
-2. ▶️ Run the monitor import script:
+2. 🔎 Preview (view-only, prints planned monitors):
+
+   ```bash
+   cd /volume2/docker/docker-compose
+   bash scripts/ops/uptime-kuma-add-all-monitors.sh
+   ```
+
+3. ✅ Apply (writes/updates monitors in Uptime Kuma):
 
    ```bash
    cd /volume2/docker/docker-compose
@@ -300,13 +307,13 @@ Compose already wires Immich to Postgres and Redis on internal network.
      --apply
    ```
 
-3. On first `--apply`, the script creates its own private Python environment under `/volume2/docker/docker-compose/.script-venvs/uptime-kuma-add-all-monitors` and installs the API helper there.
+4. On first `--apply`, the script creates its own private Python environment under `/volume2/docker/docker-compose/.script-venvs/uptime-kuma-add-all-monitors` and installs the API helper there.
 
    This avoids changing UGOS system packages.
 
-4. 💡 Why this dependency exists: Uptime Kuma monitor create/update automation uses a Socket.IO API, so there is no practical dependency-free `curl`-only version of this script.
+5. 💡 Why this dependency exists: Uptime Kuma monitor create/update automation uses a Socket.IO API, so there is no practical dependency-free `curl`-only version of this script.
 
-5. If your NAS Python is too minimal and the private environment cannot be created, try these safer fallback options:
+6. If your NAS Python is too minimal and the private environment cannot be created, try these safer fallback options:
 
     - **Use dependency-free dry-run mode** to print the exact monitor URLs, then create them manually in the Uptime Kuma web UI:
      ```bash
@@ -314,12 +321,11 @@ Compose already wires Immich to Postgres and Redis on internal network.
      bash scripts/ops/uptime-kuma-add-all-monitors.sh
      ```
 
-6. Optional script flags:
+7. Optional script flags:
    - `--update-existing` updates existing monitor URL/interval/retry settings instead of skipping
    - Group tags are auto-added by default (`Core`, `Downloads`, `Media`, `Utility`)
    - Default tag colors: `Core` blue, `Downloads` amber, `Media` green, `Utility` purple
    - Use `--no-group-tags` if you do not want tags
-7. Optional: run without `--apply` first for a dry-run preview.
 8. Add notifications (Discord, Telegram, email, etc.)
 
 ### Diun

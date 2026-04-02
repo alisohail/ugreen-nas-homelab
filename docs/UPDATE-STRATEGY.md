@@ -251,6 +251,15 @@ If service should be pin-capable:
 
 ▶️ Sync new keys without overwriting existing values.
 
+🔎 Preview (view-only, no file changes):
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/env-sync-missing-keys.sh
+```
+
+✅ Apply (writes missing keys into local env files):
+
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/env-sync-missing-keys.sh --apply

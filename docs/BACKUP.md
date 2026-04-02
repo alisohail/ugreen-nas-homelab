@@ -146,7 +146,14 @@ bash scripts/compose.validate.sh
 sudo bash scripts/docker-compose-up.sh
 ```
 
-⚠️ If the dry-run shows missing keys, apply them before validation:
+🔎 Preview (view-only, no file changes):
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/env-sync-missing-keys.sh
+```
+
+✅ Apply (writes missing keys into local env files):
 
 ```bash
 cd /volume2/docker/docker-compose

@@ -10,6 +10,15 @@ A Docker Compose homelab stack for UGREEN NAS focused on:
 - Nginx Proxy Manager for HTTPS and reverse proxying
 - Gluetun sidecar VPN for ARR and downloader traffic
 
+💡 Beginner-friendly docs are available for setup, operations, troubleshooting, backup, and updates.
+
+## Command Mode Legend
+
+- 🔎 Preview (view-only): safe to run, no files/services are changed
+- ✅ Apply (writes changes): updates files, settings, or service configuration
+
+Use Preview first when available, then run Apply only after confirming output looks correct.
+
 
 ---
 
@@ -27,7 +36,7 @@ A Docker Compose homelab stack for UGREEN NAS focused on:
 
 ## 1. Quick Start
 
-**If you are starting from zero, follow this path:**
+🧭 **If you are starting from zero, follow this path:**
 
 1. **[docs/SETUP.md](docs/SETUP.md)** - Complete Step 1 to Step 10 setup guide  
    Includes beginner tips and networking lookup help
@@ -52,7 +61,7 @@ A Docker Compose homelab stack for UGREEN NAS focused on:
 
 ![UGREEN NAS Homelab User-Friendly Network Flow](docs/network-flow-infographic.svg)
 
-Technical Mermaid version:
+🧩 Technical Mermaid version:
 
 ```mermaid
 flowchart LR
@@ -129,6 +138,8 @@ flowchart LR
 
 ## 3. Documentation Shortcuts
 
+📚 Jump to the guide you need:
+
 | Document | Purpose |
 | --- | --- |
 | [SETUP.md](docs/SETUP.md) | Full Step 1-10 beginner guide with networking lookup help |
@@ -143,6 +154,8 @@ flowchart LR
 
 ## 4. Stack Overview
 
+🗂️ Compose files are grouped by function:
+
 | Stack | Purpose | Services |
 | --- | --- | --- |
 | `compose/core.yml` | Core infrastructure | Pi-hole, NPM, Tailscale, Portainer, Deunhealth |
@@ -155,7 +168,7 @@ flowchart LR
 
 ## 5. Helper Scripts
 
-**Common Tasks:**
+▶️ **Common Tasks:**
 
 | Script | Purpose |
 | --- | --- |
@@ -166,7 +179,7 @@ flowchart LR
 | `docker-macvlan-init.sh` | Install macvlan host bridge |
 | `docker-macvlan-uninstall.sh` | Remove macvlan host bridge |
 
-**Operational Tasks:**
+🛠️ **Operational Tasks:**
 
 | Script | Purpose |
 | --- | --- |
@@ -193,7 +206,7 @@ flowchart LR
 
 ## 6. Docker Image Safety
 
-**Controlled image pinning** - After a successful deployment, freeze your running image versions:
+🔒 **Controlled image pinning** - After a successful deployment, freeze your running image versions:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -202,5 +215,5 @@ bash scripts/ops/print-image-lock-env.sh
 
 Paste the output into `.env` to prevent unintended upgrades.
 
-**Full workflow:** See [UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) for both updates and extension changes
+📖 **Full workflow:** See [UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) for both updates and extension changes
 

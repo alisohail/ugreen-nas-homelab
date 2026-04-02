@@ -237,12 +237,14 @@ bash scripts/docker-compose-restart.sh
 
 🛠️ If the repo adds new variables to `.env.example` or `.secrets.env.example`, you can safely add only missing keys into your local files:
 
+🔎 Preview (view-only, no file changes):
+
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/env-sync-missing-keys.sh
 ```
 
-▶️ Then apply the sync:
+✅ Apply (writes missing keys into local env files):
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -277,6 +279,16 @@ If you change any of these:
 - `SABNZBD_HOST_WHITELIST`
 
 🧭 Do this in order:
+
+🔎 Preview (view-only, no NPM changes):
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/compose.validate.sh
+bash scripts/ops/add-all-proxy-dns-hosts.sh --dns-target NAS_IP --npm-email NPM_ADMIN_EMAIL --npm-password 'NPM_ADMIN_PASSWORD' --npm-cert-id YOUR_CERT_ID --update-existing
+```
+
+✅ Apply (writes/updates NPM proxy hosts):
 
 ```bash
 cd /volume2/docker/docker-compose

@@ -6,6 +6,13 @@ This is the complete Step 1 to Step 10 setup path, written for first-time and no
 
 If a value feels confusing (especially networking), use the **"Where do I find this?"** notes in each step.
 
+## Command Mode Legend
+
+- 🔎 Preview (view-only): safe to run, no files/services are changed
+- ✅ Apply (writes changes): updates files, settings, or service configuration
+
+Use Preview first when available, then run Apply only after confirming output looks correct.
+
 
 
 ---
@@ -186,12 +193,14 @@ chmod 600 .secrets.env
 If `.env.example` or `.secrets.env.example` gains new variables in a future update, you do not need to manually compare files line by line.
 Use this helper to add only missing keys into your real env files without changing the values you already set:
 
+🔎 Preview (view-only, no file changes):
+
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/env-sync-missing-keys.sh
 ```
 
-If the preview looks correct, apply it:
+✅ Apply (writes changes to `.env` and `.secrets.env`):
 
 ```bash
 bash scripts/ops/env-sync-missing-keys.sh --apply
@@ -220,14 +229,14 @@ You have two ways to do this step:
 
 If you want the easiest path, use the helper script first:
 
-▶️ This command runs a dry run and shows which network IPs it will use based on your LAN settings:
+🔎 Preview (view-only, no file changes):
 
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/env-network-autofill.sh
 ```
 
-If the detected values look correct, apply them:
+✅ Apply (writes network values into `.env`):
 
 ```bash
 bash scripts/env-network-autofill.sh --write
@@ -557,6 +566,17 @@ Choose one of the options below:
 
 **Option 1) Automate Using Script:** 
 
+🔎 Preview (view-only, no DNS changes):
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/pihole-dns-setup.sh \
+  --nas-ip NAS_IP \
+  --pihole-password 'PIHOLE_PASSWORD'
+```
+
+✅ Apply (writes DNS records in Pi-hole):
+
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/pihole-dns-setup.sh \
@@ -698,6 +718,20 @@ You have two options:
 
 **Option 1) Automate Using Script:**
 
+🔎 Preview (view-only, no NPM changes):
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/add-all-proxy-dns-hosts.sh \
+  --dns-target NAS_IP \
+  --npm-email NPM_ADMIN_EMAIL \
+  --npm-password 'NPM_ADMIN_PASSWORD' \
+  --npm-cert-id YOUR_CERT_ID \
+  --update-existing
+```
+
+✅ Apply (writes/updates NPM proxy hosts):
+
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/add-all-proxy-dns-hosts.sh \
@@ -776,9 +810,16 @@ docker exec tailscale tailscale status
 
 Optional helper (recommended):
 
+🔎 Preview (view-only, prints suggested command and DNS settings):
+
 ```bash
 cd /volume2/docker/docker-compose
 bash scripts/ops/tailscale-setup.sh
+```
+
+✅ Apply (runs configuration changes):
+
+```bash
 bash scripts/ops/tailscale-setup.sh --apply
 ```
 
