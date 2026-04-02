@@ -10,6 +10,9 @@ This guide is the single source of truth for:
 
 Use this page for all change-management tasks.
 
+
+---
+
 ## Table of Contents
 
 1. [1. Why pin versions](#1-why-pin-versions)
@@ -22,6 +25,9 @@ Use this page for all change-management tasks.
 8. [8. Practical example: add and maintain Diun](#8-practical-example-add-and-maintain-diun)
 9. [9. Final safety checklist](#9-final-safety-checklist)
 
+
+---
+
 ## 1. Why pin versions
 
 Floating tags like `latest` are easy for first boot but risky later.
@@ -33,6 +39,9 @@ Pinned values help you:
 - rollback faster when something breaks
 
 This repo supports `tag` and `tag@digest` style values. `tag@digest` is best for reproducibility.
+
+
+---
 
 ## 2. Baseline first-time workflow
 
@@ -61,6 +70,9 @@ bash scripts/docker-compose-restart.sh
 bash scripts/ops/container-health.sh
 ```
 
+
+---
+
 ## 3. Quick decision map
 
 Use this map to pick the right method quickly:
@@ -71,6 +83,9 @@ Use this map to pick the right method quickly:
 | Several containers in one stack | [Method B](#5-method-b-update-a-stack-group) | `scripts/docker-compose-restart.sh` |
 | Add a service to core/media/photo/utility | [Method C](#6-method-c-add-new-service-to-existing-stack) | `scripts/compose.validate.sh` + restart helpers |
 | Create a new compose stack file | [Method D](#7-method-d-add-a-brand-new-stack-file) | register file in startup/restart/validate scripts |
+
+
+---
 
 ## 4. Method A: update one container
 
@@ -115,6 +130,9 @@ Review these only if behavior is missing:
 
 - `scripts/ops/update-one-container.sh` if the container name is unsupported in its mapping table
 - `scripts/ops/print-image-lock-env.sh` if you want freeze output for that container
+
+
+---
 
 ## 5. Method B: update a stack group
 
@@ -176,6 +194,9 @@ Review these when the group update flow does not include your target services:
 - `scripts/docker-compose-restart.sh` for restart menu/group coverage
 - `scripts/docker-compose-up.sh` if first-run installer flow should include a newly introduced group
 - `scripts/compose.validate.sh` if new required env validation rules were introduced
+
+
+---
 
 ## 6. Method C: add new service to existing stack
 
@@ -244,6 +265,9 @@ Review and update when needed:
 
 If exposed via domain, also update hostname guidance and automation references.
 
+
+---
+
 ## 7. Method D: add a brand new stack file
 
 Start from [compose/_stack-template.yml.example](../compose/_stack-template.yml.example).
@@ -272,6 +296,9 @@ And usually require review of operational helpers:
 - `scripts/ops/container-health.sh`
 - `scripts/ops/backup-verify.sh` (if new persistent data is introduced)
 - `scripts/ops/print-image-lock-env.sh` and `scripts/ops/update-one-container.sh` (if new containers should support pin/update automation)
+
+
+---
 
 ## 8. Practical example: add and maintain Diun
 
@@ -303,6 +330,9 @@ bash scripts/ops/print-image-lock-env.sh
 ```
 
 Copy generated `DIUN_IMAGE_TAG=...` into `.env`.
+
+
+---
 
 ## 9. Final safety checklist
 

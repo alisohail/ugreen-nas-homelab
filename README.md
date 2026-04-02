@@ -10,6 +10,9 @@ A Docker Compose homelab stack for UGREEN NAS focused on:
 - Nginx Proxy Manager for HTTPS and reverse proxying
 - Gluetun sidecar VPN for ARR and downloader traffic
 
+
+---
+
 ## Table of Contents
 
 1. [Quick Start](#1-quick-start)
@@ -19,25 +22,31 @@ A Docker Compose homelab stack for UGREEN NAS focused on:
 5. [Included Helper Scripts](#5-included-helper-scripts)
 6. [Docker Image Safety](#6-docker-image-safety)
 
+
+---
+
 ## 1. Quick Start
 
 **If you are starting from zero, follow this path:**
 
-1. **[docs/SETUP.md](docs/SETUP.md)** — Complete Step 1 to Step 10 setup guide  
+1. **[docs/SETUP.md](docs/SETUP.md)** - Complete Step 1 to Step 10 setup guide  
    Includes beginner tips and networking lookup help
 
-2. **[docs/APP-CONFIG.md](docs/APP-CONFIG.md)** — Configure each app  
+2. **[docs/APP-CONFIG.md](docs/APP-CONFIG.md)** - Configure each app  
    App-by-app walkthrough with common lookup tips
 
-3. **[docs/OPERATIONS.md](docs/OPERATIONS.md)** — Run safety checks  
+3. **[docs/OPERATIONS.md](docs/OPERATIONS.md)** - Run safety checks  
 	Daily operations, restarts, and validation
 
-4. **[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)** — Diagnose and fix failures  
+4. **[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)** - Diagnose and fix failures  
 	Focused runbook for container errors, connectivity issues, and recovery
 
-5. **[docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md)** — Manage updates and stack changes  
+5. **[docs/UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md)** - Manage updates and stack changes  
 	Image pinning, per-container updates, and extension workflows
 
+
+
+---
 
 ## 2. Network Diagram
 
@@ -115,16 +124,22 @@ flowchart LR
 	immich --> immichMl
 ```
 
+
+---
+
 ## 3. Documentation Shortcuts
 
 | Document | Purpose |
 | --- | --- |
-| [SETUP.md](docs/SETUP.md) | Full Step 1–10 beginner guide with networking lookup help |
+| [SETUP.md](docs/SETUP.md) | Full Step 1-10 beginner guide with networking lookup help |
 | [APP-CONFIG.md](docs/APP-CONFIG.md) | App-by-app configuration with value/key lookup tips |
 | [OPERATIONS.md](docs/OPERATIONS.md) | Daily operations, restarts, and validation |
 | [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Failure diagnosis and recovery runbook |
 | [BACKUP.md](docs/BACKUP.md) | Backup, restore, and recovery workflow |
 | [UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) | Image pinning, update workflows, and stack extension methods |
+
+
+---
 
 ## 4. Stack Overview
 
@@ -134,6 +149,9 @@ flowchart LR
 | `compose/media.yml` | Media management | Gluetun, qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr, Bazarr, Jellyfin, Overseerr |
 | `compose/photo.yml` | Photo library | Immich, Postgres, Redis, Machine Learning |
 | `compose/utility.yml` | Monitoring & backup | Home Assistant, Duplicati, Uptime Kuma, Diun |
+
+
+---
 
 ## 5. Helper Scripts
 
@@ -170,9 +188,12 @@ flowchart LR
 | `ops/fix-config-permissions.sh` | Normalize bind-mount ownership/modes using `.env` UID/GID values |
 | `ops/update-one-container.sh` | Update one container to a chosen version, validate, safely recreate, check health/logs, and append update history to `update.log` |
 
+
+---
+
 ## 6. Docker Image Safety
 
-**Controlled image pinning** — After a successful deployment, freeze your running image versions:
+**Controlled image pinning** - After a successful deployment, freeze your running image versions:
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -181,5 +202,5 @@ bash scripts/ops/print-image-lock-env.sh
 
 Paste the output into `.env` to prevent unintended upgrades.
 
-📖 **Full workflow:** See [UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) for both updates and extension changes
+**Full workflow:** See [UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) for both updates and extension changes
 

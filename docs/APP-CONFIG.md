@@ -4,6 +4,9 @@ Return to [README](../README.md).
 
 Your stack is running. This guide walks through configuring each app so everything connects correctly with your compose layout.
 
+
+---
+
 ## Table of Contents
 
 1. [Troubleshooting Guide](#1-troubleshooting-guide)
@@ -23,6 +26,9 @@ Your stack is running. This guide walks through configuring each app so everythi
 15. [Nginx Proxy Manager](#15-nginx-proxy-manager)
 16. [Utility Apps](#16-utility-apps)
 
+
+---
+
 ## 1. Troubleshooting Guide
 
 If an app setup step fails, do not guess. Go straight to the dedicated troubleshooting guide:
@@ -30,6 +36,9 @@ If an app setup step fails, do not guess. Go straight to the dedicated troublesh
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 
 Use that page for app-specific errors, connectivity failures, restart-loop diagnosis, and reset procedures.
+
+
+---
 
 ## 2. Before You Start (Beginner Notes)
 
@@ -39,6 +48,9 @@ Use that page for app-specific errors, connectivity failures, restart-loop diagn
 - Or use the user-friendly domain you set in NPM Proxy Host during setup:
   - Open http://`NAS_IP`:81
   - Navigate to the **Host proxy** page for all service URLs
+
+
+---
 
 ## 3. Configuration Order
 
@@ -55,24 +67,30 @@ Follow this order to avoid circular setup issues:
 9. Immich (photos)
 10. Utility apps (Portainer, Duplicati, Uptime Kuma, Home Assistant)
 
+
+---
+
 ## 4. Path Model Used by This Stack
 
 **Shared mount root for all downloader and ARR apps:**
 
 ```
-/data                           ← Shared mount root
-├── torrents/                   ← qBittorrent downloads
-│   ├── tv/
-│   └── movies/
-├── usenet/                     ← SABnzbd downloads
-│   ├── incomplete/
-│   └── complete/
-└── media/                      ← Final library
-    ├── movies/
-    └── tv/
+/data                           <- Shared mount root
+|-- torrents/                   <- qBittorrent downloads
+|   |-- tv/
+|   `-- movies/
+|-- usenet/                     <- SABnzbd downloads
+|   |-- incomplete/
+|   `-- complete/
+`-- media/                      <- Final library
+   |-- movies/
+   `-- tv/
 ```
 
-✓ **Hardlink-friendly** | ✓ **Matches TRaSH guidance** | ✓ **Efficient storage**
+[x] **Hardlink-friendly** | [x] **Matches TRaSH guidance** | [x] **Efficient storage**
+
+
+---
 
 ## 5. Jellyfin
 
@@ -80,10 +98,13 @@ Follow this order to avoid circular setup issues:
 
 1. Complete the first-run wizard and create an admin account
 2. Add libraries:
-   - **Movies** → `/data/media/movies`
-   - **TV Shows** → `/data/media/tv`
-3. Dashboard → Libraries → Enable "Scan automatically on changes"
+   - **Movies** -> `/data/media/movies`
+   - **TV Shows** -> `/data/media/tv`
+3. Dashboard -> Libraries -> Enable "Scan automatically on changes"
 4. Optional: Enable hardware transcoding in settings for remote playback
+
+
+---
 
 ## 6. qBittorrent
 
@@ -109,6 +130,9 @@ bash scripts/ops/vpn-leak-test.sh
 ```
 
 
+
+---
+
 ## 7. SABnzbd (Optional)
 
 1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
@@ -120,6 +144,9 @@ bash scripts/ops/vpn-leak-test.sh
 
 Do not use relative paths in SABnzbd folders.
 
+
+
+---
 
 ## 8. Sonarr
 
@@ -134,6 +161,9 @@ Do not use relative paths in SABnzbd folders.
 6. Enable rename episodes and configure naming profile of your preference.
 7. Optional but recommended: enable NFO metadata in Metadata settings.
 
+
+---
+
 ## 9. Radarr
 
 1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
@@ -147,6 +177,9 @@ Do not use relative paths in SABnzbd folders.
 6. Enable rename movies and configure naming profile.
 7. Optional but recommended: enable NFO metadata.
 
+
+---
+
 ## 10. Prowlarr
 
 1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
@@ -159,9 +192,12 @@ Do not use relative paths in SABnzbd folders.
 5. Use each app API key from Sonarr and Radarr (Settings -> General -> Security).
 6. Run Sync App Indexers.
 
+
+---
+
 ## 11. Overseerr
 
-1. Access: via the NPM proxied hostname only (no host port is published — accessible exclusively through NPM).
+1. Access: via the NPM proxied hostname only (no host port is published - accessible exclusively through NPM).
 2. Sign in with Jellyfin.
 3. Jellyfin server URL:
    - http://jellyfin:8096
@@ -173,9 +209,12 @@ Do not use relative paths in SABnzbd folders.
 
 If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/Radarr matching metadata.
 
+
+---
+
 ## 12. Bazarr
 
-1. Access: via the NPM proxied hostname only (no host port is published — accessible exclusively through NPM).
+1. Access: via the NPM proxied hostname only (no host port is published - accessible exclusively through NPM).
 2. Enable authentication.
 3. Add Sonarr:
    - URL: http://gluetun:8989
@@ -183,6 +222,9 @@ If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/R
    - URL: http://gluetun:7878
 5. Add subtitle providers and test credentials.
 6. Optionally enable subtitle synchronization.
+
+
+---
 
 ## 13. Immich
 
@@ -196,6 +238,9 @@ If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/R
 
 Compose already wires Immich to Postgres and Redis on internal network.
 
+
+---
+
 ## 14. Pi-hole
 
 1. Access: `http://PIHOLE_MACVLAN_IP/admin` (`PIHOLE_MACVLAN_IP` from `.env`).
@@ -203,10 +248,16 @@ Compose already wires Immich to Postgres and Redis on internal network.
 3. Optionally Set upstream DNS providers.
 4. Set router DHCP DNS to Pi-hole IP for whole-LAN ad blocking.
 
+
+---
+
 ## 15. Nginx Proxy Manager
 
 1. Access: `http://NAS_IP:81` (NPM admin port is fixed to `81` in this stack).
 2. Change default admin credentials immediately.
+
+
+---
 
 ## 15. Utility Apps
 
@@ -320,5 +371,5 @@ Compose already wires Immich to Postgres and Redis on internal network.
      --restart
    ```
 
-   💡 **Tip:** Use `NPM_VIRTUAL_IP` value from `.env` if you customized it
+   **Tip:** Use `NPM_VIRTUAL_IP` value from `.env` if you customized it
 

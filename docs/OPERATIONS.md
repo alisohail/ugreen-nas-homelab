@@ -4,6 +4,9 @@ Return to [README](../README.md).
 
 Use this guide after the initial setup is done.
 
+
+---
+
 ## Table of Contents
 
 1. [1. For Non-Technical Users](#1-for-non-technical-users)
@@ -12,6 +15,9 @@ Use this guide after the initial setup is done.
 4. [4. Health and safety checks](#4-health-and-safety-checks)
 5. [5. Uptime Kuma recommendations](#5-uptime-kuma-recommendations)
 6. [6. Troubleshooting Guide](#6-troubleshooting-guide)
+
+
+---
 
 ## 1. For Non-Technical Users
 
@@ -26,6 +32,9 @@ How to read pass/fail quickly:
 
 - Good: command exits cleanly and prints success text
 - Needs attention: command prints `ERROR`, `FAIL`, or containers show restart loops in `docker ps`
+
+
+---
 
 ## 2. Daily commands
 
@@ -188,6 +197,9 @@ docker ps --filter "label=com.docker.compose.project=homelab"
 
 If you changed `COMPOSE_PROJECT_NAME` to something else, replace `homelab` in the last command.
 
+
+---
+
 ## 3. After changing config
 
 ### `.env` or `.secrets.env`
@@ -277,6 +289,9 @@ Reinstall the bridge service:
 sudo bash /volume2/docker/docker-compose/scripts/docker-macvlan-init.sh --install
 ```
 
+
+---
+
 ## 4. Health and safety checks
 
 ### Full preflight in one command
@@ -328,6 +343,9 @@ Recommended use:
 - after env changes
 - before calling the stack healthy again
 
+
+---
+
 ## 5. Uptime Kuma recommendations
 
 Suggested monitors:
@@ -341,6 +359,9 @@ Suggested monitors:
 | NPM HTTP | TCP | `npm:80` |
 | NPM HTTPS | TCP | `npm:443` |
 | Home Assistant | HTTP | `http://NAS_IP:8123` |
+
+
+---
 
 ## 6. Troubleshooting Guide
 

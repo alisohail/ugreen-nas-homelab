@@ -2,6 +2,9 @@
 
 Return to [README](../README.md).
 
+
+---
+
 ## Table of Contents
 
 1. [1. What to back up](#1-what-to-back-up)
@@ -12,6 +15,9 @@ Return to [README](../README.md).
 6. [6. Backup verification](#6-backup-verification)
 7. [7. Restore order](#7-restore-order)
 8. [8. Restore checklist](#8-restore-checklist)
+
+
+---
 
 ## 1. What to back up
 
@@ -28,6 +34,9 @@ Back up these at minimum:
 
 Important: `.env` now contains hostname-routing settings too, including `DOMAIN_NAME`, `SUBDOMAIN_*`, and `SABNZBD_HOST_WHITELIST`. If those values are lost, your Pi-hole and NPM hostnames may stop matching the proxy configuration you expect.
 
+
+---
+
 ## 2. Recommended backup layout
 
 Use more than one backup job:
@@ -39,6 +48,9 @@ Use more than one backup job:
 | `media-library` | `your media library path under MEDIA_ROOT, for example /volume1/docker-media/data/media` |
 
 > Do not keep your only backup on the same NAS.
+
+
+---
 
 ## 3. Manual archive example
 
@@ -53,6 +65,9 @@ tar -czf /volume1/nas-backup/docker-config-$(date +%F).tar.gz \
 
 If `update.log` does not exist yet, remove that line from the command.
 
+
+---
+
 ## 4. Duplicati recommendations
 
 Recommended settings:
@@ -66,6 +81,9 @@ Recommended settings:
 - periodic remote verification
 - destination on another disk, another NAS, or cloud storage
 
+
+---
+
 ## 5. Immich note
 
 For the safest Immich backup, create a Postgres dump as well:
@@ -75,6 +93,9 @@ docker exec immich-postgres pg_dump -U immich -d immich > /volume1/nas-backup/im
 ```
 
 You still need the media files and upload files. The database dump alone is not enough.
+
+
+---
 
 ## 6. Backup verification
 
@@ -93,6 +114,9 @@ This checks:
 - recent backup artifact exists
 - backup-related containers are healthy enough to trust
 - your custom domain-routing env values are still present and valid once you run `bash scripts/compose.validate.sh`
+
+
+---
 
 ## 7. Restore order
 
@@ -132,6 +156,9 @@ cd /volume2/docker/docker-compose
 bash scripts/ops/container-health.sh
 bash scripts/ops/preflight-full.sh
 ```
+
+
+---
 
 ## 8. Restore checklist
 

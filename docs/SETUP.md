@@ -7,6 +7,9 @@ This is the complete Step 1 to Step 10 setup path, written for first-time and no
 If a value feels confusing (especially networking), use the **"Where do I find this?"** notes in each step.
 
 
+
+---
+
 ## Table of Contents
 
 1. [Step 1 - Before You Begin](#1-step-1-before-you-begin)
@@ -37,17 +40,20 @@ If a value feels confusing (especially networking), use the **"Where do I find t
 9. [Step 9 - Post-Setup Configuration](#9-step-9-post-setup-configuration)
 10. [Step 10 - Next Steps](#10-step-10-next-steps)
 
+
+---
+
 ## 1. Step 1 - Before You Begin
 
 **Checklist:**
 
-- ☐ Docker is installed on the NAS
-- ☐ Git is installed (or you'll copy files manually/SCP)
-- ☐ SSH is enabled in NAS settings
-- ☐ Ports 80 & 443 are free (not used by NAS)
-- ☐ VPN credentials ready (for Gluetun)
-- ☐ Tailscale account created
-- ☐ Domain registered (optional, for public HTTPS)
+- [ ] Docker is installed on the NAS
+- [ ] Git is installed (or you'll copy files manually/SCP)
+- [ ] SSH is enabled in NAS settings
+- [ ] Ports 80 & 443 are free (not used by NAS)
+- [ ] VPN credentials ready (for Gluetun)
+- [ ] Tailscale account created
+- [ ] Domain registered (optional, for public HTTPS)
 
 **Root Access:**
 
@@ -80,6 +86,9 @@ If you do not, use the same volume later in the env setup.
 | --- | --- |
 | `/volume1` | media library, photos, backups | Usually your HDD
 | `/volume2` | Docker parent folder (`/volume2/docker/docker-compose` repo + `/volume2/docker/config` app state) | Usually your SSD
+
+
+---
 
 ## 2. Step 2 - Copy Files To The NAS
 
@@ -173,6 +182,9 @@ If the preview looks correct, apply it:
 ```bash
 bash scripts/ops/env-sync-missing-keys.sh --apply
 ```
+
+
+---
 
 ## 3. Step 3 - Fill In Your Settings (Most Important Step)
 
@@ -346,10 +358,13 @@ If Tailscale keeps asking to re-authenticate, common causes are:
 - key removed/revoked in Tailscale admin
 
 
+
+---
+
 ## 4. Step 4 - Install The Macvlan Bridge
 
 The macvlan bridge is a virtual network interface that lets the NAS talk to Pi-hole's dedicated LAN IP.
-Without it, Pi-hole is unreachable from the NAS host — even if the container is running and healthy.
+Without it, Pi-hole is unreachable from the NAS host - even if the container is running and healthy.
 
 The bridge is not persistent by default. It disappears after every reboot.
 The `--install` flag below registers a systemd service so it is recreated automatically on every boot.
@@ -388,6 +403,9 @@ If this fails:
 - Re-check `LAN_PARENT` and all macvlan IP values in `.env`
 - Confirm those IPs are not already in use by another device
 
+
+---
+
 ## 5. Step 5 - Validate The Compose Config
 
 Run:
@@ -404,6 +422,9 @@ What this catches:
 - syntax mistakes in compose files
 - missing or invalid env values
 - missing Immich helper file for photo stack
+
+
+---
 
 ## 6. Step 6 - Start The Stack
 
@@ -457,6 +478,9 @@ bash scripts/ops/safe-recreate-container.sh <container-name>
 
 Before configuring qBittorrent, SABnzbd, Sonarr, Radarr, or Prowlarr, finish DNS, NPM, SSL, and Tailscale setup first so their normal hostnames are already working.
 
+
+---
+
 ## 7. Step 7 - Configure DNS, HTTPS, and Remote Access
 
 [IMPORTANT] This step should be completed before you start the per-app guide. The normal sequence is:
@@ -473,8 +497,8 @@ Two helper scripts are available to speed up this step:
 
 Do not run them yet. Review them first:
 
-- `scripts/ops/pihole-dns-setup.sh` — adds all Pi-hole DNS records automatically via the Pi-hole v6 API.
-- `scripts/ops/add-all-proxy-dns-hosts.sh` — creates all NPM proxy hosts in bulk. 
+- `scripts/ops/pihole-dns-setup.sh` - adds all Pi-hole DNS records automatically via the Pi-hole v6 API.
+- `scripts/ops/add-all-proxy-dns-hosts.sh` - creates all NPM proxy hosts in bulk. 
 
 NOTE 1: This script auto-points to the default SSL domain. If you use multiple subdomain groups, update them manually after it runs.
 
@@ -525,7 +549,7 @@ Use `PIHOLE_PASSWORD` from `.secrets.env`.
 
 **Step 2: Add Pi-hole A Record**
 
-Navigate to: **Local DNS** → **DNS Records**
+Navigate to: **Local DNS** -> **DNS Records**
 
 Do this for A Records:
 
@@ -536,7 +560,7 @@ Do this for A Records:
 
 **Step 3: Add A Records**
 
-Navigate to: **Local DNS** → **DNS Records**
+Navigate to: **Local DNS** -> **DNS Records**
 
 Do this for CNAME Records:
 
@@ -771,6 +795,9 @@ bash scripts/ops/container-health.sh
 docker logs --tail 80 npm
 ```
 
+
+---
+
 ## 8. Step 8 - Turn On Monitoring, Safety Checks, and Backups
 
 ### 8A) Verify VPN kill switch
@@ -830,11 +857,11 @@ mkdir -p /volume1/nas-backup
 
 Explanation:
 
-- `/volume2/docker/config` — contains all app configuration and state
-- `/volume2/docker/docker-compose/compose` — contains per-app compose YAML files  
-- `/volume1/photos` — your photos library root
-- `/volume1/docker-media/data/media` — your media library root
-- `/volume1/nas-backup` — default local backup destination folder (`BACKUP_ROOT`)
+- `/volume2/docker/config` - contains all app configuration and state
+- `/volume2/docker/docker-compose/compose` - contains per-app compose YAML files  
+- `/volume1/photos` - your photos library root
+- `/volume1/docker-media/data/media` - your media library root
+- `/volume1/nas-backup` - default local backup destination folder (`BACKUP_ROOT`)
 
 If you use different volumes or paths, adjust the commands above to match your setup from `.env`.
 
@@ -866,6 +893,9 @@ How to add a job in Duplicati UI:
 6. Add source paths from the table above
 7. If you are saving locally on the NAS, choose a folder such as `/backups/docker-backup` or `/volume1/nas-backup/docker-backup`
 8. Run the backup test before saving
+
+
+---
 
 ## 9. Step 9 - Configure Each App
 
@@ -899,6 +929,9 @@ Why this order:
 - access, DNS, proxy, SSL, and remote access are already configured in earlier steps
 - downloader and ARR configuration works best after their normal hostnames are already reachable
 
+
+
+---
 
 ## 10. Step 10 - Final Acceptance Checklist
 

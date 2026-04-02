@@ -4,6 +4,9 @@ Return to [README](../README.md).
 
 Use this guide when something is broken and you need fast diagnosis and fixes.
 
+
+---
+
 ## Table of Contents
 
 1. [Quick Triage](#1-quick-triage)
@@ -13,6 +16,9 @@ Use this guide when something is broken and you need fast diagnosis and fixes.
 5. [App Connectivity Checks](#5-app-connectivity-checks)
 6. [Immich Redis Permission Error](#6-immich-redis-permission-error)
 7. [Last Resort Reset](#7-last-resort-reset)
+
+
+---
 
 ## 1. Quick Triage
 
@@ -33,6 +39,9 @@ bash scripts/ops/safe-recreate-container.sh <container-name>
 
 `safe-recreate-container.sh` automatically waits for full removal and pauses `deunhealth` to avoid restart races.
 
+
+---
+
 ## 2. Core Services
 
 ### Pi-hole unreachable
@@ -49,7 +58,7 @@ cat /volume2/docker/docker-compose/macvlan-status.log
 `safe-recreate-container.sh` checks for static IP conflicts before attempting recreate. If a conflict is detected it exits immediately with a message like:
 
 ```
-ERROR: static IP conflict — pihole needs 172.20.0.10 on homelab_proxy
+ERROR: static IP conflict - pihole needs 172.20.0.10 on homelab_proxy
        but it is currently held by: some-other-container
 ```
 
@@ -106,6 +115,9 @@ bash scripts/ops/safe-recreate-container.sh npm
 
 Note: restarting Docker briefly interrupts all containers.
 
+
+---
+
 ## 3. VPN and Download Stack
 
 ### VPN not connecting (Gluetun)
@@ -127,6 +139,9 @@ Check:
 cd /volume2/docker/docker-compose
 bash scripts/ops/fix-qbittorrent-webui.sh --restart
 ```
+
+
+---
 
 ## 4. App Proxy Issues
 
@@ -163,6 +178,9 @@ cd /volume2/docker/docker-compose
 bash scripts/ops/fix-sabnzbd-hostname.sh --local-ranges 192.168.1.0/24 --restart
 ```
 
+
+---
+
 ## 5. App Connectivity Checks
 
 Use these quick checks when apps cannot talk to each other:
@@ -175,6 +193,9 @@ Use these quick checks when apps cannot talk to each other:
 | Prowlarr cannot use FlareSolverr | FlareSolverr URL | Must be `http://localhost:8191` |
 
 If request workflows are stuck at `Requested`, verify Jellyfin sync and metadata matching in Overseerr, Sonarr, and Radarr.
+
+
+---
 
 ## 6. Immich Redis Permission Error
 
@@ -208,6 +229,9 @@ bash scripts/ops/safe-recreate-container.sh immich-redis
 ```
 
 Note: A `vm.overcommit_memory` warning may appear in logs. It is recommended to fix, but it is usually not the immediate startup blocker for this specific error.
+
+
+---
 
 ## 7. Last Resort Reset
 
