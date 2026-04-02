@@ -304,7 +304,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 6. Current stack behavior for Diun:
    - watches all containers by default
    - includes stopped containers
-   - relies on Diun built-in defaults for watch interval and other advanced settings
+   - runs on a recurring cron schedule (every 6 hours)
 
 ### Home Assistant
 

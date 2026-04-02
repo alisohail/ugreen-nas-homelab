@@ -102,6 +102,7 @@ services:
         ipv4_address: ${DIUN_PROXY_IP:-172.20.0.13}
     environment:
       - TZ=${TZ}
+      - DIUN_WATCH_SCHEDULE=0 */6 * * *
       - DIUN_PROVIDERS_DOCKER=true
       - DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
       - DIUN_PROVIDERS_DOCKER_WATCHSTOPPED=true
