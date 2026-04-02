@@ -18,13 +18,13 @@ If a value feels confusing (especially networking), use the **"Where do I find t
    - [2B) Manual Copy](#2b-option-2-manually-copying-files)
    - [2C) Set Permissions & Env Files](#2c-file-permission-and-renaming-env-files)
 3. [Step 3 - Network Configuration](#3-step-3-network-configuration)
-   - [3A) Auto-Fill Network Values](#3a-option-1-use-the-helper-script-for-network-values)
-   - [3B) Manual Setup](#3b-option-2-fill-the-network-values-manually)
-   - [3C) Default Values](#3c-important-note-about-defaults)
-   - [3D) Required Values](#3d-values-you-must-verify)
+  - [3A) Auto-Fill Network Values](#3a-option-1-use-the-helper-script-for-network-values)
+  - [3B) Manual Setup](#3b-option-2-fill-the-network-values-manually)
+  - [3C) Default Values](#3c-important-note-about-defaults)
+  - [3D) Required Values](#3d-values-you-must-verify)
   - [3E) Secrets Configuration](#3e-secrets-secrets-env-values)
-   - [3F) VPN Setup](#3f-torguard-wireguard-file)
-   - [3G) Tailscale Settings](#3g-tailscale-settings)
+  - [3F) VPN Setup](#3f-torguard-wireguard-file)
+  - [3G) Tailscale Settings](#3g-tailscale-settings)
 4. [Step 4 - Create macvlan network](#4-step-4-create-macvlan-network)
 5. [Step 5 - Environment Files](#5-step-5-environment-files)
 6. [Step 6 - Bring up the stack](#6-step-6-bring-up-the-stack)
@@ -92,8 +92,16 @@ If you do not, use the same volume later in the env setup.
 
 ## 2. Step 2 - Copy Files To The NAS
 
+**Skip Links (Step 2):**
+
+- Have Git on NAS: jump to [2A) OPTION 1: Using Git](#2a-option-1-using-git)
+- No Git on NAS: jump to [2B) OPTION 2: Manually Copying Files](#2b-option-2-manually-copying-files)
+- Files already copied: jump to [2C) File Permission and Renaming Env Files](#2c-file-permission-and-renaming-env-files)
+
 
 ### 2A) OPTION 1: Using Git
+Nested Section: Step 2 -> 2A
+
 Quick Git check (run over SSH on your NAS):
 
 ```bash
@@ -119,6 +127,8 @@ cd /volume2/docker/docker-compose
 If you have done this step, skip to Step 2C.
 
 ### 2B) OPTION 2: Manually Copying Files
+Nested Section: Step 2 -> 2B
+
 If `git` is not available on your NAS, you can still copy files manually/SCP as long as the final path is exactly `/volume2/docker/docker-compose`.
 
 Expected layout:
@@ -140,6 +150,7 @@ Expected layout:
 ```
 
 ### 2C) File Permission and Renaming Env Files
+Nested Section: Step 2 -> 2C
 
 Make sure to set script permissions:
 
@@ -193,8 +204,15 @@ You have two ways to do this step:
 1. Use the helper script for the network-related values (recommended for most users)
 2. Fill everything manually
 
+**Skip Links (Step 3):**
+
+- Easier path (auto network): [3A](#3a-option-1-use-the-helper-script-for-network-values) -> [3D](#3d-values-you-must-verify) -> [3E](#3e-secrets-secrets-env-values) -> [3F](#3f-torguard-wireguard-file) -> [3G](#3g-tailscale-settings)
+- Manual path: [3B](#3b-option-2-fill-the-network-values-manually) -> [3D](#3d-values-you-must-verify) -> [3E](#3e-secrets-secrets-env-values) -> [3F](#3f-torguard-wireguard-file) -> [3G](#3g-tailscale-settings)
+- Already have network values: jump to [3D) Values you must verify](#3d-values-you-must-verify)
+
 
 ### 3A) Option 1 - Use the helper script for network values
+Nested Section: Step 3 -> 3A
 
 If you want the easiest path, use the helper script first:
 
@@ -228,6 +246,7 @@ For default or expected key values, go to Step 3D.
 You can usually keep the auto-filled network values if they match your LAN.
 
 ### 3B) Option 2 - Fill the network values manually
+Nested Section: Step 3 -> 3B
 
 If you prefer to enter the network values yourself, use these lookup commands first:
 
@@ -254,12 +273,14 @@ nano /volume2/docker/docker-compose/.secrets.env
 If you use the manual path, the reference tables in Step 3D below tell you what each value means and where to find it.
 
 ### 3C) Important Note about Defaults:
+Nested Section: Step 3 -> 3C
 
 - Docker internal subnets (`PROXY_SUBNET`, `INTERNAL_SUBNET`, `VPN_SUBNET`) are usually fine as-is unless you are already using that IP range.
 - Most ports are already set and usually do not need changing.
 - `COMPOSE_PROJECT_NAME` can stay as `homelab` unless you intentionally want a different stack namespace.
 
 ### 3D) Values you must verify
+Nested Section: Step 3 -> 3D
 
 | Variable | What it means | How to find it | Command example | Example |
 | --- | --- | --- | --- | --- |
@@ -279,6 +300,7 @@ If you use the manual path, the reference tables in Step 3D below tell you what 
 
 
 ### 3E) Secrets `.secrets.env` values
+Nested Section: Step 3 -> 3E
 
 This file should only be visible to root.
 
@@ -295,6 +317,8 @@ Where do I find these?
 - `PIHOLE_PASSWORD`, `IMMICH_DB_PASSWORD`, and `DUPLICATI_SETTINGS_ENCRYPTION_KEY`: create strong values yourself
 
 ### 3F) TorGuard WireGuard File
+Nested Section: Step 3 -> 3F
+
 This guide uses a TorGuard example, but you can use any VPN supported by Gluetun (check the Gluetun wiki for supported providers).
 
 TorGuard WireGuard config file setup (required for Gluetun):
@@ -341,6 +365,7 @@ ls -l /volume2/docker/config/media/gluetun/wg0.conf
 ```
 
 ### 3G) Tailscale Settings:
+Nested Section: Step 3 -> 3G
 
 TS_AUTHKEY settings (important to avoid auth loops):
 
@@ -491,6 +516,13 @@ Before configuring qBittorrent, SABnzbd, Sonarr, Radarr, or Prowlarr, finish DNS
 
 After those three are working, move on to Step 9 and configure each app through its normal hostname.
 
+**Skip Links (Step 7):**
+
+- Start DNS first: jump to [7A) Pi-hole DNS](#7a-pi-hole-dns)
+- DNS done, now reverse proxy: jump to [7B) Nginx Proxy Manager](#7b-nginx-proxy-manager)
+- DNS and proxy done, now remote access: jump to [7C) Tailscale](#7c-tailscale)
+- Step 7 already complete: jump to [Step 8](#8-step-8-turn-on-monitoring-safety-checks-and-backups)
+
 Quick path tip:
 
 Two helper scripts are available to speed up this step:
@@ -505,6 +537,7 @@ NOTE 1: This script auto-points to the default SSL domain. If you use multiple s
 NOTE 2: You still need to create the SSL certificate manually in NPM (Step 8B).
 
 ### 7A) Pi-hole DNS
+Nested Section: Step 7 -> 7A
 
 Open:
 
@@ -602,6 +635,7 @@ Explanation:
 - For non-public/local use only, names like `jellyfin.home` also work in Pi-hole local DNS.
 
 ### 7B) Nginx Proxy Manager
+Nested Section: Step 7 -> 7B
 
 NOTE: This guide uses Cloudflare as the registrar example. You can use another registrar, but SSL credential steps may differ, so check your provider documentation.
 
@@ -711,6 +745,7 @@ Why some apps use `gluetun`:
 
 
 ### 7C) Tailscale
+Nested Section: Step 7 -> 7C
 
 Goal:
 
@@ -800,7 +835,16 @@ docker logs --tail 80 npm
 
 ## 8. Step 8 - Turn On Monitoring, Safety Checks, and Backups
 
+**Skip Links (Step 8):**
+
+- VPN safety check first: [8A) Verify VPN kill switch](#8a-verify-vpn-kill-switch)
+- Monitoring setup: [8B) Add Uptime Kuma monitors](#8b-add-uptime-kuma-monitors)
+- Backup readiness check: [8C) Verify backup readiness](#8c-verify-backup-readiness)
+- Backup jobs in Duplicati: [8D) Configure Duplicati backup jobs](#8d-configure-duplicati-backup-jobs)
+- All checks done here: jump to [Step 9](#9-step-9-configure-each-app)
+
 ### 8A) Verify VPN kill switch
+Nested Section: Step 8 -> 8A
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -810,6 +854,7 @@ bash scripts/ops/vpn-leak-test.sh
 Pass means qBittorrent is routed through Gluetun and not exposing your host public IP.
 
 ### 8B) Add Uptime Kuma monitors
+Nested Section: Step 8 -> 8B
 
 Suggested monitors:
 
@@ -827,6 +872,7 @@ Tip:
 - Replace placeholder values with your actual IPs from `.env` before saving monitors.
 
 ### 8C) Verify backup readiness
+Nested Section: Step 8 -> 8C
 
 ```bash
 cd /volume2/docker/docker-compose
@@ -834,6 +880,7 @@ bash scripts/ops/backup-verify.sh
 ```
 
 ### 8D) Configure Duplicati backup jobs
+Nested Section: Step 8 -> 8D
 
 **Step 1: Create backup source directories**
 

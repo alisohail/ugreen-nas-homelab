@@ -259,7 +259,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
 ---
 
-## 15. Utility Apps
+## 16. Utility Apps
 
 ---
 
