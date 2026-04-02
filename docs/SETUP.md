@@ -14,29 +14,33 @@ If a value feels confusing (especially networking), use the **"Where do I find t
 
 1. [Step 1 - Before You Begin](#1-step-1-before-you-begin)
 2. [Step 2 - Get the Docker Compose stack](#2-step-2-get-the-docker-compose-stack)
-  - [2A) Using Git](#step-2a---option-1-using-git)
-  - [2B) Manual Copy](#step-2b---option-2-manually-copying-files)
-  - [2C) Set Permissions & Env Files](#step-2c---required-for-everyone-file-permissions-and-env-files)
+    - Choose one:
+      - [2A) Using Git](#step-2a---option-1-using-git)
+      - [2B) Manual Copy](#step-2b---option-2-manually-copying-files)
+    - Then required:
+      - [2C) Set Permissions & Env Files](#step-2c---required-for-everyone-file-permissions-and-env-files)
 3. [Step 3 - Network Configuration](#3-step-3-network-configuration)
-  - [3A) Auto-Fill Network Values](#step-3a---option-1-auto-fill-network-values-recommended)
-  - [3B) Manual Setup](#step-3b---option-2-manual-network-values)
-  - [3C) Defaults + Required Values](#step-3c---required-for-everyone-defaults-and-required-values)
-  - [3D) Required Values](#3c2-values-you-must-verify)
-  - [3E) Secrets Configuration](#3c3-secrets-secretsenv-values)
-  - [3F) VPN Setup](#3c4-torguard-wireguard-file)
-  - [3G) Tailscale Settings](#3c5-tailscale-settings)
+    - Choose one:
+      - [3A) Auto-Fill Network Values](#step-3a---option-1-auto-fill-network-values-recommended)
+      - [3B) Manual Setup](#step-3b---option-2-manual-network-values)
+    - Then required:
+      - [3C) Defaults + Required Values](#step-3c---required-for-everyone-defaults-and-required-values)
+      - [3D) Required Values](#3c2-values-you-must-verify)
+      - [3E) Secrets Configuration](#3c3-secrets-secretsenv-values)
+      - [3F) VPN Setup](#3c4-torguard-wireguard-file)
+      - [3G) Tailscale Settings](#3c5-tailscale-settings)
 4. [Step 4 - Create macvlan network](#4-step-4-create-macvlan-network)
 5. [Step 5 - Environment Files](#5-step-5-environment-files)
 6. [Step 6 - Bring up the stack](#6-step-6-bring-up-the-stack)
 7. [Step 7 - Configure Networking & Services](#7-step-7-configure-networking--services)
-   - [7A) Pi-hole DNS](#7a-pi-hole-dns)
-   - [7B) Nginx Proxy Manager](#7b-nginx-proxy-manager)
-   - [7C) Tailscale](#7c-tailscale)
+    - [7A) Pi-hole DNS](#7a-pi-hole-dns)
+    - [7B) Nginx Proxy Manager](#7b-nginx-proxy-manager)
+    - [7C) Tailscale](#7c-tailscale)
 8. [Step 8 - Monitoring & Backup](#8-step-8-monitoring--backup)
-   - [8A) Verify VPN kill switch](#8a-verify-vpn-kill-switch)
-   - [8B) Add Uptime Kuma monitors](#8b-add-uptime-kuma-monitors)
-   - [8C) Verify backup readiness](#8c-verify-backup-readiness)
-   - [8D) Configure Duplicati backup jobs](#8d-configure-duplicati-backup-jobs)
+    - [8A) Verify VPN kill switch](#8a-verify-vpn-kill-switch)
+    - [8B) Add Uptime Kuma monitors](#8b-add-uptime-kuma-monitors)
+    - [8C) Verify backup readiness](#8c-verify-backup-readiness)
+    - [8D) Configure Duplicati backup jobs](#8d-configure-duplicati-backup-jobs)
 9. [Step 9 - Post-Setup Configuration](#9-step-9-post-setup-configuration)
 10. [Step 10 - Next Steps](#10-step-10-next-steps)
 
@@ -205,9 +209,11 @@ You have two ways to do this step:
 
 **Skip Links (Step 3):**
 
-- Easier path (auto network): [Step 3A](#step-3a---option-1-auto-fill-network-values-recommended) -> [Step 3C](#step-3c---required-for-everyone-defaults-and-required-values)
-- Manual path: [Step 3B](#step-3b---option-2-manual-network-values) -> [Step 3C](#step-3c---required-for-everyone-defaults-and-required-values)
-- Already have network values: jump to [Step 3C - Required for everyone](#step-3c---required-for-everyone-defaults-and-required-values)
+- Choose one:
+  - Easier path (auto network): [Step 3A](#step-3a---option-1-auto-fill-network-values-recommended)
+  - Manual path: [Step 3B](#step-3b---option-2-manual-network-values)
+- Then required for everyone:
+  - Continue to [Step 3C - Required for everyone](#step-3c---required-for-everyone-defaults-and-required-values)
 
 
 ### Step 3A - Option 1 (Auto-fill Network Values, Recommended)
