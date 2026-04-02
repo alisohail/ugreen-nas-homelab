@@ -12,9 +12,9 @@ Use this page for all change-management tasks.
 
 ## Table of Contents
 
-1. [1. Quick decision map](#1-quick-decision-map)
-2. [2. Why pin versions](#2-why-pin-versions)
-3. [3. Baseline first-time workflow](#3-baseline-first-time-workflow)
+1. [1. Why pin versions](#1-why-pin-versions)
+2. [2. Baseline first-time workflow](#2-baseline-first-time-workflow)
+3. [3. Quick decision map](#3-quick-decision-map)
 4. [4. Method A: update one container](#4-method-a-update-one-container)
 5. [5. Method B: update a stack group](#5-method-b-update-a-stack-group)
 6. [6. Method C: add new service to existing stack](#6-method-c-add-new-service-to-existing-stack)
@@ -22,18 +22,7 @@ Use this page for all change-management tasks.
 8. [8. Practical example: add and maintain Diun](#8-practical-example-add-and-maintain-diun)
 9. [9. Final safety checklist](#9-final-safety-checklist)
 
-## 1. Quick decision map
-
-Use this map to pick the right method quickly:
-
-| What you are changing | Recommended method | Main script |
-| --- | --- | --- |
-| One container version only | Method A | `scripts/ops/update-one-container.sh` |
-| Several containers in one stack | Method B | `scripts/docker-compose-restart.sh` |
-| Add a service to core/media/photo/utility | Method C | `scripts/compose.validate.sh` + restart helpers |
-| Create a new compose stack file | Method D | register file in startup/restart/validate scripts |
-
-## 2. Why pin versions
+## 1. Why pin versions
 
 Floating tags like `latest` are easy for first boot but risky later.
 
@@ -45,7 +34,7 @@ Pinned values help you:
 
 This repo supports `tag` and `tag@digest` style values. `tag@digest` is best for reproducibility.
 
-## 3. Baseline first-time workflow
+## 2. Baseline first-time workflow
 
 ### Step 1: get healthy first
 
@@ -71,6 +60,17 @@ bash scripts/compose.validate.sh
 bash scripts/docker-compose-restart.sh
 bash scripts/ops/container-health.sh
 ```
+
+## 3. Quick decision map
+
+Use this map to pick the right method quickly:
+
+| What you are changing | Recommended method | Main script |
+| --- | --- | --- |
+| One container version only | [Method A](#4-method-a-update-one-container) | `scripts/ops/update-one-container.sh` |
+| Several containers in one stack | [Method B](#5-method-b-update-a-stack-group) | `scripts/docker-compose-restart.sh` |
+| Add a service to core/media/photo/utility | [Method C](#6-method-c-add-new-service-to-existing-stack) | `scripts/compose.validate.sh` + restart helpers |
+| Create a new compose stack file | [Method D](#7-method-d-add-a-brand-new-stack-file) | register file in startup/restart/validate scripts |
 
 ## 4. Method A: update one container
 
