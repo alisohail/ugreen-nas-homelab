@@ -107,6 +107,15 @@ bash scripts/ops/container-health.sh <container-name>
 
 The helper will rollback env value automatically when validation fails.
 
+### Script touchpoints for Method A
+
+Usually no script edits are needed for routine one-container updates.
+
+Review these only if behavior is missing:
+
+- `scripts/ops/update-one-container.sh` if the container name is unsupported in its mapping table
+- `scripts/ops/print-image-lock-env.sh` if you want freeze output for that container
+
 ## 5. Method B: update a stack group
 
 Use this when several related services change together.
@@ -157,6 +166,16 @@ If Gluetun/qBittorrent changed:
 ```bash
 bash scripts/ops/vpn-leak-test.sh
 ```
+
+### Script touchpoints for Method B
+
+Group updates usually use existing scripts as-is.
+
+Review these when the group update flow does not include your target services:
+
+- `scripts/docker-compose-restart.sh` for restart menu/group coverage
+- `scripts/docker-compose-up.sh` if first-run installer flow should include a newly introduced group
+- `scripts/compose.validate.sh` if new required env validation rules were introduced
 
 ## 6. Method C: add new service to existing stack
 
@@ -239,6 +258,20 @@ Then do all of these:
 6. verify health output still useful in `scripts/ops/container-health.sh`
 7. verify recreate flow in `scripts/ops/safe-recreate-container.sh`
 8. update docs for setup/operations/backup as required
+
+### Script touchpoints for Method D
+
+Brand-new stack files require script registration in all lifecycle helpers:
+
+- `scripts/docker-compose-up.sh`
+- `scripts/docker-compose-restart.sh`
+- `scripts/compose.validate.sh`
+
+And usually require review of operational helpers:
+
+- `scripts/ops/container-health.sh`
+- `scripts/ops/backup-verify.sh` (if new persistent data is introduced)
+- `scripts/ops/print-image-lock-env.sh` and `scripts/ops/update-one-container.sh` (if new containers should support pin/update automation)
 
 ## 8. Practical example: add and maintain Diun
 
