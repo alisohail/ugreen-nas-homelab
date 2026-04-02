@@ -158,6 +158,22 @@ Why this matters:
 - `.secrets.env` holds passwords and keys.
 - `core.fileMode=false` stops git from showing chmod-only noise when NAS file permissions change.
 
+Helpful later, after pulling repo updates:
+
+If `.env.example` or `.secrets.env.example` gains new variables in a future update, you do not need to manually compare files line by line.
+Use this helper to add only missing keys into your real env files without changing the values you already set:
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/env-sync-missing-keys.sh
+```
+
+If the preview looks correct, apply it:
+
+```bash
+bash scripts/ops/env-sync-missing-keys.sh --apply
+```
+
 ## 3. Step 3 - Fill In Your Settings (Most Important Step)
 
 You have two ways to do this step:

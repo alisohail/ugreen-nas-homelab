@@ -111,6 +111,7 @@ services:
       - DIUN_NOTIF_MAIL_TO=${DIUN_NOTIF_MAIL_TO}
       - DIUN_NOTIF_MAIL_USERNAME=${DIUN_NOTIF_MAIL_USERNAME:-}
       - DIUN_NOTIF_MAIL_PASSWORD=${DIUN_NOTIF_MAIL_PASSWORD:-}
+      - DIUN_NOTIF_MAIL_TEMPLATETITLE=${DIUN_NOTIF_MAIL_TEMPLATETITLE:-}
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/diun:/data
       - /var/run/docker.sock:/var/run/docker.sock:ro

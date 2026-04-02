@@ -279,6 +279,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
    - `DIUN_NOTIF_MAIL_FROM`
    - `DIUN_NOTIF_MAIL_TO`
    - `DIUN_NOTIF_MAIL_USERNAME` (if your SMTP server requires auth)
+   - optional: `DIUN_NOTIF_MAIL_TEMPLATETITLE` if you want a custom email subject line
 2. Set `DIUN_NOTIF_MAIL_PASSWORD` in `.secrets.env`.
 3. Validate config:
 

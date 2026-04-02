@@ -96,18 +96,27 @@ This checks:
 2. Restore `/volume2/docker/config/`
 3. Restore `/volume1/photos/` and any media folders
 4. Run `chmod +x /volume2/docker/docker-compose/scripts/*.sh /volume2/docker/docker-compose/scripts/ops/*.sh`
-5. Reinstall macvlan bridge
-6. Run validation
-7. Start the stack
+5. Sync any newer missing `.env` and `.secrets.env` keys from the current repo templates
+6. Reinstall macvlan bridge
+7. Run validation
+8. Start the stack
 
 Restore commands:
 
 ```bash
 cd /volume2/docker/docker-compose
 chmod +x ./scripts/*.sh ./scripts/ops/*.sh
+bash scripts/ops/env-sync-missing-keys.sh
 sudo bash scripts/docker-macvlan-init.sh --install
 bash scripts/compose.validate.sh
 sudo bash scripts/docker-compose-up.sh
+```
+
+If the dry-run shows missing keys, apply them before validation:
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/env-sync-missing-keys.sh --apply
 ```
 
 ## 8. Restore checklist
@@ -115,6 +124,7 @@ sudo bash scripts/docker-compose-up.sh
 After restore, verify:
 
 - `bash scripts/compose.validate.sh` passes
+- `bash scripts/ops/env-sync-missing-keys.sh` reports no missing keys
 - `docker ps` shows expected containers
 - Pi-hole answers DNS on the IP set in `PIHOLE_MACVLAN_IP`
 - NPM still has its proxy hosts and certificates

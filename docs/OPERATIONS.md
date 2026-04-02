@@ -175,6 +175,34 @@ bash scripts/compose.validate.sh
 bash scripts/docker-compose-restart.sh
 ```
 
+### Sync new env keys after pulling repo updates
+
+If the repo adds new variables to `.env.example` or `.secrets.env.example`, you can safely add only missing keys into your local files:
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/env-sync-missing-keys.sh
+```
+
+Then apply the sync:
+
+```bash
+cd /volume2/docker/docker-compose
+bash scripts/ops/env-sync-missing-keys.sh --apply
+```
+
+What this script does:
+
+- keeps your existing `.env` and `.secrets.env` values unchanged
+- adds only missing keys from the example files
+- inserts keys into matching sections when possible
+- creates a backup before writing unless you pass `--no-backup`
+
+Optional flags:
+
+- `--env-only` syncs only `.env`
+- `--secrets-only` syncs only `.secrets.env`
+
 If you changed only Diun notification values, a targeted restart is enough:
 
 ```bash
