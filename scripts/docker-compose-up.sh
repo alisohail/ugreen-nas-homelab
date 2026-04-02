@@ -42,36 +42,6 @@ ensure_owned_dir() {
   fi
 }
 
-normalize_pihole_permissions() {
-  local pihole_base="$1"
-
-  if [ ! -d "$pihole_base" ]; then
-    return 0
-  fi
-
-  chown -R "${PUID}:${PGID}" "$pihole_base" 2>/dev/null || true
-
-  if command -v find >/dev/null 2>&1; then
-    find "$pihole_base" -type d -exec chmod 755 {} + 2>/dev/null || true
-  fi
-}
-
-normalize_immich_redis_permissions() {
-  local redis_base="$1"
-
-  if [ ! -d "$redis_base" ]; then
-    return 0
-  fi
-
-  chmod 755 "$redis_base" 2>/dev/null || true
-  chown -R "${PUID}:${PGID}" "$redis_base" 2>/dev/null || true
-
-  if command -v find >/dev/null 2>&1; then
-    find "$redis_base" -type d -exec chmod 755 {} + 2>/dev/null || true
-    find "$redis_base" -type f -exec chmod 644 {} + 2>/dev/null || true
-  fi
-}
-
 validate_ipv4() {
   local ip="$1"
   local a b c d
@@ -340,7 +310,6 @@ ensure_owned_dir "${CONFIG_BASE}/homeassistant"
 ensure_owned_dir "${CONFIG_BASE}/uptime-kuma"
 ensure_owned_dir "${CONFIG_BASE}/pihole/etc-pihole"
 ensure_owned_dir "${CONFIG_BASE}/pihole/etc-dnsmasq.d"
-normalize_pihole_permissions "${CONFIG_BASE}/pihole"
 ensure_owned_dir "${BACKUP_BASE}"
 
 if [[ " ${STACKS[*]} " == *" media "* ]]; then
@@ -368,9 +337,11 @@ if [[ " ${STACKS[*]} " == *" photo "* ]]; then
   ensure_owned_dir "${CONFIG_BASE}/media/immich/upload"
   ensure_owned_dir "${CONFIG_BASE}/media/immich/postgres"
   ensure_owned_dir "${CONFIG_BASE}/media/immich/redis"
-  normalize_immich_redis_permissions "${CONFIG_BASE}/media/immich/redis"
   ensure_owned_dir "${CONFIG_BASE}/media/immich/cache"
 fi
+
+echo "=== Normalizing bind-mount permissions ==="
+bash "$SCRIPT_DIR/ops/fix-config-permissions.sh" --quiet
 
 echo "  Done."
 

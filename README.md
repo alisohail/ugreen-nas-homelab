@@ -167,6 +167,7 @@ flowchart LR
 | `ops/tailscale-setup.sh` | Configure Tailscale subnet routes |
 | `ops/uptime-kuma-add-all-monitors.sh` | Bulk-create Uptime Kuma monitors from `.env` hostnames |
 | `ops/env-sync-missing-keys.sh` | Add missing `.env` keys from `.env.example` by section without overwriting values |
+| `ops/fix-config-permissions.sh` | Normalize bind-mount ownership/modes using `.env` UID/GID values |
 
 ## 6. Docker Image Safety
 

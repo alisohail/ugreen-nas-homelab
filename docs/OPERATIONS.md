@@ -66,6 +66,22 @@ cd /volume2/docker/docker-compose
 bash scripts/docker-compose-restart.sh sonarr radarr prowlarr
 ```
 
+### Normalize bind-mount permissions (non-root app model)
+
+Use this when apps report `Permission denied` under `/config`, `/data`, or other bind mounts.
+
+```bash
+cd /volume2/docker/docker-compose
+sudo bash scripts/ops/fix-config-permissions.sh
+```
+
+What it does:
+
+- ensures all stack bind-mount directories exist
+- assigns ownership to your configured `PUID:PGID` for app config/data paths
+- keeps Immich Postgres data owned by `999:999` by default (override with `.env` if needed)
+- normalizes directory/file modes to avoid startup write failures
+
 ### Restart an entire stack
 
 ```bash
