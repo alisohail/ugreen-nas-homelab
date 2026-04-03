@@ -179,18 +179,35 @@ For hardening and advanced tuning (TRaSH-style settings, host whitelist, local r
    - Settings -> Media Management -> Root Folders -> `/data/media/tv`
    - Do not use host paths like `/volume1/...` or `/volume2/...` inside Sonarr. In this stack, Sonarr must use the shared container path `/data/...`.
 4. Add download clients:
-   - qBittorrent:
-     - Host: `localhost`
-     - Port: `8085`
-     - Category: `tv`
-   - SABnzbd (optional):
-     - Host: `localhost`
-     - Port: `8080`
-     - API key: from SABnzbd -> Config -> General
-     - Category: `tv`
+    - In Sonarr, go to `Settings -> Download Clients -> + -> qBittorrent`.
+    - Fill in these fields for qBittorrent:
+       - Host: `localhost`
+       - Port: `8085`
+       - Username: your qBittorrent username (default is usually `admin` until you change it)
+       - Password: your qBittorrent WebUI password
+       - Category: `tv`
+    - Click `Test`. If it succeeds, click `Save`.
+    - If you also use SABnzbd, go to `Settings -> Download Clients -> + -> SABnzbd`.
+    - Fill in these fields for SABnzbd:
+       - Host: `localhost`
+       - Port: `8080`
+       - API key: from SABnzbd -> Config -> General
+       - Category: `tv`
+    - Click `Test`. If it succeeds, click `Save`.
    - Use `localhost` here because Sonarr, qBittorrent, and SABnzbd share Gluetun's network namespace in this stack.
 5. Enable Completed Download Handling.
-   - This lets Sonarr automatically import finished episodes into your library.
+    - In Sonarr, go to `Settings -> Download Clients`.
+    - Find the `Completed Download Handling` section.
+    - Make sure `Enable` is turned on.
+    - Click `Save Changes` if Sonarr shows a save button.
+    - What this does in this stack:
+       - Sonarr watches qBittorrent or SABnzbd for finished downloads.
+       - When an episode is complete, Sonarr imports it from the download folder into `/data/media/tv`.
+       - Sonarr can then rename it using your naming rules.
+    - Easy way to verify it works:
+       - Start one test download from Sonarr.
+       - Wait for the download client to finish.
+       - In Sonarr, the episode should move from the queue into your series library instead of staying stuck in the download folder.
 6. Optional but recommended: enable NFO metadata.
    - Settings -> Metadata -> Kodi (XBMC) / Emby -> Enable
    - Turn on:
