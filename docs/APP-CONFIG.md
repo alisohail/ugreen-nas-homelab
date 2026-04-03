@@ -197,6 +197,7 @@ For hardening and advanced tuning (TRaSH-style settings, host whitelist, local r
    - Use `localhost` here because Sonarr, qBittorrent, and SABnzbd share Gluetun's network namespace in this stack.
 5. Enable Completed Download Handling.
     - In Sonarr, go to `Settings -> Download Clients`.
+   - If you do not see this section, turn on `Show Advanced` at the top of the Sonarr settings page first.
     - Find the `Completed Download Handling` section.
     - Make sure `Enable` is turned on.
     - Click `Save Changes` if Sonarr shows a save button.
@@ -219,24 +220,39 @@ For hardening and advanced tuning (TRaSH-style settings, host whitelist, local r
    - Settings -> Media Management -> Episode Naming
    - Turn on `Rename Episodes`
    - Recommended values:
+   - Standard Episode Format:
 
 ```text
-Standard Episode Format:
 {Series TitleYear} - S{season:00}E{episode:00} - {Episode CleanTitle} [{Custom Formats }{Quality Full}]{[MediaInfo AudioCodec}{ MediaInfo AudioChannels]}{[MediaInfo VideoDynamicRangeType]}{[Mediainfo VideoCodec]}{-Release Group}
+```
 
-Daily Episode Format:
+   - Daily Episode Format:
+
+```text
 {Series TitleYear} - {Air-Date} - {Episode CleanTitle} [{Custom Formats }{Quality Full}]{[MediaInfo AudioCodec}{ MediaInfo AudioChannels]}{[MediaInfo VideoDynamicRangeType]}{[Mediainfo VideoCodec]}{-Release Group}
+```
 
-Anime Episode Format:
+   - Anime Episode Format:
+
+```text
 {Series TitleYear} - S{season:00}E{episode:00} - {absolute:000} - {Episode CleanTitle} [{Custom Formats }{Quality Full}]{[MediaInfo AudioCodec}{ MediaInfo AudioChannels}{MediaInfo AudioLanguages}]{[MediaInfo VideoDynamicRangeType]}{[Mediainfo VideoCodec][ Mediainfo VideoBitDepth]bit}{-Release Group}
+```
 
-Season Folder Format:
-Season {season:00}
+   - Series Folder Format:
 
-Series Folder Format:
+```text
 {Series TitleYear} [tvdbid-{TvdbId}]
+```
 
-Multi-Episode Style:
+   - Season Folder Format:
+
+```text
+Season {season:00}
+```
+
+   - Multi-Episode Style:
+
+```text
 Prefixed Range
 ```
 
@@ -246,8 +262,7 @@ Prefixed Range
    - Condition: Release Title
    - Value: `\.iso$`
    - Enable `Regex`
-   - Then assign that custom format a very low score in your quality profile so Sonarr avoids grabbing disc images Jellyfin will not play well.
-
+   - Then in Settings → Profiles → your quality profile → set Reject ISO to -10000
 
 ---
 
@@ -256,13 +271,68 @@ Prefixed Range
 1. Access: via your NPM proxied hostname only (recommended, for example `https://<SUBDOMAIN_RADARR>.<DOMAIN_NAME>`). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Create admin user if prompted.
 3. Add Root Folder:
-   - /data/media/movies
+   - Settings -> Media Management -> Root Folders -> `/data/media/movies`
+   - Do not use host paths like `/volume1/...` or `/volume2/...` inside Radarr. In this stack, Radarr must use the shared container path `/data/...`.
 4. Add download clients:
-   - qBittorrent: host localhost, port 8085, category movies
-   - SABnzbd (optional): host localhost, port 8080, category movies, API key
+   - In Radarr, go to `Settings -> Download Clients -> + -> qBittorrent`.
+   - Fill in these fields for qBittorrent:
+     - Host: `localhost`
+     - Port: `8085`
+     - Username: your qBittorrent username
+     - Password: your qBittorrent WebUI password
+     - Category: `movies`
+   - Click `Test`. If it succeeds, click `Save`.
+   - If you also use SABnzbd, go to `Settings -> Download Clients -> + -> SABnzbd`.
+   - Fill in these fields for SABnzbd:
+     - Host: `localhost`
+     - Port: `8080`
+     - API key: from SABnzbd -> Config -> General
+     - Category: `movies`
+   - Click `Test`. If it succeeds, click `Save`.
+   - Use `localhost` here because Radarr, qBittorrent, and SABnzbd share Gluetun's network namespace in this stack.
 5. Enable Completed Download Handling.
-6. Enable rename movies and configure naming profile.
-7. Optional but recommended: enable NFO metadata.
+   - In Radarr, go to `Settings -> Download Clients`.
+   - If you do not see this section, turn on `Show Advanced` at the top of the Radarr settings page first.
+   - Find the `Completed Download Handling` section.
+   - Make sure `Enable` is turned on.
+   - Click `Save Changes` if Radarr shows a save button.
+   - What this does in this stack:
+     - Radarr watches qBittorrent or SABnzbd for finished downloads.
+     - When a movie is complete, Radarr imports it from the download folder into `/data/media/movies`.
+     - Radarr can then rename it using your naming rules.
+   - Easy way to verify it works:
+     - Start one test download from Radarr.
+     - Wait for the download client to finish.
+     - In Radarr, the movie should move from the queue into your movie library instead of staying stuck in the download folder.
+6. Optional but recommended: enable NFO metadata.
+   - Settings -> Metadata -> Kodi (XBMC) / Emby -> Enable
+   - Turn on `Movie Metadata`
+   - Leave image options off unless you specifically want Radarr writing artwork files.
+   - Why this helps: Jellyfin can read IDs from `.nfo` files instead of guessing from filenames, which reduces metadata mismatches and helps request flows stay accurate.
+7. Recommended naming settings:
+   - Settings -> Media Management -> Movie Naming
+   - Turn on `Rename Movies`
+   - Recommended values:
+
+   - Standard Movie Format:
+
+```text
+{Movie CleanTitle} {(Release Year)} {imdb-{ImdbId}} - {Edition Tags }{[Custom Formats]}{[Quality Full]}{[MediaInfo AudioCodec}{ MediaInfo AudioChannels]}{[MediaInfo VideoDynamicRangeType]}{[Mediainfo VideoCodec]}{-Release Group}
+```
+
+   - Movie Folder Format:
+
+```text
+{Movie CleanTitle} ({Release Year})
+```
+
+8. Optional but useful cleanup rule: reject ISO disc images.
+   - Settings -> Custom Formats -> Add new custom format
+   - Name: `Reject ISO`
+   - Condition: Release Title
+   - Value: `\.iso$`
+   - Enable `Regex`
+   - Then in Settings -> Profiles -> your quality profile -> set Reject ISO to -10000
 
 
 ---
@@ -270,14 +340,35 @@ Prefixed Range
 ## 10. Prowlarr
 
 1. Access: via your NPM proxied hostname only (recommended, for example `https://<SUBDOMAIN_PROWLARR>.<DOMAIN_NAME>`). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
-2. Add indexers (torrent and optional usenet).
-3. Add FlareSolverr:
-   - URL: http://localhost:8191
-4. Add apps:
-   - Sonarr URL: http://localhost:8989
-   - Radarr URL: http://localhost:7878
-5. Use each app API key from Sonarr and Radarr (Settings -> General -> Security).
-6. Run Sync App Indexers.
+2. Create admin user if prompted.
+3. Add FlareSolverr if one of your torrent indexers needs it:
+   - Go to `Settings -> Indexers -> Add FlareSolverr`.
+   - URL: `http://localhost:8191`
+   - Tag: `flaresolverr` if you want to target only protected sites with it
+   - Test, then save.
+4. Add torrent indexers:
+   - Go to `Indexers -> Add Indexer`.
+   - Search for your tracker by name, or add it through Torznab/Jackett/Prowlarr-compatible details if needed.
+   - Test each indexer before saving.
+5. If you use SABnzbd, add at least one Usenet indexer too:
+   - Go to `Indexers -> Add Indexer`.
+   - Add your Usenet provider/indexer entry.
+   - API key comes from the indexer account, not from SABnzbd.
+   - Leave tags blank unless you intentionally want the indexer limited to specific apps.
+6. Connect Prowlarr to Sonarr:
+   - Go to `Settings -> Apps -> Add Application -> Sonarr`.
+   - Server URL: `http://localhost:8989`
+   - API key: from Sonarr -> `Settings -> General -> Security`
+   - Test, then save.
+7. Connect Prowlarr to Radarr:
+   - Go to `Settings -> Apps -> Add Application -> Radarr`.
+   - Server URL: `http://localhost:7878`
+   - API key: from Radarr -> `Settings -> General -> Security`
+   - Test, then save.
+8. Run Sync App Indexers.
+   - This pushes your configured indexers from Prowlarr into Sonarr and Radarr.
+9. Why `localhost` is correct here:
+   - Prowlarr, Sonarr, Radarr, and FlareSolverr all share Gluetun's network namespace in this stack, so they reach each other on localhost ports.
 
 
 ---
@@ -286,13 +377,35 @@ Prefixed Range
 
 1. Access: via the NPM proxied hostname only (no host port is published - accessible exclusively through NPM).
 2. Sign in with Jellyfin.
-3. Jellyfin server URL:
-   - http://jellyfin:8096
-4. Add services:
-   - Radarr: host gluetun, port 7878
-   - Sonarr: host gluetun, port 8989
-5. Pick default quality profiles and root folders in each service mapping.
-6. Sync Jellyfin libraries from Overseerr settings.
+3. Configure Jellyfin in Overseerr:
+   - Jellyfin server URL: `http://jellyfin:8096`
+   - Enter your Jellyfin login details when prompted.
+4. Optional but recommended: set Jellyfin External URL.
+   - Go to `Settings -> Jellyfin`.
+   - Set External URL to your normal Jellyfin address, for example `https://<SUBDOMAIN_JELLYFIN>.<DOMAIN_NAME>`.
+   - This makes "Open in Jellyfin" or similar links work correctly in your browser.
+5. Add Radarr:
+   - Go to `Settings -> Services -> Add Radarr`.
+   - Hostname: `gluetun`
+   - Port: `7878`
+   - Choose your default quality profile
+   - Choose your default root folder
+   - Optional External URL: `https://<SUBDOMAIN_RADARR>.<DOMAIN_NAME>`
+   - Test, then save.
+6. Add Sonarr:
+   - Go to `Settings -> Services -> Add Sonarr`.
+   - Hostname: `gluetun`
+   - Port: `8989`
+   - Choose your default quality profile
+   - Choose your default root folder
+   - Optional External URL: `https://<SUBDOMAIN_SONARR>.<DOMAIN_NAME>`
+   - Test, then save.
+7. Sync Jellyfin libraries from Overseerr settings.
+   - Go to `Settings -> Jellyfin`.
+   - Enable your Movies and TV libraries.
+   - Run Sync Libraries.
+8. Why this matters:
+   - If libraries are not enabled and synced, requests can stay stuck at `Requested` even when the files already exist.
 
 🛠️ If requests remain stuck at Requested, verify Jellyfin library sync and Sonarr/Radarr matching metadata.
 
@@ -303,12 +416,27 @@ Prefixed Range
 
 1. Access: via the NPM proxied hostname only (no host port is published - accessible exclusively through NPM).
 2. Enable authentication.
+   - Go to `Settings -> General -> Security`.
+   - Choose the authentication mode you want, then save.
 3. Add Sonarr:
-   - URL: http://gluetun:8989
+   - Go to `Settings -> Sonarr`.
+   - URL: `http://gluetun:8989`
+   - API key: from Sonarr -> `Settings -> General -> Security`
+   - Test, then save.
 4. Add Radarr:
-   - URL: http://gluetun:7878
-5. Add subtitle providers and test credentials.
-6. Optionally enable subtitle synchronization.
+   - Go to `Settings -> Radarr`.
+   - URL: `http://gluetun:7878`
+   - API key: from Radarr -> `Settings -> General -> Security`
+   - Test, then save.
+5. Add subtitle providers:
+   - Go to `Settings -> Providers`.
+   - Add your provider accounts and test each one before saving.
+6. Optionally enable subtitle synchronization:
+   - Go to `Settings -> Subtitles -> Subtitle Synchronization`.
+   - Enable Subtitle Synchronization.
+   - This helps fix subtitles that are slightly out of sync.
+7. Why `gluetun` is correct here:
+   - Sonarr and Radarr run in Gluetun's network namespace in this stack, so Bazarr reaches them through the `gluetun` hostname.
 
 
 ---
@@ -332,8 +460,15 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
 1. Access: `http://PIHOLE_MACVLAN_IP/admin` (`PIHOLE_MACVLAN_IP` from `.env`).
 2. Login with PIHOLE_PASSWORD from your secrets file.
-3. Optionally Set upstream DNS providers.
-4. Set router DHCP DNS to Pi-hole IP for whole-LAN ad blocking.
+3. Set upstream DNS providers if you want custom resolvers.
+   - Go to `Settings -> DNS`.
+   - Pick providers such as Cloudflare or Google, or use your preferred upstream resolvers.
+4. Confirm local DNS records exist for your app hostnames if you followed the reverse proxy setup.
+   - Example hostnames usually include Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, and SABnzbd.
+5. Optional: set your router DHCP DNS to the Pi-hole IP for whole-LAN ad blocking.
+   - Do this only after you confirm Pi-hole is working correctly.
+6. Important warning:
+   - If the NAS or Pi-hole container is down and your router points only to Pi-hole, devices on your network may lose DNS until Pi-hole is back.
 
 
 ---
@@ -342,6 +477,14 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
 1. Access: `http://NAS_IP:81` (NPM admin port is fixed to `81` in this stack).
 2. Change default admin credentials immediately.
+3. Confirm your SSL certificate is already created before adding proxy hosts.
+4. For each app proxy host:
+   - Domain Names: use the hostname from your `.env`, for example `SUBDOMAIN_JELLYFIN.DOMAIN_NAME`
+   - Forward Hostname / IP: use the internal target from your setup guide
+   - Forward Port: use the matching internal app port
+   - Enable Websockets if the app expects them
+   - Select your SSL certificate and enable force SSL if appropriate
+5. After saving a proxy host, test it in the browser before moving to the next app.
 
 
 ---
@@ -353,7 +496,9 @@ Compose already wires Immich to Postgres and Redis on internal network.
 ### Portainer
 
 1. Access through NPM proxy (internal port `9000`)
-2. Create admin user and connect local Docker endpoint
+2. Create admin user.
+3. Connect the local Docker endpoint when prompted.
+4. Confirm you can see all running containers before leaving setup.
 
 ### Duplicati
 
