@@ -90,7 +90,7 @@ flowchart LR
 		npm[Nginx Proxy Manager]
 		piholeProxy[Pi-hole]
 		jellyfin[Jellyfin]
-		seerr[Overseerr]
+		seerr[Seerr]
 		bazarr[Bazarr]
 		immich[Immich Server]
 		portainer[Portainer]
@@ -174,7 +174,7 @@ flowchart LR
 | Stack | Purpose | Services |
 | --- | --- | --- |
 | `compose/core.yml` | Core infrastructure | Pi-hole, NPM, Tailscale, Portainer, Deunhealth |
-| `compose/media.yml` | Media management | Gluetun, qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr, Bazarr, Jellyfin, Overseerr |
+| `compose/media.yml` | Media management | Gluetun, qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr, Bazarr, Jellyfin, Seerr |
 | `compose/photo.yml` | Photo library | Immich, Postgres, Redis, Machine Learning |
 | `compose/utility.yml` | Monitoring & backup | Home Assistant, Duplicati, Uptime Kuma, Diun |
 

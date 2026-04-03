@@ -63,7 +63,7 @@
 
   <rect class="apps" x="760" y="130" width="560" height="320"/>
   <text class="h2" x="790" y="170">Main Apps</text>
-  <text class="body" x="790" y="205">Media: Jellyfin, Overseerr, Bazarr</text>
+  <text class="body" x="790" y="205">Media: Jellyfin, Seerr, Bazarr</text>
   <text class="body" x="790" y="235">Automation: Sonarr, Radarr, Prowlarr</text>
   <text class="body" x="790" y="265">Downloads: qBittorrent, SABnzbd</text>
   <text class="body" x="790" y="295">Photos: Immich</text>

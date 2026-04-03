@@ -22,7 +22,7 @@ Your stack is running. This guide walks through configuring each app so everythi
 8. [Sonarr](#8-sonarr)
 9. [Radarr](#9-radarr)
 10. [Prowlarr](#10-prowlarr)
-11. [Overseerr](#11-overseerr)
+11. [Seerr](#11-seerr)
 12. [Bazarr](#12-bazarr)
 13. [Immich](#13-immich)
 14. [Pi-hole](#14-pi-hole)
@@ -65,7 +65,7 @@ Use that page for app-specific errors, connectivity failures, restart-loop diagn
 4. Sonarr (TV manager)
 5. Radarr (movie manager)
 6. Prowlarr (indexers)
-7. Overseerr (requests)
+7. Seerr (requests)
 8. Bazarr (subtitles)
 9. Immich (photos)
 10. Utility apps (Portainer, Duplicati, Uptime Kuma, Home Assistant)
@@ -373,11 +373,12 @@ Prefixed Range
 
 ---
 
-## 11. Overseerr
+## 11. Seerr
 
 1. Access: via the NPM proxied hostname only (no host port is published - accessible exclusively through NPM).
 2. Sign in with Jellyfin.
-3. Configure Jellyfin in Overseerr:
+   - If you only see a Plex login screen, you are still running the old Overseerr image. This stack should use `ghcr.io/seerr-team/seerr`.
+3. Configure Jellyfin in Seerr:
    - Jellyfin server URL: `http://jellyfin:8096`
    - Enter your Jellyfin login details when prompted.
 4. Optional but recommended: set Jellyfin External URL.
@@ -400,7 +401,7 @@ Prefixed Range
    - Choose your default root folder
    - Optional External URL: `https://<SUBDOMAIN_SONARR>.<DOMAIN_NAME>`
    - Test, then save.
-7. Sync Jellyfin libraries from Overseerr settings.
+7. Sync Jellyfin libraries from Seerr settings.
    - Go to `Settings -> Jellyfin`.
    - Enable your Movies and TV libraries.
    - Run Sync Libraries.

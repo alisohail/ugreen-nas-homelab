@@ -196,11 +196,11 @@ bash scripts/ops/fix-sabnzbd-hostname.sh --local-ranges 192.168.1.0/24 --restart
 | Problem | Check | Expected / Fix |
 | --- | --- | --- |
 | ARR imports fail or copy instead of hardlink | Root folders in Sonarr/Radarr | Must be `/data/media`, not host-local paths |
-| Overseerr cannot reach Sonarr/Radarr | Hostnames in Overseerr service settings | Use `gluetun` host |
+| Seerr cannot reach Sonarr/Radarr | Hostnames in Seerr service settings | Use `gluetun` host |
 | Sonarr/Radarr cannot reach qBittorrent | Download client host/port | Use `localhost:8085` inside VPN namespace setup |
 | Prowlarr cannot use FlareSolverr | FlareSolverr URL | Must be `http://localhost:8191` |
 
-🛠️ If request workflows are stuck at `Requested`, verify Jellyfin sync and metadata matching in Overseerr, Sonarr, and Radarr.
+🛠️ If request workflows are stuck at `Requested`, verify Jellyfin sync and metadata matching in Seerr, Sonarr, and Radarr.
 
 
 ---
