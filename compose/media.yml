@@ -224,6 +224,8 @@ services:
       - "${JELLYFIN_PORT}:8096"
       - "7359:7359/udp"
       - "1900:1900/udp"
+    group_add:
+      - "${JELLYFIN_RENDER_GROUP_ID:-0}"  # Find ID: getent group render | cut -d: -f3
     networks:
       proxy:
         ipv4_address: ${JELLYFIN_PROXY_IP:-172.20.0.4}

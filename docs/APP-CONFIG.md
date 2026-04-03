@@ -14,6 +14,7 @@ Your stack is running. This guide walks through configuring each app so everythi
 3. [Configuration Order](#3-configuration-order)
 4. [Path Model Used by This Stack](#4-path-model-used-by-this-stack)
 5. [Jellyfin](#5-jellyfin)
+   - [5A. Jellyfin Extended Guide](#5a-jellyfin-extended-guide)
 6. [qBittorrent](#6-qbittorrent)
 7. [SABnzbd (Optional)](#7-sabnzbd-optional)
 8. [Sonarr](#8-sonarr)
@@ -102,6 +103,12 @@ Use that page for app-specific errors, connectivity failures, restart-loop diagn
    - **TV Shows** -> `/data/media/tv`
 3. Dashboard -> Libraries -> Enable "Scan automatically on changes"
 4. Optional: Enable hardware transcoding in settings for remote playback
+
+### 5A. Jellyfin Extended Guide
+
+For a full Jellyfin tuning path (Intel Quick Sync, trickplay, verification checks, and optional Kodi passthrough notes), use:
+
+- [APP-CONFIG-JELLYFIN-EXTENDED.md](APP-CONFIG-JELLYFIN-EXTENDED.md)
 
 
 ---
