@@ -16,6 +16,7 @@ Your stack is running. This guide walks through configuring each app so everythi
 5. [Jellyfin](#5-jellyfin)
    - [5A. Jellyfin Extended Guide](#5a-jellyfin-extended-guide)
 6. [qBittorrent](#6-qbittorrent)
+   - [6A. qBittorrent Extended Guide](#6a-qbittorrent-extended-guide)
 7. [SABnzbd (Optional)](#7-sabnzbd-optional)
    - [7A. SABnzbd Extended Guide](#7a-sabnzbd-extended-guide)
 8. [Sonarr](#8-sonarr)
@@ -125,17 +126,25 @@ docker logs qbittorrent 2>&1 | grep -i "temporary password"
 
 3. Login with user admin and the temporary password.
 4. Change password immediately.
-5. Set Tools -> Options -> Downloads -> Default Torrent Management Mode -> Automatic.
-6. Create categories and paths:
+5. Tools -> Options -> Downloads -> Default Torrent Management Mode -> Automatic -> Save
+6. In left Menu panel find  "Categories" -> Right click on "All" -> Add Category (Twice):
    - tv -> /data/torrents/tv
    - movies -> /data/torrents/movies
-7. Set stalled timeout and queue limits to prevent NAS overload.
+7. Tools → Options -> BitTorrent -> Seeding Limits -> When inactive for: 30 minutes -> Stop torrent -> Save. This lets Sonarr/Radarr detect stalled downloads and automatically search for alternatives. 
+
+8. Tools -> Options -> Speed -> Queue -> Maximum active downloads: 5, Maximum active uploads: 5, Maximum active torrents: 10. -> Save. This prevents overloading the NAS when many torrents are queued.
 
 ✅ After qBittorrent is configured, verify it is still behind the VPN:
 
 ```bash
 bash scripts/ops/vpn-leak-test.sh
 ```
+
+### 6A. qBittorrent Extended Guide
+
+For advanced tuning (TRaSH-style settings, local auth bypass, VueTorrent, and VPN validation), use:
+
+- [APP-CONFIG-QBITTORRENT-EXTENDED.md](APP-CONFIG-QBITTORRENT-EXTENDED.md)
 
 
 
@@ -167,13 +176,60 @@ For hardening and advanced tuning (TRaSH-style settings, host whitelist, local r
 1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Create admin user if prompted.
 3. Add Root Folder:
-   - /data/media/tv
+   - Settings -> Media Management -> Root Folders -> `/data/media/tv`
+   - Do not use host paths like `/volume1/...` or `/volume2/...` inside Sonarr. In this stack, Sonarr must use the shared container path `/data/...`.
 4. Add download clients:
-   - qBittorrent: host localhost, port 8085, category tv
-   - SABnzbd (optional): host localhost, port 8080, category tv, API key from SABnzbd
+   - qBittorrent:
+     - Host: `localhost`
+     - Port: `8085`
+     - Category: `tv`
+   - SABnzbd (optional):
+     - Host: `localhost`
+     - Port: `8080`
+     - API key: from SABnzbd -> Config -> General
+     - Category: `tv`
+   - Use `localhost` here because Sonarr, qBittorrent, and SABnzbd share Gluetun's network namespace in this stack.
 5. Enable Completed Download Handling.
-6. Enable rename episodes and configure naming profile of your preference.
-7. Optional but recommended: enable NFO metadata in Metadata settings.
+   - This lets Sonarr automatically import finished episodes into your library.
+6. Optional but recommended: enable NFO metadata.
+   - Settings -> Metadata -> Kodi (XBMC) / Emby -> Enable
+   - Turn on:
+     - Series Metadata
+     - Episode Metadata
+   - Leave image options off unless you specifically want Sonarr writing artwork files.
+   - Why this helps: Jellyfin can read the IDs from `.nfo` files instead of guessing from filenames, which reduces metadata mismatches and helps request flows stay accurate.
+7. Recommended naming settings:
+   - Settings -> Media Management -> Episode Naming
+   - Turn on `Rename Episodes`
+   - Recommended values:
+
+```text
+Standard Episode Format:
+{Series TitleYear} - S{season:00}E{episode:00} - {Episode CleanTitle} [{Custom Formats }{Quality Full}]{[MediaInfo AudioCodec}{ MediaInfo AudioChannels]}{[MediaInfo VideoDynamicRangeType]}{[Mediainfo VideoCodec]}{-Release Group}
+
+Daily Episode Format:
+{Series TitleYear} - {Air-Date} - {Episode CleanTitle} [{Custom Formats }{Quality Full}]{[MediaInfo AudioCodec}{ MediaInfo AudioChannels]}{[MediaInfo VideoDynamicRangeType]}{[Mediainfo VideoCodec]}{-Release Group}
+
+Anime Episode Format:
+{Series TitleYear} - S{season:00}E{episode:00} - {absolute:000} - {Episode CleanTitle} [{Custom Formats }{Quality Full}]{[MediaInfo AudioCodec}{ MediaInfo AudioChannels}{MediaInfo AudioLanguages}]{[MediaInfo VideoDynamicRangeType]}{[Mediainfo VideoCodec][ Mediainfo VideoBitDepth]bit}{-Release Group}
+
+Season Folder Format:
+Season {season:00}
+
+Series Folder Format:
+{Series TitleYear} [tvdbid-{TvdbId}]
+
+Multi-Episode Style:
+Prefixed Range
+```
+
+8. Optional but useful cleanup rule: reject ISO disc images.
+   - Settings -> Custom Formats -> Add new custom format
+   - Name: `Reject ISO`
+   - Condition: Release Title
+   - Value: `\.iso$`
+   - Enable `Regex`
+   - Then assign that custom format a very low score in your quality profile so Sonarr avoids grabbing disc images Jellyfin will not play well.
 
 
 ---
