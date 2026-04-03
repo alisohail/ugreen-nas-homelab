@@ -224,7 +224,7 @@ flowchart LR
 🔒 **Controlled image pinning** - After a successful deployment, freeze your running image versions:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/print-image-lock-env.sh
 ```
 

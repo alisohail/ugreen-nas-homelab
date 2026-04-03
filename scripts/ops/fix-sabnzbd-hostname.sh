@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 ENV_FILE="$PROJECT_DIR/.env"
 
-DEFAULT_CONFIG_FILE="/volume2/docker/config/media/sabnzbd/sabnzbd.ini"
+DEFAULT_CONFIG_FILE="/volume1/docker/config/media/sabnzbd/sabnzbd.ini"
 CONFIG_FILE="$DEFAULT_CONFIG_FILE"
 RESTART=false
 STOP_FIRST=true
@@ -34,7 +34,7 @@ Usage:
 
 Options:
   --config-file PATH      Path to sabnzbd.ini on host
-                          default: /volume2/docker/config/media/sabnzbd/sabnzbd.ini
+                          default: /volume1/docker/config/media/sabnzbd/sabnzbd.ini
   --host-whitelist VALUE  Comma-separated hostnames for host_whitelist
                           default from .env: SABNZBD_HOST_WHITELIST or SUBDOMAIN_SABNZBD.DOMAIN_NAME
   --local-ranges VALUE    Comma-separated subnets/CIDRs for local_ranges

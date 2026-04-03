@@ -43,7 +43,7 @@ Use this guide after the initial setup is done.
 ▶️ Run this before any edits.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/compose.validate.sh
 ```
 
@@ -52,7 +52,7 @@ bash scripts/compose.validate.sh
 💡 If your NAS keeps showing permission-only changes in `git status`, run this once inside the repo:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 git config core.fileMode false
 ```
 
@@ -61,7 +61,7 @@ git config core.fileMode false
 ✅ Confirms required host features are available.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/host-compat-check.sh
 ```
 
@@ -70,7 +70,7 @@ bash scripts/ops/host-compat-check.sh
 ▶️ Use this for initial bring-up or full redeploy.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 sudo bash scripts/docker-compose-up.sh
 ```
 
@@ -79,7 +79,7 @@ sudo bash scripts/docker-compose-up.sh
 ▶️ Targeted restart for selected services.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/docker-compose-restart.sh sonarr radarr prowlarr
 ```
 
@@ -88,7 +88,7 @@ bash scripts/docker-compose-restart.sh sonarr radarr prowlarr
 ⚙️ Use this when apps report `Permission denied` under `/config`, `/data`, or other bind mounts.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 sudo bash scripts/ops/fix-config-permissions.sh
 ```
 
@@ -104,7 +104,7 @@ sudo bash scripts/ops/fix-config-permissions.sh
 ▶️ Full stack restart.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/docker-compose-restart.sh
 ```
 
@@ -113,7 +113,7 @@ bash scripts/docker-compose-restart.sh
 ✅ Fast health snapshot for all services.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/container-health.sh
 ```
 
@@ -122,7 +122,7 @@ bash scripts/ops/container-health.sh
 ▶️ Retry just the failed service.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/docker-compose-restart.sh <container-name>
 ```
 
@@ -131,14 +131,14 @@ bash scripts/docker-compose-restart.sh <container-name>
 🛠️ Use this helper when Diun reports an update and you want to upgrade only one container:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/update-one-container.sh <container-name> <new-version>
 ```
 
 Example:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/update-one-container.sh diun 4.31.0
 ```
 
@@ -153,7 +153,7 @@ bash scripts/ops/update-one-container.sh diun 4.31.0
 ⚠️ If that is not enough, safely recreate just that container:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/safe-recreate-container.sh <container-name>
 ```
 
@@ -179,7 +179,7 @@ bash scripts/ops/safe-recreate-container.sh --no-pause-automation <container-nam
 ▶️ Stop and inspect before applying new changes.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 docker stop <container-name>
 docker logs --tail 100 <container-name>
 ```
@@ -210,7 +210,7 @@ docker ps --format "table {{.Names}}\t{{.Status}}"
 The scripts use `COMPOSE_PROJECT_NAME` from `.env` (default `homelab`).
 
 ```bash
-grep '^COMPOSE_PROJECT_NAME=' /volume2/docker/docker-compose/.env
+grep '^COMPOSE_PROJECT_NAME=' /volume1/docker/docker-compose/.env
 docker compose ls
 docker ps --filter "label=com.docker.compose.project=homelab"
 ```
@@ -227,8 +227,8 @@ docker ps --filter "label=com.docker.compose.project=homelab"
 ▶️ Edit values, validate, then restart.
 
 ```bash
-nano /volume2/docker/docker-compose/.env
-nano /volume2/docker/docker-compose/.secrets.env
+nano /volume1/docker/docker-compose/.env
+nano /volume1/docker/docker-compose/.secrets.env
 bash scripts/compose.validate.sh
 bash scripts/docker-compose-restart.sh
 ```
@@ -240,14 +240,14 @@ bash scripts/docker-compose-restart.sh
 🔎 Preview (view-only, no file changes):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/env-sync-missing-keys.sh
 ```
 
 ✅ Apply (writes missing keys into local env files):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/env-sync-missing-keys.sh --apply
 ```
 
@@ -266,7 +266,7 @@ bash scripts/ops/env-sync-missing-keys.sh --apply
 ▶️ If you changed only Diun notification values, a targeted restart is enough:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/docker-compose-restart.sh diun
 ```
 
@@ -283,7 +283,7 @@ If you change any of these:
 🔎 Preview (view-only, no NPM changes):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/compose.validate.sh
 bash scripts/ops/add-all-proxy-dns-hosts.sh --dns-target NAS_IP --npm-email NPM_ADMIN_EMAIL --npm-password 'NPM_ADMIN_PASSWORD' --npm-cert-id YOUR_CERT_ID --update-existing
 ```
@@ -291,7 +291,7 @@ bash scripts/ops/add-all-proxy-dns-hosts.sh --dns-target NAS_IP --npm-email NPM_
 ✅ Apply (writes/updates NPM proxy hosts):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/compose.validate.sh
 bash scripts/ops/add-all-proxy-dns-hosts.sh --dns-target NAS_IP --npm-email NPM_ADMIN_EMAIL --npm-password 'NPM_ADMIN_PASSWORD' --npm-cert-id YOUR_CERT_ID --update-existing --apply
 bash scripts/docker-compose-restart.sh sabnzbd
@@ -320,7 +320,7 @@ If you change any of these:
 ▶️ Reinstall the bridge service:
 
 ```bash
-sudo bash /volume2/docker/docker-compose/scripts/docker-macvlan-init.sh --install
+sudo bash /volume1/docker/docker-compose/scripts/docker-macvlan-init.sh --install
 ```
 
 
@@ -333,7 +333,7 @@ sudo bash /volume2/docker/docker-compose/scripts/docker-macvlan-init.sh --instal
 ▶️ One command for end-to-end validation checks.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/preflight-full.sh
 ```
 
@@ -349,7 +349,7 @@ bash scripts/ops/preflight-full.sh
 ▶️ Confirms downloader traffic stays behind VPN.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/vpn-leak-test.sh
 ```
 
@@ -364,7 +364,7 @@ bash scripts/ops/vpn-leak-test.sh
 ▶️ Verifies backup paths, space, and health prerequisites.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/backup-verify.sh
 ```
 

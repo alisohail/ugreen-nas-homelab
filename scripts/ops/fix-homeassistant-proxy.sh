@@ -18,7 +18,7 @@ Usage:
 
 Options:
   --config-file PATH   Home Assistant configuration.yaml path
-                       default: /volume2/docker/config/homeassistant/configuration.yaml
+                       default: /volume1/docker/config/homeassistant/configuration.yaml
   --proxies LIST       Comma-separated proxy IPs/subnets
                        default: 172.20.0.11
                        example: --proxies "172.20.0.11,172.20.0.0/24"
@@ -87,7 +87,7 @@ if [ -z "$CONFIG_FILE" ]; then
     source "$ENV_FILE"
     set +a
   fi
-  CONFIG_FILE="${SSD_VOLUME_ROOT:-/volume2}${CONFIG_ROOT:-/docker/config}/homeassistant/configuration.yaml"
+  CONFIG_FILE="${SSD_VOLUME_ROOT:-/volume1}${CONFIG_ROOT:-/docker/config}/homeassistant/configuration.yaml"
 fi
 
 if [ -z "$CONFIG_FILE" ]; then

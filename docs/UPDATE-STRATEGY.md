@@ -50,7 +50,7 @@ This guide is the single source of truth for:
 ▶️ Run baseline checks before any change.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/compose.validate.sh
 bash scripts/ops/container-health.sh
 bash scripts/ops/preflight-full.sh
@@ -62,7 +62,7 @@ bash scripts/ops/backup-verify.sh
 ✅ Capture a known-good version snapshot.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/print-image-lock-env.sh
 ```
 
@@ -100,7 +100,7 @@ bash scripts/ops/container-health.sh
 ▶️ Fastest safe path for one-container updates.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/update-one-container.sh <container-name> <new-version>
 ```
 
@@ -157,7 +157,7 @@ Examples: `SONARR_IMAGE_TAG`, `RADARR_IMAGE_TAG`, `DIUN_IMAGE_TAG`.
 ✅ Confirm config integrity before recycling services.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/compose.validate.sh
 bash scripts/ops/container-health.sh
 ```
@@ -254,14 +254,14 @@ If service should be pin-capable:
 🔎 Preview (view-only, no file changes):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/env-sync-missing-keys.sh
 ```
 
 ✅ Apply (writes missing keys into local env files):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/env-sync-missing-keys.sh --apply
 ```
 
@@ -352,7 +352,7 @@ If exposed via domain, also update hostname guidance and automation references.
 3. Validate + deploy:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/compose.validate.sh
 bash scripts/ops/safe-recreate-container.sh diun
 bash scripts/ops/container-health.sh diun
@@ -364,7 +364,7 @@ docker logs --tail 120 diun
 ▶️ Use the one-container update helper.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/update-one-container.sh diun <new-version>
 ```
 

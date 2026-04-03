@@ -23,14 +23,14 @@ Return to [README](../README.md).
 
 🧾 Back up these at minimum:
 
-- `/volume2/docker/docker-compose/.env`
-- `/volume2/docker/docker-compose/.secrets.env`
-- `/volume2/docker/docker-compose/update.log` (if you use `scripts/ops/update-one-container.sh` and want upgrade audit history)
-- `/volume2/docker/docker-compose/compose/`
-- `/volume2/docker/config/`
-- `/volume1/nas-backup/`
-- `the path from PHOTOS_ROOT` if using Immich photo storage, for example `/volume1/photos/`
-- `the media library under HHD_VOLUME_ROOT + MEDIA_ROOT` if you want the actual media files backed up too, for example `/volume1/docker-media/data/media/`
+- `/volume1/docker/docker-compose/.env`
+- `/volume1/docker/docker-compose/.secrets.env`
+- `/volume1/docker/docker-compose/update.log` (if you use `scripts/ops/update-one-container.sh` and want upgrade audit history)
+- `/volume1/docker/docker-compose/compose/`
+- `/volume1/docker/config/`
+- `/volume2/nas-backup/`
+- `the path from PHOTOS_ROOT` if using Immich photo storage, for example `/volume2/photos/`
+- `the media library under HHD_VOLUME_ROOT + MEDIA_ROOT` if you want the actual media files backed up too, for example `/volume2/docker-media/data/media/`
 
 ⚠️ Important: `.env` now contains hostname-routing settings too, including `DOMAIN_NAME`, `SUBDOMAIN_*`, and `SABNZBD_HOST_WHITELIST`. If those values are lost, your Pi-hole and NPM hostnames may stop matching the proxy configuration you expect.
 
@@ -43,9 +43,9 @@ Return to [README](../README.md).
 
 | Job | Source |
 | --- | --- |
-| `docker-configs` | `/volume2/docker/config`, `/volume2/docker/docker-compose/compose`, `/volume2/docker/docker-compose/.env`, `/volume2/docker/docker-compose/.secrets.env`, optional `/volume2/docker/docker-compose/update.log` |
-| `photos-library` | `your PHOTOS_ROOT path, for example /volume1/photos` |
-| `media-library` | `your media library path under MEDIA_ROOT, for example /volume1/docker-media/data/media` |
+| `docker-configs` | `/volume1/docker/config`, `/volume1/docker/docker-compose/compose`, `/volume1/docker/docker-compose/.env`, `/volume1/docker/docker-compose/.secrets.env`, optional `/volume1/docker/docker-compose/update.log` |
+| `photos-library` | `your PHOTOS_ROOT path, for example /volume2/photos` |
+| `media-library` | `your media library path under MEDIA_ROOT, for example /volume2/docker-media/data/media` |
 
 > ⚠️ Do not keep your only backup on the same NAS.
 
@@ -57,12 +57,12 @@ Return to [README](../README.md).
 ▶️ Manual archive command:
 
 ```bash
-tar -czf /volume1/nas-backup/docker-config-$(date +%F).tar.gz \
-  /volume2/docker/docker-compose/.env \
-  /volume2/docker/docker-compose/.secrets.env \
-  /volume2/docker/docker-compose/update.log \
-  /volume2/docker/docker-compose/compose \
-  /volume2/docker/config
+tar -czf /volume2/nas-backup/docker-config-$(date +%F).tar.gz \
+  /volume1/docker/docker-compose/.env \
+  /volume1/docker/docker-compose/.secrets.env \
+  /volume1/docker/docker-compose/update.log \
+  /volume1/docker/docker-compose/compose \
+  /volume1/docker/config
 ```
 
 💡 If `update.log` does not exist yet, remove that line from the command.
@@ -74,7 +74,7 @@ tar -czf /volume1/nas-backup/docker-config-$(date +%F).tar.gz \
 
 💡 Recommended settings:
 
-- source paths inside Duplicati should use the same mounted NAS paths, such as `/volume2/docker/config`, `/volume2/docker/docker-compose`, `/volume1/photos`, and `/volume1/docker-media/data/media`
+- source paths inside Duplicati should use the same mounted NAS paths, such as `/volume1/docker/config`, `/volume1/docker/docker-compose`, `/volume2/photos`, and `/volume2/docker-media/data/media`
 - local destination paths can use `/backups/...`, `/volume1/...`, or `/volume2/...` depending on where you want the backup data stored
 - if you want the default `/backups` mount to point somewhere else, change `BACKUP_ROOT` in `.env` and recreate the Duplicati container
 - encryption enabled
@@ -91,7 +91,7 @@ tar -czf /volume1/nas-backup/docker-config-$(date +%F).tar.gz \
 ▶️ For the safest Immich backup, create a Postgres dump as well:
 
 ```bash
-docker exec immich-postgres pg_dump -U immich -d immich > /volume1/nas-backup/immich-$(date +%F).sql
+docker exec immich-postgres pg_dump -U immich -d immich > /volume2/nas-backup/immich-$(date +%F).sql
 ```
 
 ⚠️ You still need the media files and upload files. The database dump alone is not enough.
@@ -104,7 +104,7 @@ docker exec immich-postgres pg_dump -U immich -d immich > /volume1/nas-backup/im
 ▶️ Run:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/backup-verify.sh
 ```
 
@@ -124,10 +124,10 @@ bash scripts/ops/backup-verify.sh
 
 🧭 Restore in this order:
 
-1. Restore `/volume2/docker/docker-compose/`
-2. Restore `/volume2/docker/config/`
-3. Restore `/volume1/photos/` and any media folders
-4. Run `chmod +x /volume2/docker/docker-compose/scripts/*.sh /volume2/docker/docker-compose/scripts/ops/*.sh`
+1. Restore `/volume1/docker/docker-compose/`
+2. Restore `/volume1/docker/config/`
+3. Restore `/volume2/photos/` and any media folders
+4. Run `chmod +x /volume1/docker/docker-compose/scripts/*.sh /volume1/docker/docker-compose/scripts/ops/*.sh`
 5. Re-apply secure permissions for `.secrets.env`
 6. Sync any newer missing `.env` and `.secrets.env` keys from the current repo templates
 7. Reinstall macvlan bridge
@@ -137,7 +137,7 @@ bash scripts/ops/backup-verify.sh
 ▶️ Restore commands:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 chmod +x ./scripts/*.sh ./scripts/ops/*.sh
 chmod 600 .secrets.env
 bash scripts/ops/env-sync-missing-keys.sh
@@ -149,21 +149,21 @@ sudo bash scripts/docker-compose-up.sh
 🔎 Preview (view-only, no file changes):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/env-sync-missing-keys.sh
 ```
 
 ✅ Apply (writes missing keys into local env files):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/env-sync-missing-keys.sh --apply
 ```
 
 ✅ After stack startup, run:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/container-health.sh
 bash scripts/ops/preflight-full.sh
 ```

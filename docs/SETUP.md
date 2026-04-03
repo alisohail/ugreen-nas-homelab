@@ -95,8 +95,8 @@ If you do not, use the same volume later in the env setup.
 
 | Volume | Used for |
 | --- | --- |
-| `/volume1` | media library, photos, backups | Usually your HDD
-| `/volume2` | Docker parent folder (`/volume2/docker/docker-compose` repo + `/volume2/docker/config` app state) | Usually your SSD
+| `/volume1` | Docker parent folder (`/volume1/docker/docker-compose` repo + `/volume1/docker/config` app state) | Usually your SSD
+| `/volume2` | media library, photos, backups | Usually your HDD
 
 
 ---
@@ -118,32 +118,42 @@ If you do not, use the same volume later in the env setup.
 git --version
 ```
 
-If that command fails, install Git from your NAS package manager/app store first, then continue.
+If that command fails, Git is not installed. Install it before continuing.
 
 💡 Recommended install paths:
 
-- Open Package Center/App Center, search for `git`, install.
-- Debian/Ubuntu shell: `apt update && apt install -y git`
+- **NAS App Store (e.g. UGREEN NASSync / Synology Package Center):** search for `git` and install from the UI.
+- **Debian/Ubuntu shell (most common on UGREEN NAS):** run the following:
+
+```bash
+sudo apt update && sudo apt install git
+```
+
+After installing, confirm it worked:
+
+```bash
+git --version
+```
 
 ▶️ Recommended (clone with git):
 
 ```bash
-mkdir -p /volume2/docker
-cd /volume2/docker
+mkdir -p /volume1/docker
+cd /volume1/docker
 git clone https://github.com/alisohail/ugreen-nas-homelab.git docker-compose
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 ```
 
 If you have done this step, go to [Step 2C](#step-2c---required-for-everyone-file-permissions-and-env-files).
 
 ### Step 2B - Option 2 (Manually Copying Files)
 
-If `git` is not available on your NAS, you can still copy files manually/SCP as long as the final path is exactly `/volume2/docker/docker-compose`.
+If `git` is not available on your NAS, you can still copy files manually/SCP as long as the final path is exactly `/volume1/docker/docker-compose`.
 
 ✅ Expected layout:
 
 ```text
-/volume2/docker/docker-compose/
+/volume1/docker/docker-compose/
 |- compose/
 |- docs/
 |- scripts/
@@ -176,7 +186,7 @@ git config core.fileMode false
 
 🔐 Create the env files and secure the secrets file:
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 cp .env.example .env
 cp .secrets.env.example .secrets.env
 chmod 600 .secrets.env
@@ -196,7 +206,7 @@ Use this helper to add only missing keys into your real env files without changi
 🔎 Preview (view-only, no file changes):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/env-sync-missing-keys.sh
 ```
 
@@ -232,7 +242,7 @@ If you want the easiest path, use the helper script first:
 🔎 Preview (view-only, no file changes):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/env-network-autofill.sh
 ```
 
@@ -250,8 +260,8 @@ It checks candidate IPs against local interface addresses, ping replies, and nei
 After that, open both files and review them:
 
 ```bash
-nano /volume2/docker/docker-compose/.env
-nano /volume2/docker/docker-compose/.secrets.env
+nano /volume1/docker/docker-compose/.env
+nano /volume1/docker/docker-compose/.secrets.env
 ```
 
 For default or expected key values, go to Section 3C.2 below.
@@ -278,8 +288,8 @@ If your router uses a different subnet (for example `192.168.1.x`), replace all 
 Then edit both files manually:
 
 ```bash
-nano /volume2/docker/docker-compose/.env
-nano /volume2/docker/docker-compose/.secrets.env
+nano /volume1/docker/docker-compose/.env
+nano /volume1/docker/docker-compose/.secrets.env
 ```
 
 If you use the manual path, the reference table in Section 3C.2 below tells you what each value means and where to find it.
@@ -298,18 +308,18 @@ After finishing **either Step 3A or Step 3B**, complete this required section.
 
 | Variable | What it means | How to find it | Command example | Example |
 | --- | --- | --- | --- | --- |
-| `TZ` | Time zone for all containers | Match your city format from IANA TZ database | `grep '^TZ=' /volume2/docker/docker-compose/.env` | `TZ=America/Toronto` |
-| `COMPOSE_PROJECT_NAME` | Compose project namespace used by scripts | Keep `homelab`, or set a custom project name | `grep '^COMPOSE_PROJECT_NAME=' /volume2/docker/docker-compose/.env` | `COMPOSE_PROJECT_NAME=homelab` |
-| `DOMAIN_NAME` | Base domain used by DNS/NPM helper scripts | Your DNS zone root (no protocol), for example `domain.com` | `grep '^DOMAIN_NAME=' /volume2/docker/docker-compose/.env` | `DOMAIN_NAME=domain.com` |
-| `SUBDOMAIN_*` | App hostname prefixes used by DNS/NPM helper scripts | Set to your preferred names (for example `SUBDOMAIN_JELLYFIN=tvmedia` or `SUBDOMAIN_SONARR=sonarr.download`) | `grep '^SUBDOMAIN_' /volume2/docker/docker-compose/.env` | `SUBDOMAIN_JELLYFIN=tvmedia` |
-| `SABNZBD_HOST_WHITELIST` | Hostname(s) SABnzbd accepts through reverse proxy | Use your SABnzbd URL host (comma-separated if multiple) | `grep '^SABNZBD_HOST_WHITELIST=' /volume2/docker/docker-compose/.env` | `SABNZBD_HOST_WHITELIST=sabnzbd.domain.com` |
-| `LAN_PARENT` | NAS network interface | Interface used by default route (often `eth0`) | `grep '^LAN_PARENT=' /volume2/docker/docker-compose/.env` | `LAN_PARENT=eth0` |
-| `MACVLAN_SUBNET` | Your home network block | LAN subnet on your home router | `grep '^MACVLAN_SUBNET=' /volume2/docker/docker-compose/.env` | `MACVLAN_SUBNET=192.168.68.0/22` |
-| `MACVLAN_GATEWAY` | Router IP | Usually the default gateway | `grep '^MACVLAN_GATEWAY=' /volume2/docker/docker-compose/.env` | `MACVLAN_GATEWAY=192.168.68.1` |
-| `LAN_SUBNET` | LAN range Gluetun should allow | Usually same as `MACVLAN_SUBNET` in this stack | `grep '^LAN_SUBNET=' /volume2/docker/docker-compose/.env` | `LAN_SUBNET=192.168.68.0/22` |
-| `MACVLAN_IP_RANGE` | Reserved block for macvlan IPs | Pick small range outside DHCP pool, then confirm saved value | `grep '^MACVLAN_IP_RANGE=' /volume2/docker/docker-compose/.env` | `MACVLAN_IP_RANGE=192.168.71.240/28` |
-| `PIHOLE_MACVLAN_IP` | Pi-hole fixed IP | Any free IP inside `MACVLAN_IP_RANGE` | `grep '^PIHOLE_MACVLAN_IP=' /volume2/docker/docker-compose/.env` | `PIHOLE_MACVLAN_IP=192.168.71.241` |
-| `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP on LAN (not used by other devices) | `grep '^HOST_MACVLAN_IP=' /volume2/docker/docker-compose/.env` | `HOST_MACVLAN_IP=192.168.71.239` |
+| `TZ` | Time zone for all containers | Match your city format from IANA TZ database | `grep '^TZ=' /volume1/docker/docker-compose/.env` | `TZ=America/Toronto` |
+| `COMPOSE_PROJECT_NAME` | Compose project namespace used by scripts | Keep `homelab`, or set a custom project name | `grep '^COMPOSE_PROJECT_NAME=' /volume1/docker/docker-compose/.env` | `COMPOSE_PROJECT_NAME=homelab` |
+| `DOMAIN_NAME` | Base domain used by DNS/NPM helper scripts | Your DNS zone root (no protocol), for example `domain.com` | `grep '^DOMAIN_NAME=' /volume1/docker/docker-compose/.env` | `DOMAIN_NAME=domain.com` |
+| `SUBDOMAIN_*` | App hostname prefixes used by DNS/NPM helper scripts | Set to your preferred names (for example `SUBDOMAIN_JELLYFIN=tvmedia` or `SUBDOMAIN_SONARR=sonarr.download`) | `grep '^SUBDOMAIN_' /volume1/docker/docker-compose/.env` | `SUBDOMAIN_JELLYFIN=tvmedia` |
+| `SABNZBD_HOST_WHITELIST` | Hostname(s) SABnzbd accepts through reverse proxy | Use your SABnzbd URL host (comma-separated if multiple) | `grep '^SABNZBD_HOST_WHITELIST=' /volume1/docker/docker-compose/.env` | `SABNZBD_HOST_WHITELIST=sabnzbd.domain.com` |
+| `LAN_PARENT` | NAS network interface | Interface used by default route (often `eth0`) | `grep '^LAN_PARENT=' /volume1/docker/docker-compose/.env` | `LAN_PARENT=eth0` |
+| `MACVLAN_SUBNET` | Your home network block | LAN subnet on your home router | `grep '^MACVLAN_SUBNET=' /volume1/docker/docker-compose/.env` | `MACVLAN_SUBNET=192.168.68.0/22` |
+| `MACVLAN_GATEWAY` | Router IP | Usually the default gateway | `grep '^MACVLAN_GATEWAY=' /volume1/docker/docker-compose/.env` | `MACVLAN_GATEWAY=192.168.68.1` |
+| `LAN_SUBNET` | LAN range Gluetun should allow | Usually same as `MACVLAN_SUBNET` in this stack | `grep '^LAN_SUBNET=' /volume1/docker/docker-compose/.env` | `LAN_SUBNET=192.168.68.0/22` |
+| `MACVLAN_IP_RANGE` | Reserved block for macvlan IPs | Pick small range outside DHCP pool, then confirm saved value | `grep '^MACVLAN_IP_RANGE=' /volume1/docker/docker-compose/.env` | `MACVLAN_IP_RANGE=192.168.71.240/28` |
+| `PIHOLE_MACVLAN_IP` | Pi-hole fixed IP | Any free IP inside `MACVLAN_IP_RANGE` | `grep '^PIHOLE_MACVLAN_IP=' /volume1/docker/docker-compose/.env` | `PIHOLE_MACVLAN_IP=192.168.71.241` |
+| `HOST_MACVLAN_IP` | NAS-side bridge IP | Free IP on LAN (not used by other devices) | `grep '^HOST_MACVLAN_IP=' /volume1/docker/docker-compose/.env` | `HOST_MACVLAN_IP=192.168.71.239` |
 
 
 #### 3C.3 Secrets `.secrets.env` values
@@ -342,7 +352,7 @@ TorGuard WireGuard config file setup (required for Gluetun):
   - https://blog.torguard.net/fun-with-gluetun-how-to-use-torguard-wireguard-in-docker/
 2. Download your `wg0.conf` from the TorGuard member area.
 3. Place `wg0.conf` in the following path:
-  - `/volume2/docker/config/media/gluetun/`
+  - `/volume1/docker/config/media/gluetun/`
 
 ▶️ How to upload `wg0.conf` to the NAS:
 
@@ -350,16 +360,16 @@ First create the directory, then open the file.
 Then paste the full TorGuard-generated config, save, and exit:
 
 ```bash
-mkdir -p /volume2/docker/config/media/gluetun
-nano /volume2/docker/config/media/gluetun/wg0.conf
+mkdir -p /volume1/docker/config/media/gluetun
+nano /volume1/docker/config/media/gluetun/wg0.conf
 ```
 
 4. Set safe permissions after saving the file:
 
 ```bash
-chmod 755 /volume2/docker/config/media/gluetun
-chown root:root /volume2/docker/config/media/gluetun/wg0.conf
-chmod 600 /volume2/docker/config/media/gluetun/wg0.conf
+chmod 755 /volume1/docker/config/media/gluetun
+chown root:root /volume1/docker/config/media/gluetun/wg0.conf
+chmod 600 /volume1/docker/config/media/gluetun/wg0.conf
 ```
 
 💡 Why these permissions:
@@ -375,8 +385,8 @@ Do not use `----------` on `wg0.conf` because mode `000` can prevent the contain
 ✅ Quick permission check:
 
 ```bash
-ls -ld /volume2/docker/config/media/gluetun
-ls -l /volume2/docker/config/media/gluetun/wg0.conf
+ls -ld /volume1/docker/config/media/gluetun
+ls -l /volume1/docker/config/media/gluetun/wg0.conf
 ```
 
 #### 3C.5 Tailscale Settings
@@ -413,7 +423,7 @@ The `--install` flag below registers a systemd service so it is recreated automa
 ▶️ Run:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 sudo bash scripts/docker-macvlan-init.sh --install
 ```
 
@@ -422,7 +432,7 @@ sudo bash scripts/docker-macvlan-init.sh --install
 ```bash
 ip addr show macvlan-host
 ip route show dev macvlan-host
-cat /volume2/docker/docker-compose/macvlan-status.log
+cat /volume1/docker/docker-compose/macvlan-status.log
 ```
 
 ✅ Expected result:
@@ -450,7 +460,7 @@ If this fails:
 ▶️ Run:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/compose.validate.sh
 ```
 
@@ -470,7 +480,7 @@ bash scripts/compose.validate.sh
 ▶️ Run:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 sudo bash scripts/docker-compose-up.sh
 ```
 
@@ -495,7 +505,7 @@ docker ps --format "table {{.Names}}\t{{.Status}}"
 ✅ Check health:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/container-health.sh
 ```
 
@@ -573,7 +583,7 @@ Choose one of the options below:
 🔎 Preview (view-only, no DNS changes):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/pihole-dns-setup.sh \
   --nas-ip NAS_IP \
   --pihole-password 'PIHOLE_PASSWORD'
@@ -582,7 +592,7 @@ bash scripts/ops/pihole-dns-setup.sh \
 ✅ Apply (writes DNS records in Pi-hole):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/pihole-dns-setup.sh \
   --nas-ip NAS_IP \
   --pihole-password 'PIHOLE_PASSWORD' \
@@ -725,7 +735,7 @@ You have two options:
 🔎 Preview (view-only, no NPM changes):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/add-all-proxy-dns-hosts.sh \
   --dns-target NAS_IP \
   --npm-email NPM_ADMIN_EMAIL \
@@ -737,7 +747,7 @@ bash scripts/ops/add-all-proxy-dns-hosts.sh \
 ✅ Apply (writes/updates NPM proxy hosts):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/add-all-proxy-dns-hosts.sh \
   --dns-target NAS_IP \
   --npm-email NPM_ADMIN_EMAIL \
@@ -793,7 +803,7 @@ Nested Section: Step 7 -> 7C
 ▶️ Before you start:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 grep -E '^(COMPOSE_PROJECT_NAME|LAN_SUBNET|MACVLAN_SUBNET|PIHOLE_MACVLAN_IP|HOST_MACVLAN_IP)=' .env
 docker exec tailscale tailscale status
 ```
@@ -817,7 +827,7 @@ Optional helper (recommended):
 🔎 Preview (view-only, prints suggested command and DNS settings):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/tailscale-setup.sh
 ```
 
@@ -871,7 +881,7 @@ docker exec tailscale tailscale up --accept-dns=false --accept-routes=false --ad
 If remote access still fails after Tailscale setup, check NPM and container health again:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/container-health.sh
 docker logs --tail 80 npm
 ```
@@ -893,7 +903,7 @@ docker logs --tail 80 npm
 Nested Section: Step 8 -> 8A
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/vpn-leak-test.sh
 ```
 
@@ -921,7 +931,7 @@ Nested Section: Step 8 -> 8B
 Nested Section: Step 8 -> 8C
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/backup-verify.sh
 ```
 
@@ -935,26 +945,26 @@ Create the directories that Duplicati will use for backup sources and local back
 ```bash
 
 # Docker configs and compose files (should already exist, but ensure they do)
-mkdir -p /volume2/docker/config /volume2/docker/docker-compose/compose
+mkdir -p /volume1/docker/config /volume1/docker/docker-compose/compose
 
-# Media library (replace /volume1/docker-media/data/media with your actual MEDIA_ROOT if different)
-mkdir -p /volume1/docker-media/data/media
+# Media library (replace /volume2/docker-media/data/media with your actual MEDIA_ROOT if different)
+mkdir -p /volume2/docker-media/data/media
 
-# Photos library (replace /volume1/photos with your actual PHOTOS_ROOT if different)
-mkdir -p /volume1/photos
+# Photos library (replace /volume2/photos with your actual PHOTOS_ROOT if different)
+mkdir -p /volume2/photos
 
 # Local backup destination folder (replace if your BACKUP_ROOT is different)
-mkdir -p /volume1/nas-backup
+mkdir -p /volume2/nas-backup
 
 ```
 
 💡 Explanation:
 
-- `/volume2/docker/config` - contains all app configuration and state
-- `/volume2/docker/docker-compose/compose` - contains per-app compose YAML files  
-- `/volume1/photos` - your photos library root
-- `/volume1/docker-media/data/media` - your media library root
-- `/volume1/nas-backup` - default local backup destination folder (`BACKUP_ROOT`)
+- `/volume1/docker/config` - contains all app configuration and state
+- `/volume1/docker/docker-compose/compose` - contains per-app compose YAML files  
+- `/volume2/photos` - your photos library root
+- `/volume2/docker-media/data/media` - your media library root
+- `/volume2/nas-backup` - default local backup destination folder (`BACKUP_ROOT`)
 
 If you use different volumes or paths, adjust the commands above to match your setup from `.env`.
 
@@ -972,9 +982,9 @@ Inside the Duplicati container, `/volume1` and `/volume2` are mounted at the sam
 
 | Job | Source Paths |
 | --- | --- |
-| `docker-configs` | `/volume2/docker/config`, `/volume2/docker/docker-compose/compose`, `/volume2/docker/docker-compose/.env` |
-| `photos-library` | `/volume1/photos` (or your `PHOTOS_ROOT`) |
-| `media-library` | `/volume1/docker-media/data/media` (or your `MEDIA_ROOT` path) |
+| `docker-configs` | `/volume1/docker/config`, `/volume1/docker/docker-compose/compose`, `/volume1/docker/docker-compose/.env` |
+| `photos-library` | `/volume2/photos` (or your `PHOTOS_ROOT`) |
+| `media-library` | `/volume2/docker-media/data/media` (or your `MEDIA_ROOT` path) |
 
 🧭 How to add a job in Duplicati UI:
 
@@ -984,7 +994,7 @@ Inside the Duplicati container, `/volume1` and `/volume2` are mounted at the sam
 4. Choose your storage backend (S3, B2, Google Drive, etc.)
 5. Set the schedule (daily, weekly, etc.)
 6. Add source paths from the table above
-7. If you are saving locally on the NAS, choose a folder such as `/backups/docker-backup` or `/volume1/nas-backup/docker-backup`
+7. If you are saving locally on the NAS, choose a folder such as `/backups/docker-backup` or `/volume2/nas-backup/docker-backup`
 8. Run the backup test before saving
 
 

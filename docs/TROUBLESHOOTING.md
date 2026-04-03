@@ -25,7 +25,7 @@ Use this guide when something is broken and you need fast diagnosis and fixes.
 🧭 Start here first:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/container-health.sh
 docker ps --format "table {{.Names}}\t{{.Status}}"
 ```
@@ -52,7 +52,7 @@ bash scripts/ops/safe-recreate-container.sh <container-name>
 ip addr show macvlan-host
 ip route show dev macvlan-host
 sudo systemctl restart docker-macvlan-init
-cat /volume2/docker/docker-compose/macvlan-status.log
+cat /volume1/docker/docker-compose/macvlan-status.log
 ```
 
 ### Pi-hole recreate fails with "Address already in use"
@@ -67,7 +67,7 @@ ERROR: static IP conflict - pihole needs 172.20.0.10 on homelab_proxy
 💡 **Why this happens on existing deployments:** All services now have static `ipv4_address` assignments, so Docker can no longer steal IPs dynamically. However if your proxy network was created *before* these static IPs took effect, stale container endpoints from a previous run may still hold the addresses. The fix is a one-time network recreation:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 docker network rm homelab_proxy
 bash scripts/docker-compose-restart.sh
 ```
@@ -77,7 +77,7 @@ If `COMPOSE_PROJECT_NAME` is not `homelab`, replace `homelab_proxy` with `<COMPO
 ⚠️ **If the error is a macvlan IP conflict instead**, run:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 docker rm -f pihole 2>/dev/null || true
 sudo systemctl restart docker
 sudo systemctl restart docker-macvlan-init
@@ -105,7 +105,7 @@ Forward target must be NAS host networking address:
 ▶️ Use safe recreate (handles common Docker race conditions):
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/safe-recreate-container.sh npm
 ```
 
@@ -113,7 +113,7 @@ bash scripts/ops/safe-recreate-container.sh npm
 
 ```bash
 sudo systemctl restart docker
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/safe-recreate-container.sh npm
 ```
 
@@ -136,7 +136,7 @@ docker logs gluetun
 
 - `VPN_SERVICE_PROVIDER`
 - `VPN_TYPE`
-- `/volume2/docker/config/media/gluetun/wg0.conf` exists and has valid provider config
+- `/volume1/docker/config/media/gluetun/wg0.conf` exists and has valid provider config
 - `wg0.conf` matches your intended endpoint/profile
 
 ### qBittorrent WebUI says Unauthorized
@@ -144,7 +144,7 @@ docker logs gluetun
 ▶️ qBittorrent WebUI fix:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/fix-qbittorrent-webui.sh --restart
 ```
 
@@ -163,7 +163,7 @@ SABNZBD_HOST_WHITELIST=<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>
 LAN_SUBNET=<your-lan-cidr>
 PROXY_SUBNET=<your-docker-proxy-cidr>
 
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/fix-sabnzbd-hostname.sh --restart
 ```
 
@@ -182,7 +182,7 @@ This updates `host_whitelist` and `local_ranges` in `sabnzbd.ini` so SABnzbd acc
 ⚙️ If your LAN subnet is different from `.env`, pass it directly:
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 bash scripts/ops/fix-sabnzbd-hostname.sh --local-ranges 192.168.1.0/24 --restart
 ```
 
@@ -217,10 +217,10 @@ bash scripts/ops/fix-sabnzbd-hostname.sh --local-ranges 192.168.1.0/24 --restart
 ▶️ Fix while keeping existing Redis files:
 
 ```bash
-cd /volume2/docker/docker-compose
-sudo chown -R 999:999 /volume2/docker/config/media/immich/redis
-sudo find /volume2/docker/config/media/immich/redis -type d -exec chmod 755 {} +
-sudo find /volume2/docker/config/media/immich/redis -type f -exec chmod 640 {} +
+cd /volume1/docker/docker-compose
+sudo chown -R 999:999 /volume1/docker/config/media/immich/redis
+sudo find /volume1/docker/config/media/immich/redis -type d -exec chmod 755 {} +
+sudo find /volume1/docker/config/media/immich/redis -type f -exec chmod 640 {} +
 bash scripts/ops/safe-recreate-container.sh immich-redis
 docker logs --tail 100 immich-redis
 ```
@@ -228,11 +228,11 @@ docker logs --tail 100 immich-redis
 ▶️ If permissions are still broken, recreate only Redis cache data directory:
 
 ```bash
-cd /volume2/docker/docker-compose
-sudo mv /volume2/docker/config/media/immich/redis /volume2/docker/config/media/immich/redis.bak.$(date +%F-%H%M%S)
-sudo mkdir -p /volume2/docker/config/media/immich/redis
-sudo chown -R 999:999 /volume2/docker/config/media/immich/redis
-sudo chmod 755 /volume2/docker/config/media/immich/redis
+cd /volume1/docker/docker-compose
+sudo mv /volume1/docker/config/media/immich/redis /volume1/docker/config/media/immich/redis.bak.$(date +%F-%H%M%S)
+sudo mkdir -p /volume1/docker/config/media/immich/redis
+sudo chown -R 999:999 /volume1/docker/config/media/immich/redis
+sudo chmod 755 /volume1/docker/config/media/immich/redis
 bash scripts/ops/safe-recreate-container.sh immich-redis
 ```
 
@@ -246,7 +246,7 @@ bash scripts/ops/safe-recreate-container.sh immich-redis
 ⚠️ Use this only when you want to wipe Docker app state and rebuild without deleting media/photos/backups.
 
 ```bash
-cd /volume2/docker/docker-compose
+cd /volume1/docker/docker-compose
 sudo bash scripts/ops/fresh-install-reset.sh
 ```
 
