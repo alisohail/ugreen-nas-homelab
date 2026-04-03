@@ -5,7 +5,7 @@ set -euo pipefail
 # Default config path matches the volume mount in compose/media.yml:
 #   ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/qbittorrent:/config
 # The linuxserver image stores qBittorrent.conf at /config/qBittorrent/qBittorrent.conf
-DEFAULT_CONFIG_FILE="/volume2/docker/config/media/qbittorrent/qBittorrent/qBittorrent.conf"
+DEFAULT_CONFIG_FILE="/volume1/docker/config/media/qbittorrent/qBittorrent/qBittorrent.conf"
 CONFIG_FILE="$DEFAULT_CONFIG_FILE"
 RESTART=false
 STOP_FIRST=true
@@ -23,7 +23,7 @@ Usage:
 
 Options:
   --config-file PATH   Path to qBittorrent.conf on the host
-                       default: /volume2/docker/config/media/qbittorrent/qBittorrent/qBittorrent.conf
+                       default: /volume1/docker/config/media/qbittorrent/qBittorrent/qBittorrent.conf
   --no-stop            Skip the automatic container stop (use only if it is
                        already stopped — skipping this while running means your
                        changes will be overwritten when the container shuts down)

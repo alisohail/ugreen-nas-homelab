@@ -281,7 +281,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
 5. WebSocket is enabled by default for the HTML5 web interface (no additional configuration needed)
 6. Create backup job:
-   - **Source:** browse the mounted host paths directly, such as `/volume2/docker/config`, `/volume2/docker/docker-compose`, `/volume1/photos`, or `/volume1/docker-media/data/media`
+   - **Source:** browse the mounted host paths directly, such as `/volume1/docker/config`, `/volume1/docker/docker-compose`, `/volume2/photos`, or `/volume2/docker-media/data/media`
    - **Destination:** use `/backups/...`, `/volume1/...`, `/volume2/...`, or a remote target
 7. `/backups` is still the easiest default local destination because it maps to `${HHD_VOLUME_ROOT}${BACKUP_ROOT}` from `.env`
 8. Enable encryption and schedule nightly backups
@@ -293,21 +293,21 @@ Compose already wires Immich to Postgres and Redis on internal network.
 2. 🔎 Preview (view-only, prints planned monitors):
 
    ```bash
-   cd /volume2/docker/docker-compose
+   cd /volume1/docker/docker-compose
    bash scripts/ops/uptime-kuma-add-all-monitors.sh
    ```
 
 3. ✅ Apply (writes/updates monitors in Uptime Kuma):
 
    ```bash
-   cd /volume2/docker/docker-compose
+   cd /volume1/docker/docker-compose
    bash scripts/ops/uptime-kuma-add-all-monitors.sh \
      --kuma-username admin \
      --kuma-password 'YOUR_UPTIME_KUMA_PASSWORD' \
      --apply
    ```
 
-4. On first `--apply`, the script creates its own private Python environment under `/volume2/docker/docker-compose/.script-venvs/uptime-kuma-add-all-monitors` and installs the API helper there.
+4. On first `--apply`, the script creates its own private Python environment under `/volume1/docker/docker-compose/.script-venvs/uptime-kuma-add-all-monitors` and installs the API helper there.
 
    This avoids changing UGOS system packages.
 
@@ -317,7 +317,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
 
     - **Use dependency-free dry-run mode** to print the exact monitor URLs, then create them manually in the Uptime Kuma web UI:
      ```bash
-     cd /volume2/docker/docker-compose
+     cd /volume1/docker/docker-compose
      bash scripts/ops/uptime-kuma-add-all-monitors.sh
      ```
 
@@ -341,14 +341,14 @@ Compose already wires Immich to Postgres and Redis on internal network.
 3. ✅ Validate config:
 
    ```bash
-   cd /volume2/docker/docker-compose
+   cd /volume1/docker/docker-compose
    bash scripts/compose.validate.sh
    ```
 
 4. ▶️ Start or recreate Diun safely:
 
    ```bash
-   cd /volume2/docker/docker-compose
+   cd /volume1/docker/docker-compose
    bash scripts/ops/safe-recreate-container.sh diun
    ```
 
@@ -370,9 +370,9 @@ Compose already wires Immich to Postgres and Redis on internal network.
 3. ⚙️ Configure trusted proxy for NPM:
 
    ```bash
-   cd /volume2/docker/docker-compose
+   cd /volume1/docker/docker-compose
    bash scripts/ops/fix-homeassistant-proxy.sh \
-       --config-file /volume2/docker/config/homeassistant/configuration.yaml \
+       --config-file /volume1/docker/config/homeassistant/configuration.yaml \
      --proxies 172.20.0.11 \
      --restart
    ```
