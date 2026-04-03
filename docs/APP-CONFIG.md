@@ -17,6 +17,7 @@ Your stack is running. This guide walks through configuring each app so everythi
    - [5A. Jellyfin Extended Guide](#5a-jellyfin-extended-guide)
 6. [qBittorrent](#6-qbittorrent)
 7. [SABnzbd (Optional)](#7-sabnzbd-optional)
+   - [7A. SABnzbd Extended Guide](#7a-sabnzbd-extended-guide)
 8. [Sonarr](#8-sonarr)
 9. [Radarr](#9-radarr)
 10. [Prowlarr](#10-prowlarr)
@@ -150,6 +151,12 @@ bash scripts/ops/vpn-leak-test.sh
 4. Copy API key (Config -> General).
 
 ⚠️ Do not use relative paths in SABnzbd folders.
+
+### 7A. SABnzbd Extended Guide
+
+For hardening and advanced tuning (TRaSH-style settings, host whitelist, local ranges, and validation), use:
+
+- [APP-CONFIG-SABNZBD-EXTENDED.md](APP-CONFIG-SABNZBD-EXTENDED.md)
 
 
 
