@@ -784,7 +784,7 @@ Forwarding rules:
 | qBittorrent | `gluetun` | `8085` |
 | SABnzbd | `gluetun` | `8080` |
 | Jellyfin | `jellyfin` | `8096` |
-| Overseerr | `seerr` | `5055` |
+| Seerr | `seerr` | `5055` |
 | Immich | `immich-server` | `2283` |
 | Home Assistant | `NAS_IP` | `8123` |
 
@@ -1022,7 +1022,7 @@ Use the dedicated guide:
 4. Sonarr
 5. Radarr
 6. Prowlarr
-7. Overseerr
+7. Seerr
 8. Bazarr
 9. Immich
 10. Utility apps

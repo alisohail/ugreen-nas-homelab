@@ -2,7 +2,7 @@
 # media.yml — ARR media stack: VPN, downloaders, indexers, media server.
 #
 # Includes: Gluetun (VPN), qBittorrent, SABnzbd, Prowlarr, Flaresolverr,
-#           Sonarr, Radarr, Jellyfin, Overseerr, Bazarr, Recyclarr
+#           Sonarr, Radarr, Jellyfin, Seerr, Bazarr, Recyclarr
 #
 # Requires core.yml (Pi-hole must be healthy before Gluetun starts).
 # Combine with base.yml + core.yml:
@@ -224,6 +224,8 @@ services:
       - "${JELLYFIN_PORT}:8096"
       - "7359:7359/udp"
       - "1900:1900/udp"
+    group_add:
+      - "${JELLYFIN_RENDER_GROUP_ID:-0}"  # Find ID: getent group render | cut -d: -f3
     networks:
       proxy:
         ipv4_address: ${JELLYFIN_PROXY_IP:-172.20.0.4}
@@ -237,10 +239,10 @@ services:
     logging: *default-logging
 
   # ---------------------------------------------------------------------------
-  # Overseerr — Media request management for Jellyfin.
+  # Seerr — Media request management for Jellyfin.
   # ---------------------------------------------------------------------------
   seerr:
-    image: sctx/overseerr:${OVERSEERR_IMAGE_TAG:-latest}
+    image: ghcr.io/seerr-team/seerr:${SEERR_IMAGE_TAG:-v3.1.0}
     container_name: seerr
     depends_on:
       gluetun:
