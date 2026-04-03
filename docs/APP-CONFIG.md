@@ -152,7 +152,7 @@ For advanced tuning (TRaSH-style settings, local auth bypass, VueTorrent, and VP
 
 ## 7. SABnzbd (Optional)
 
-1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
+1. Access: via your NPM proxied hostname only (recommended, for example `https://<SUBDOMAIN_SABNZBD>.<DOMAIN_NAME>`). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Run setup wizard with your provider credentials.
 3. Set absolute folders:
    - Temporary Download Folder -> /data/usenet/incomplete
@@ -173,7 +173,7 @@ For hardening and advanced tuning (TRaSH-style settings, host whitelist, local r
 
 ## 8. Sonarr
 
-1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
+1. Access: via your NPM proxied hostname only (recommended, for example `https://<SUBDOMAIN_SONARR>.<DOMAIN_NAME>`). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Create admin user if prompted.
 3. Add Root Folder:
    - Settings -> Media Management -> Root Folders -> `/data/media/tv`
@@ -236,7 +236,7 @@ Prefixed Range
 
 ## 9. Radarr
 
-1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
+1. Access: via your NPM proxied hostname only (recommended, for example `https://<SUBDOMAIN_RADARR>.<DOMAIN_NAME>`). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Create admin user if prompted.
 3. Add Root Folder:
    - /data/media/movies
@@ -252,7 +252,7 @@ Prefixed Range
 
 ## 10. Prowlarr
 
-1. Access: via your NPM proxied hostname only (recommended). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
+1. Access: via your NPM proxied hostname only (recommended, for example `https://<SUBDOMAIN_PROWLARR>.<DOMAIN_NAME>`). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Add indexers (torrent and optional usenet).
 3. Add FlareSolverr:
    - URL: http://localhost:8191
