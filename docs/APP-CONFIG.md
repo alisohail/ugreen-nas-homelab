@@ -389,6 +389,7 @@ Prefixed Range
    - Go to `Settings -> Services -> Add Radarr`.
    - Hostname: `gluetun`
    - Port: `7878`
+   = Choos as default
    - Choose your default quality profile
    - Choose your default root folder
    - Optional External URL: `https://<SUBDOMAIN_RADARR>.<DOMAIN_NAME>`
@@ -397,6 +398,7 @@ Prefixed Range
    - Go to `Settings -> Services -> Add Sonarr`.
    - Hostname: `gluetun`
    - Port: `8989`
+   = Choos as default
    - Choose your default quality profile
    - Choose your default root folder
    - Optional External URL: `https://<SUBDOMAIN_SONARR>.<DOMAIN_NAME>`
@@ -421,23 +423,42 @@ Prefixed Range
    - Choose the authentication mode you want, then save.
 3. Add Sonarr:
    - Go to `Settings -> Sonarr`.
-   - URL: `http://gluetun:8989`
+   - Address: `gluetun`
+   - Port: `8989`
    - API key: from Sonarr -> `Settings -> General -> Security`
    - Test, then save.
 4. Add Radarr:
    - Go to `Settings -> Radarr`.
-   - URL: `http://gluetun:7878`
+   - Address: `gluetun`
+   - Port: `7878`
    - API key: from Radarr -> `Settings -> General -> Security`
    - Test, then save.
 5. Add subtitle providers:
    - Go to `Settings -> Providers`.
    - Add your provider accounts and test each one before saving.
-6. Optionally enable subtitle synchronization:
-   - Go to `Settings -> Subtitles -> Subtitle Synchronization`.
-   - Enable Subtitle Synchronization.
-   - This helps fix subtitles that are slightly out of sync.
-7. Why `gluetun` is correct here:
-   - Sonarr and Radarr run in Gluetun's network namespace in this stack, so Bazarr reaches them through the `gluetun` hostname.
+      - OpenSubtitles.com (needs registration)
+      - Addic7ed (needs registration)
+      - Embedded Subtitles (free)
+      - Gestdown (free)
+      - Supersubtitles (free)
+      - TVSubtitles (free)
+      - YIFY Subtitles (free)
+
+6. Recommended baseline settings (Bazarr v1.5.6):
+   - Go to `Settings -> Subtitles`.
+   - Subtitle Folder: `AlongSide Media File`
+   - Upgrade Previously Downloaded Subtitles: `On`
+   - Upgrade Manually Downloaded Subtitles: `Off` (safer for manually curated subs)
+   - Treat Embedded Subtitles as Downloaded: `On`
+   - Encode Subtitles To UTF-8: `On`
+   - In `Audio Synchronization / Alignment`:
+     - Automatic Subtitles Audio Synchronization: `On`
+     - Max Offset Seconds: `60`
+     - Do Not Fix Framerate Mismatch: `Off`
+     - Golden-Section Search: `Off` (turn on only if you still get persistent drift)
+     - Series Score Threshold For Audio Sync: `On` (keep default slider unless needed)
+     - Movies Score Threshold For Audio Sync: `On` (keep default slider unless needed)
+   - Why this set is safe: it fixes most small timing issues while avoiding aggressive re-sync behavior.
 
 
 ---
@@ -595,6 +616,69 @@ Compose already wires Immich to Postgres and Redis on internal network.
    - watches all containers by default
    - includes stopped containers
    - runs on a recurring cron schedule (once per day at 00:00)
+
+### Recyclarr
+
+1. What Recyclarr does:
+   - Syncs Sonarr and Radarr quality definitions, profiles, and custom formats from TRaSH Guides.
+2. In this stack, Recyclarr uses this live config folder:
+   - `/volume1/docker/config/media/recyclarr`
+3. Keep your example template in helper folder (recommended):
+   - [compose/helper/recyclarr.yml.example](../compose/helper/recyclarr.yml.example)
+4. Copy template into the live config location:
+
+   ```bash
+   cd /volume1/docker/docker-compose
+   mkdir -p /volume1/docker/config/media/recyclarr
+   cp compose/helper/recyclarr.yml.example /volume1/docker/config/media/recyclarr/recyclarr.yml
+   ```
+
+5. Get API keys from:
+   - Sonarr -> `Settings -> General -> Security -> API Key`
+   - Radarr -> `Settings -> General -> Security -> API Key`
+6. Replace placeholder keys in the live config file:
+
+   ```bash
+   nano /volume1/docker/config/media/recyclarr/recyclarr.yml
+   ```
+
+   Find and replace:
+   - `REPLACE_WITH_SONARR_API_KEY` -> your real Sonarr API key
+   - `REPLACE_WITH_RADARR_API_KEY` -> your real Radarr API key
+
+7. Recreate Recyclarr safely:
+
+   ```bash
+   cd /volume1/docker/docker-compose
+   bash scripts/ops/safe-recreate-container.sh recyclarr
+   ```
+
+8. Run first sync manually:
+
+   ```bash
+   docker exec -it recyclarr recyclarr sync
+   ```
+
+9. Verify results:
+   - In Sonarr and Radarr, open `Settings -> Profiles` and `Settings -> Custom Formats`.
+   - You should see TRaSH-style profiles and custom formats created or updated.
+10. Useful commands:
+
+   ```bash
+   # Validate config file syntax and templates
+   docker exec -it recyclarr recyclarr config list
+
+   # Dry-run style preview (prints planned changes)
+   docker exec -it recyclarr recyclarr sync --preview
+
+   # Show recent logs
+   docker logs --tail 150 recyclarr
+   ```
+
+11. Beginner-safe notes:
+   - Start with the basic template first.
+   - Run one manual sync and verify Sonarr/Radarr look correct.
+   - Only then add custom overrides.
 
 ### Home Assistant
 
