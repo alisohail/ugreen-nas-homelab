@@ -224,6 +224,9 @@ services:
       - "${JELLYFIN_PORT}:8096"
       - "7359:7359/udp"
       - "1900:1900/udp"
+    # Hardware transcoding (Intel Quick Sync)
+    devices:
+      - /dev/dri:/dev/dri
     group_add:
       - "${JELLYFIN_RENDER_GROUP_ID:-0}"  # Find ID: getent group render | cut -d: -f3
     networks:
