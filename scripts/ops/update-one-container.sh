@@ -100,7 +100,8 @@ env_key_for_container() {
     qbittorrent) echo "QBITTORRENT_IMAGE_TAG" ;;
     sabnzbd) echo "SABNZBD_IMAGE_TAG" ;;
     prowlarr) echo "PROWLARR_IMAGE_TAG" ;;
-    flaresolverr) echo "FLARESOLVERR_IMAGE_TAG" ;;
+    byparr) echo "BYPARR_IMAGE_TAG" ;;
+    flaresolverr) echo "BYPARR_IMAGE_TAG" ;;
     sonarr) echo "SONARR_IMAGE_TAG" ;;
     radarr) echo "RADARR_IMAGE_TAG" ;;
     jellyfin) echo "JELLYFIN_IMAGE_TAG" ;;
@@ -147,7 +148,7 @@ require_file "$ENV_FILE"
 ENV_KEY="$(env_key_for_container "$CONTAINER_NAME")"
 if [ -z "$ENV_KEY" ]; then
   echo "ERROR: unsupported container '$CONTAINER_NAME'"
-  echo "Supported containers: pihole npm tailscale portainer deunhealth gluetun qbittorrent sabnzbd prowlarr flaresolverr sonarr radarr jellyfin seerr bazarr recyclarr immich-postgres immich-redis immich-server homeassistant duplicati uptime-kuma diun"
+  echo "Supported containers: pihole npm tailscale portainer deunhealth gluetun qbittorrent sabnzbd prowlarr byparr flaresolverr sonarr radarr jellyfin seerr bazarr recyclarr immich-postgres immich-redis immich-server homeassistant duplicati uptime-kuma diun"
   exit 1
 fi
 

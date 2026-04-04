@@ -111,7 +111,7 @@ flowchart LR
 		sonarr[Sonarr]
 		radarr[Radarr]
 		prowlarr[Prowlarr]
-		flaresolverr[Flaresolverr]
+		byparr[Byparr]
 	end
 
 	subgraph MacvlanNet[macvlan network]
@@ -132,7 +132,7 @@ flowchart LR
 	sonarr -->|network_mode: service:gluetun| gluetun
 	radarr -->|network_mode: service:gluetun| gluetun
 	prowlarr -->|network_mode: service:gluetun| gluetun
-	flaresolverr -->|network_mode: service:gluetun| gluetun
+	byparr -->|network_mode: service:gluetun| gluetun
 
 	npm --> jellyfin
 	npm --> seerr

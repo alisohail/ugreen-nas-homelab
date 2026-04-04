@@ -1,7 +1,7 @@
 ###############################################################################
 # media.yml — ARR media stack: VPN, downloaders, indexers, media server.
 #
-# Includes: Gluetun (VPN), qBittorrent, SABnzbd, Prowlarr, Flaresolverr,
+# Includes: Gluetun (VPN), qBittorrent, SABnzbd, Prowlarr, Byparr,
 #           Sonarr, Radarr, Jellyfin, Seerr, Bazarr, Recyclarr
 #
 # Requires core.yml (Pi-hole must be healthy before Gluetun starts).
@@ -12,7 +12,7 @@
 #     -f compose/media.yml \
 #     up -d
 #
-# All download clients (qBittorrent, SABnzbd, Prowlarr, Flaresolverr, Sonarr,
+# All download clients (qBittorrent, SABnzbd, Prowlarr, Byparr, Sonarr,
 # Radarr) use network_mode: service:gluetun — they share Gluetun's network
 # namespace so all their traffic exits through the VPN tunnel.
 #
@@ -150,16 +150,18 @@ services:
       - deunhealth.restart.on.unhealthy=true
 
   # ---------------------------------------------------------------------------
-  # Flaresolverr — Cloudflare bypass proxy for Prowlarr (inside Gluetun).
+  # Byparr — Cloudflare bypass proxy for Prowlarr (inside Gluetun).
   # ---------------------------------------------------------------------------
-  flaresolverr:
-    image: ghcr.io/flaresolverr/flaresolverr:${FLARESOLVERR_IMAGE_TAG:-latest}
-    container_name: flaresolverr
+  byparr:
+    image: ghcr.io/thephaseless/byparr:${BYPARR_IMAGE_TAG:-latest}
+    container_name: byparr
     network_mode: 'service:gluetun'
     depends_on:
       gluetun:
         condition: service_healthy
     environment:
+      - HOST=0.0.0.0
+      - PORT=${BYPARR_PORT:-8191}
       - LOG_LEVEL=info
       - TZ=${TZ}
     labels:
