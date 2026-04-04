@@ -659,6 +659,15 @@ Compose already wires Immich to Postgres and Redis on internal network.
    docker exec -it recyclarr recyclarr sync
    ```
 
+   If you get an error like `Unable to find include template ...`, your config is using old include-template IDs.
+   Quick fix (recommended): regenerate from official v8 templates, then re-add your API keys:
+
+   ```bash
+   docker exec -it recyclarr recyclarr config create -t remux-web-1080p -t web-1080p -f
+   ```
+
+   Then edit the generated files under `/config/configs/` in the container (mapped to `/volume1/docker/config/media/recyclarr/configs/` on host), set `base_url` and `api_key`, and run sync again.
+
 9. Verify results:
    - In Sonarr and Radarr, open `Settings -> Profiles` and `Settings -> Custom Formats`.
    - You should see TRaSH-style profiles and custom formats created or updated.
