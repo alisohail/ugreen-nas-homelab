@@ -341,10 +341,11 @@ Prefixed Range
 
 1. Access: via your NPM proxied hostname only (recommended, for example `https://<SUBDOMAIN_PROWLARR>.<DOMAIN_NAME>`). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
 2. Create admin user if prompted.
-3. Add FlareSolverr if one of your torrent indexers needs it:
+3. Add Byparr if one of your torrent indexers needs Cloudflare bypass support:
+   - In Prowlarr, use the FlareSolverr integration type (Byparr is FlareSolverr-compatible).
    - Go to `Settings -> Indexers -> Add FlareSolverr`.
    - URL: `http://localhost:8191`
-   - Tag: `flaresolverr` if you want to target only protected sites with it
+   - Tag: `byparr` if you want to target only protected sites with it
    - Test, then save.
 4. Add torrent indexers:
    - Go to `Indexers -> Add Indexer`.
@@ -368,7 +369,7 @@ Prefixed Range
 8. Run Sync App Indexers.
    - This pushes your configured indexers from Prowlarr into Sonarr and Radarr.
 9. Why `localhost` is correct here:
-   - Prowlarr, Sonarr, Radarr, and FlareSolverr all share Gluetun's network namespace in this stack, so they reach each other on localhost ports.
+   - Prowlarr, Sonarr, Radarr, and Byparr all share Gluetun's network namespace in this stack, so they reach each other on localhost ports.
 
 
 ---
