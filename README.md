@@ -174,7 +174,7 @@ flowchart LR
 | Stack | Purpose | Services |
 | --- | --- | --- |
 | `compose/core.yml` | Core infrastructure | Pi-hole, NPM, Tailscale, Portainer, Deunhealth |
-| `compose/media.yml` | Media management | Gluetun, qBittorrent, SABnzbd, Sonarr, Radarr, Prowlarr, Bazarr, Jellyfin, Seerr |
+| `compose/media.yml` | Media management | Gluetun, qBittorrent, qBitrr, SABnzbd, Sonarr, Radarr, Prowlarr, Bazarr, Jellyfin, Seerr |
 | `compose/photo.yml` | Photo library | Immich, Postgres, Redis, Machine Learning |
 | `compose/utility.yml` | Monitoring & backup | Home Assistant, Duplicati, Uptime Kuma, Diun |
 

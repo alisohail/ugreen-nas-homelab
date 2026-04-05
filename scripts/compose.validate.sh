@@ -337,6 +337,7 @@ run_preflight_checks() {
   local radarr_subdomain="${SUBDOMAIN_RADARR:-radarr}"
   local prowlarr_subdomain="${SUBDOMAIN_PROWLARR:-prowlarr}"
   local qbittorrent_subdomain="${SUBDOMAIN_QBITTORRENT:-qbittorrent}"
+  local qbitrr_subdomain="${SUBDOMAIN_QBITRR:-qbitrr}"
   local sabnzbd_subdomain="${SUBDOMAIN_SABNZBD:-sabnzbd}"
   local overseerr_subdomain="${SUBDOMAIN_OVERSEERR:-overseerr}"
   local bazarr_subdomain="${SUBDOMAIN_BAZARR:-bazarr}"
@@ -353,6 +354,7 @@ run_preflight_checks() {
   validate_host_prefix_var SUBDOMAIN_RADARR "$radarr_subdomain"
   validate_host_prefix_var SUBDOMAIN_PROWLARR "$prowlarr_subdomain"
   validate_host_prefix_var SUBDOMAIN_QBITTORRENT "$qbittorrent_subdomain"
+  validate_host_prefix_var SUBDOMAIN_QBITRR "$qbitrr_subdomain"
   validate_host_prefix_var SUBDOMAIN_SABNZBD "$sabnzbd_subdomain"
   validate_host_prefix_var SUBDOMAIN_OVERSEERR "$overseerr_subdomain"
   validate_host_prefix_var SUBDOMAIN_BAZARR "$bazarr_subdomain"
@@ -370,6 +372,7 @@ run_preflight_checks() {
     "$radarr_subdomain" \
     "$prowlarr_subdomain" \
     "$qbittorrent_subdomain" \
+    "$qbitrr_subdomain" \
     "$sabnzbd_subdomain" \
     "$overseerr_subdomain" \
     "$bazarr_subdomain" \
