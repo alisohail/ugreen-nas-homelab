@@ -118,6 +118,9 @@ services:
       gluetun:
         condition: service_healthy
         restart: true
+      qbittorrent:
+        condition: service_started
+        restart: true
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
