@@ -17,6 +17,7 @@ Your stack is running. This guide walks through configuring each app so everythi
    - [5A. Jellyfin Extended Guide](#5a-jellyfin-extended-guide)
 6. [qBittorrent](#6-qbittorrent)
    - [6A. qBittorrent Extended Guide](#6a-qbittorrent-extended-guide)
+   - [6B. qBitrr (Optional, Recommended)](#6b-qbitrr-optional-recommended)
 7. [SABnzbd (Optional)](#7-sabnzbd-optional)
    - [7A. SABnzbd Extended Guide](#7a-sabnzbd-extended-guide)
 8. [Sonarr](#8-sonarr)
@@ -145,6 +146,56 @@ bash scripts/ops/vpn-leak-test.sh
 For advanced tuning (TRaSH-style settings, local auth bypass, VueTorrent, and VPN validation), use:
 
 - [APP-CONFIG-QBITTORRENT-EXTENDED.md](APP-CONFIG-QBITTORRENT-EXTENDED.md)
+
+### 6B. qBitrr (Optional, Recommended)
+
+qBitrr helps automate recovery for stalled torrents and can improve completion quality by triggering better alternative grabs through your *arr apps.
+
+1. Access qBitrr: via your NPM proxied hostname only (recommended, for example `https://<SUBDOMAIN_QBITRR>.<DOMAIN_NAME>`). Direct LAN access is not available because this UI is intentionally kept behind Gluetun.
+2. On first start, qBitrr creates `config.toml` in:
+   - `${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/qbitrr/config.toml`
+   - With default `.env` values, this is `/volume1/docker/config/media/qbitrr/config.toml`
+   - Starter template in this repo: `compose/helper/qbitrr.config.toml.example`
+3. Open the file and set core endpoints for this stack:
+   - qBittorrent host: `localhost`
+   - qBittorrent port: `8085`
+   - Sonarr host: `localhost`, port: `8989`
+   - Radarr host: `localhost`, port: `7878`
+   - Completed folder: `/completed_downloads`
+4. Fast setup method (recommended):
+
+```bash
+cp compose/helper/qbitrr.config.toml.example /volume1/docker/config/media/qbitrr/config.toml
+```
+
+If you changed `SSD_VOLUME_ROOT` or `CONFIG_ROOT` in `.env`, use your resolved path instead of `/volume1/docker/config`.
+
+5. Edit `config.toml` and replace all `CHANGE_ME_*` values with your real credentials/API keys.
+    - Required keys to modify before qBitrr can work:
+       - `[qBit] UserName`
+       - `[qBit] Password`
+       - `[Radarr-Movies] APIKey`
+       - `[Sonarr-TV] APIKey`
+    - Usually also reviewed/adjusted:
+       - `[qBit] Host` and `Port` (should be `http://localhost` and `8085` in this stack)
+       - `[Radarr-Movies] URI` and `Category` (should match Radarr + qB category)
+       - `[Sonarr-TV] URI` and `Category` (should match Sonarr + qB category)
+       - `[Settings] CompletedDownloadFolder` (should stay `/completed_downloads` in this stack)
+6. Add your API keys from Sonarr/Radarr/Prowlarr as requested by qBitrr docs.
+7. Save the config and restart the container:
+
+```bash
+docker restart qbitrr
+```
+
+8. Open qBitrr UI and confirm it can connect to qBittorrent and your *arr apps.
+
+💡 Why these `localhost` values work:
+- qBitrr, qBittorrent, Sonarr, and Radarr all share Gluetun's network namespace in this stack.
+- That means they can reach each other over loopback addresses instead of cross-container DNS.
+
+For full config options (tracker tuning, search behavior, and seeding rules), use the official docs:
+- https://feramance.github.io/qBitrr/configuration/
 
 
 

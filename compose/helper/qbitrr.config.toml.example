@@ -1,0 +1,162 @@
+# qBitrr starter config for this homelab stack.
+#
+# Goal:
+# - Handle stalled torrents automatically
+# - Trigger re-search for better alternatives
+# - Keep useful seeding behavior
+#
+# Copy this file to your bind-mounted qBitrr config path:
+#   ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/qbitrr/config.toml
+# With default .env values, that resolves to:
+#   /volume1/docker/config/media/qbitrr/config.toml
+#
+# Then replace CHANGE_ME values and restart qbitrr.
+
+[Settings]
+ConsoleLevel = "INFO"
+Logging = true
+CompletedDownloadFolder = "/completed_downloads"
+# Keep at least this much free space in the download volume.
+FreeSpace = "30G"
+FreeSpaceFolder = "/completed_downloads"
+AutoPauseResume = true
+NoInternetSleepTimer = 30
+LoopSleepTimer = 15
+# Delay between individual search commands. Helps avoid API spam.
+SearchLoopDelay = 5
+FailedCategory = "failed"
+RecheckCategory = "recheck"
+
+[WebUI]
+Host = "0.0.0.0"
+Port = 6969
+# Optional: set a random long token to protect API/UI bearer auth.
+Token = ""
+AuthDisabled = true
+BehindHttpsProxy = true
+LocalAuthEnabled = false
+
+[qBit]
+Disabled = false
+Host = "http://localhost"
+Port = 8085
+UserName = "CHANGE_ME_QBIT_USER"
+Password = "CHANGE_ME_QBIT_PASSWORD"
+ManagedCategories = ["tv", "movies"]
+
+[qBit.CategorySeeding]
+DownloadRateLimitPerTorrent = -1
+UploadRateLimitPerTorrent = -1
+# Seed enough to improve swarm health without keeping forever.
+MaxUploadRatio = 3.0
+MaxSeedingTime = 86400
+# 3 = remove when ratio OR seeding time is met.
+RemoveTorrent = 3
+
+[Radarr-Movies]
+Managed = true
+URI = "http://localhost:7878"
+APIKey = "CHANGE_ME_RADARR_API_KEY"
+Category = "movies"
+ReSearch = true
+importMode = "Auto"
+RssSyncTimer = 5
+RefreshDownloadsTimer = 5
+
+[Radarr-Movies.EntrySearch]
+SearchMissing = true
+Unmonitored = false
+SearchLimit = 5
+SearchByYear = true
+SearchInReverse = false
+SearchRequestsEvery = 300
+# Enable better upgrades over time.
+DoUpgradeSearch = true
+QualityUnmetSearch = true
+CustomFormatUnmetSearch = false
+ForceMinimumCustomFormat = false
+SearchAgainOnSearchCompletion = true
+UseTempForMissing = false
+KeepTempProfile = false
+QualityProfileMappings = {}
+
+[Radarr-Movies.Torrent]
+CaseSensitiveMatches = false
+IgnoreTorrentsYoungerThan = 180
+# 24h ETA cap before considering replacement/removal logic.
+MaximumETA = 86400
+MaximumDeletablePercentage = 0.99
+DoNotRemoveSlow = true
+# Stalled handling: wait this many minutes, then process as stalled.
+StalledDelay = 30
+# Re-search before removing stalled torrent.
+ReSearchStalled = true
+Trackers = []
+
+[Radarr-Movies.Torrent.SeedingMode]
+DownloadRateLimitPerTorrent = -1
+UploadRateLimitPerTorrent = -1
+MaxUploadRatio = 3.0
+MaxSeedingTime = 86400
+RemoveTorrent = 3
+RemoveDeadTrackers = false
+RemoveTrackerWithMessage = [
+  "skipping tracker announce (unreachable)",
+  "No such host is known",
+  "unsupported URL protocol",
+  "info hash is not authorized with this tracker"
+]
+
+[Sonarr-TV]
+Managed = true
+URI = "http://localhost:8989"
+APIKey = "CHANGE_ME_SONARR_API_KEY"
+Category = "tv"
+ReSearch = true
+importMode = "Auto"
+RssSyncTimer = 5
+RefreshDownloadsTimer = 5
+
+[Sonarr-TV.EntrySearch]
+SearchMissing = true
+AlsoSearchSpecials = false
+Unmonitored = false
+SearchLimit = 5
+SearchByYear = true
+SearchInReverse = false
+SearchRequestsEvery = 300
+DoUpgradeSearch = true
+QualityUnmetSearch = true
+CustomFormatUnmetSearch = false
+ForceMinimumCustomFormat = false
+SearchAgainOnSearchCompletion = true
+UseTempForMissing = false
+KeepTempProfile = false
+QualityProfileMappings = {}
+SearchBySeries = "smart"
+PrioritizeTodaysReleases = true
+
+[Sonarr-TV.Torrent]
+CaseSensitiveMatches = false
+IgnoreTorrentsYoungerThan = 180
+# 48h ETA cap gives TV packs more time than movies.
+MaximumETA = 172800
+MaximumDeletablePercentage = 0.99
+DoNotRemoveSlow = true
+StalledDelay = 30
+ReSearchStalled = true
+Trackers = []
+
+[Sonarr-TV.Torrent.SeedingMode]
+DownloadRateLimitPerTorrent = -1
+UploadRateLimitPerTorrent = -1
+MaxUploadRatio = 3.0
+MaxSeedingTime = 86400
+RemoveTorrent = 3
+RemoveDeadTrackers = false
+RemoveTrackerWithMessage = [
+  "skipping tracker announce (unreachable)",
+  "No such host is known",
+  "unsupported URL protocol",
+  "info hash is not authorized with this tracker"
+]

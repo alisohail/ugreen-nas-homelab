@@ -1,7 +1,7 @@
 ###############################################################################
 # media.yml — ARR media stack: VPN, downloaders, indexers, media server.
 #
-# Includes: Gluetun (VPN), qBittorrent, SABnzbd, Prowlarr, Byparr,
+# Includes: Gluetun (VPN), qBittorrent, qBitrr, SABnzbd, Prowlarr, Byparr,
 #           Sonarr, Radarr, Jellyfin, Seerr, Bazarr, Recyclarr
 #
 # Requires core.yml (Pi-hole must be healthy before Gluetun starts).
@@ -12,8 +12,8 @@
 #     -f compose/media.yml \
 #     up -d
 #
-# All download clients (qBittorrent, SABnzbd, Prowlarr, Byparr, Sonarr,
-# Radarr) use network_mode: service:gluetun — they share Gluetun's network
+# All download clients (qBittorrent, qBitrr, SABnzbd, Prowlarr, Byparr,
+# Sonarr, Radarr) use network_mode: service:gluetun — they share Gluetun's network
 # namespace so all their traffic exits through the VPN tunnel.
 #
 # To add a new VPN-tunnelled service: set network_mode: 'service:gluetun'
@@ -57,7 +57,7 @@ services:
       - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER:-custom}
       - VPN_TYPE=${VPN_TYPE:-wireguard}
       - DNS_ADDRESS=${PIHOLE_PROXY_IP}
-      - FIREWALL_INPUT_PORTS=8989,7878,9696,8085,8080
+      - FIREWALL_INPUT_PORTS=8989,7878,9696,8085,8080,6969
       - FIREWALL_OUTBOUND_SUBNETS=${LAN_SUBNET},${PROXY_SUBNET}
       - DOT=off
     ports:
@@ -66,6 +66,7 @@ services:
       - "127.0.0.1:${PROWLARR_PORT}:9696"
       - "127.0.0.1:${TORRENT_PORT}:8085"
       - "127.0.0.1:${SABNZBD_PORT}:8080"
+      - "127.0.0.1:${QBITRR_PORT}:6969"
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/gluetun:/gluetun
       - type: bind
@@ -98,6 +99,32 @@ services:
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/qbittorrent:/config
       - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}:/data
+    restart: unless-stopped
+    logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+
+  # ---------------------------------------------------------------------------
+  # qBitrr - Download health automation for qBittorrent + *arr.
+  # Detects stalled torrents and can trigger alternative search/import actions.
+  # Runs inside Gluetun's network namespace and exposes UI via Gluetun port 6969.
+  # ---------------------------------------------------------------------------
+  qbitrr:
+    image: feramance/qbitrr:${QBITRR_IMAGE_TAG:-latest}
+    container_name: qbitrr
+    tty: true
+    network_mode: 'service:gluetun'
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/qbitrr:/config
+      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}/torrents:/completed_downloads:rw
     restart: unless-stopped
     logging: *default-logging
     labels:

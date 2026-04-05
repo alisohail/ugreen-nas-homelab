@@ -223,6 +223,7 @@ SUBDOMAIN_SONARR="${SUBDOMAIN_SONARR:-sonarr.download}"
 SUBDOMAIN_RADARR="${SUBDOMAIN_RADARR:-radarr.download}"
 SUBDOMAIN_PROWLARR="${SUBDOMAIN_PROWLARR:-prowlarr.download}"
 SUBDOMAIN_QBITTORRENT="${SUBDOMAIN_QBITTORRENT:-qbittorrent.download}"
+SUBDOMAIN_QBITRR="${SUBDOMAIN_QBITRR:-qbitrr.download}"
 SUBDOMAIN_SABNZBD="${SUBDOMAIN_SABNZBD:-sabnzbd.download}"
 SUBDOMAIN_OVERSEERR="${SUBDOMAIN_OVERSEERR:-overseerr}"
 SUBDOMAIN_BAZARR="${SUBDOMAIN_BAZARR:-bazarr.download}"
@@ -257,6 +258,7 @@ MONITORS_JSON=$(cat <<EOF
   {"name":"Radarr","url":"${SCHEME}://$(fqdn "$SUBDOMAIN_RADARR")","group":"Downloads"},
   {"name":"Prowlarr","url":"${SCHEME}://$(fqdn "$SUBDOMAIN_PROWLARR")","group":"Downloads"},
   {"name":"qBittorrent","url":"${SCHEME}://$(fqdn "$SUBDOMAIN_QBITTORRENT")","group":"Downloads"},
+  {"name":"qBitrr","url":"${SCHEME}://$(fqdn "$SUBDOMAIN_QBITRR")","group":"Downloads"},
   {"name":"SABnzbd","url":"${SCHEME}://$(fqdn "$SUBDOMAIN_SABNZBD")","group":"Downloads"},
   {"name":"Overseerr","url":"${SCHEME}://$(fqdn "$SUBDOMAIN_OVERSEERR")","group":"Media"},
   {"name":"Bazarr","url":"${SCHEME}://$(fqdn "$SUBDOMAIN_BAZARR")","group":"Downloads"},
@@ -273,7 +275,7 @@ echo "Env file       : $ENV_FILE"
 echo "Uptime Kuma URL: $KUMA_URL"
 echo "Domain         : $DOMAIN"
 echo "Scheme         : $SCHEME"
-echo "Monitor count  : 16"
+echo "Monitor count  : 17"
 echo "Update existing: $UPDATE_EXISTING"
 echo "Group tags     : $GROUP_TAGS"
 echo "Apply mode     : $APPLY"
