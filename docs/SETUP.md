@@ -311,6 +311,7 @@ After finishing **either Step 3A or Step 3B**, complete this required section.
 | `TZ` | Time zone for all containers | Match your city format from IANA TZ database | `grep '^TZ=' /volume1/docker/docker-compose/.env` | `TZ=America/Toronto` |
 | `COMPOSE_PROJECT_NAME` | Compose project namespace used by scripts | Keep `homelab`, or set a custom project name | `grep '^COMPOSE_PROJECT_NAME=' /volume1/docker/docker-compose/.env` | `COMPOSE_PROJECT_NAME=homelab` |
 | `DOMAIN_NAME` | Base domain used by DNS/NPM helper scripts | Your DNS zone root (no protocol), for example `domain.com` | `grep '^DOMAIN_NAME=' /volume1/docker/docker-compose/.env` | `DOMAIN_NAME=domain.com` |
+| `TS_EXTRA_ARGS` | Extra startup flags passed to `tailscale up` on container boot | Required if you set non-default tailscale options (advertised routes, custom hostname) | `grep '^TS_EXTRA_ARGS=' /volume1/docker/docker-compose/.env` | `TS_EXTRA_ARGS="--accept-routes=false --advertise-routes=192.168.68.0/22 --hostname=homehub"` |
 | `SUBDOMAIN_*` | App hostname prefixes used by DNS/NPM helper scripts | Set to your preferred names (for example `SUBDOMAIN_JELLYFIN=tvmedia` or `SUBDOMAIN_SONARR=sonarr.download`) | `grep '^SUBDOMAIN_' /volume1/docker/docker-compose/.env` | `SUBDOMAIN_JELLYFIN=tvmedia` |
 | `SABNZBD_HOST_WHITELIST` | Hostname(s) SABnzbd accepts through reverse proxy | Use your SABnzbd URL host (comma-separated if multiple) | `grep '^SABNZBD_HOST_WHITELIST=' /volume1/docker/docker-compose/.env` | `SABNZBD_HOST_WHITELIST=sabnzbd.domain.com` |
 | `LAN_PARENT` | NAS network interface | Interface used by default route (often `eth0`) | `grep '^LAN_PARENT=' /volume1/docker/docker-compose/.env` | `LAN_PARENT=eth0` |
@@ -399,6 +400,17 @@ ls -l /volume1/docker/config/media/gluetun/wg0.conf
 4. Prefer a scoped key with least-privilege tags instead of full admin key.
 5. Do not use an ephemeral key for this persistent NAS deployment.
 6. Paste it into `.secrets.env` as `TS_AUTHKEY=...`.
+
+Also set `TS_EXTRA_ARGS` in `.env` so Tailscale restarts keep the same non-default settings:
+
+```env
+TS_EXTRA_ARGS="--accept-routes=false --advertise-routes=192.168.68.0/22 --hostname=homehub"
+```
+
+Why this matters:
+
+- Tailscale requires all non-default `tailscale up` flags to be present on future starts.
+- If routes/hostname were set once but not persisted in `TS_EXTRA_ARGS`, container restarts can fail with `changing settings via 'tailscale up' requires mentioning all non-default flags`.
 
 If Tailscale keeps asking to re-authenticate, common causes are:
 
@@ -838,6 +850,8 @@ bash scripts/ops/tailscale-setup.sh --apply
 ```
 
 This helper reads `LAN_SUBNET`, `MACVLAN_SUBNET`, and `PIHOLE_MACVLAN_IP` from `.env`, builds the correct `tailscale up` command, and prints the DNS settings you still need to apply in Tailscale admin.
+
+After a successful apply, copy the same non-default flags into `TS_EXTRA_ARGS` in `.env` so restart behavior stays stable.
 
 2. Advertise the required subnet routes from NAS:
 

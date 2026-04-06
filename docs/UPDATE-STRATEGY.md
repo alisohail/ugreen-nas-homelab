@@ -347,6 +347,12 @@ If exposed via domain, also update hostname guidance and automation references.
 
 ▶️ Configure env values, then deploy.
 
+Default schedule in this repo:
+
+- Diun checks and email notifications run weekly on Sunday at 00:00 (`0 0 * * 0`).
+- Schedule source: `.env` -> `DIUN_WATCH_SCHEDULE` (used by `compose/utility.yml`).
+- If you want daily or another cadence, change `.env` and recreate `diun`.
+
 1. Set in `.env`: `DIUN_NOTIF_MAIL_HOST`, `DIUN_NOTIF_MAIL_PORT`, `DIUN_NOTIF_MAIL_FROM`, `DIUN_NOTIF_MAIL_TO`, optional `DIUN_NOTIF_MAIL_USERNAME`, optional `DIUN_NOTIF_MAIL_TEMPLATETITLE`
 2. Set in `.secrets.env`: `DIUN_NOTIF_MAIL_PASSWORD`
 3. Validate + deploy:
