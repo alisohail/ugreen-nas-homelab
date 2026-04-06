@@ -618,7 +618,7 @@ Compose already wires Immich to Postgres and Redis on internal network.
    bash scripts/ops/safe-recreate-container.sh duplicati
    ```
 
-5. WebSocket is enabled by default for the HTML5 web interface (no additional configuration needed)
+5. In the Duplicati proxy host in NPM, enable `Websockets Support` (required for stable HTML5 UI behavior)
 6. Create backup job:
    - **Source:** browse the mounted host paths directly, such as `/volume1/docker/config`, `/volume1/docker/docker-compose`, `/volume2/photos`, or `/volume2/docker-media/data/media`
    - **Destination:** use `/backups/...`, `/volume1/...`, `/volume2/...`, or a remote target

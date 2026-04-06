@@ -798,11 +798,16 @@ Forwarding rules:
 | Jellyfin | `jellyfin` | `8096` |
 | Seerr | `seerr` | `5055` |
 | Immich | `immich-server` | `2283` |
+| Duplicati | `duplicati` | `8200` |
 | Home Assistant | `NAS_IP` | `8123` |
 
 Why some apps use `gluetun`:
 
 - Those apps run through Gluetun's network namespace by design.
+
+WebSockets setting in NPM (important):
+
+- Turn on **Websockets Support** for **Jellyfin**, **Immich**, **Duplicati**, and **Home Assistant** proxy hosts.
 
 
 ### 7C) Tailscale
@@ -1002,7 +1007,7 @@ Inside the Duplicati container, `/volume1` and `/volume2` are mounted at the sam
 
 🧭 How to add a job in Duplicati UI:
 
-1. Open http://NAS_IP:8200
+1. Open your Duplicati NPM URL (for example `https://<SUBDOMAIN_DUPLICATI>.<DOMAIN_NAME>`)
 2. Click **"Add backup"**
 3. Choose your encryption password or use no encryption (not recommended)
 4. Choose your storage backend (S3, B2, Google Drive, etc.)

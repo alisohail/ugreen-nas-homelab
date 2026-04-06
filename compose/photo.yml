@@ -110,7 +110,7 @@ services:
       DB_DATABASE_NAME: '${IMMICH_DB_NAME}'
       REDIS_HOSTNAME: immich-redis
     volumes:
-      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/immich/upload:/usr/src/app/upload
+      - ${HHD_VOLUME_ROOT}${PHOTOS_ROOT}/immich/upload:/usr/src/app/upload
       - ${HHD_VOLUME_ROOT}${PHOTOS_ROOT}:/photos
     restart: unless-stopped
     logging: *default-logging

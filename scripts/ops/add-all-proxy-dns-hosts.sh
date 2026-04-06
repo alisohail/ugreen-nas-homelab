@@ -435,6 +435,9 @@ for mapping in "${SERVICE_MAP[@]}"; do
 
   ws="false"
   [ "$subdomain" = "$SUBDOMAIN_HOMEASSISTANT" ] && ws="true"
+  [ "$subdomain" = "$SUBDOMAIN_DUPLICATI" ] && ws="true"
+  [ "$subdomain" = "$SUBDOMAIN_JELLYFIN" ] && ws="true"
+  [ "$subdomain" = "$SUBDOMAIN_IMMICH" ] && ws="true"
 
   npm_upsert_host "$subdomain" "$forward_host" "$forward_port" "$ws"
 done
