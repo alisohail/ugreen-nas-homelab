@@ -97,7 +97,7 @@ services:
       - TS_STATE_DIR=/var/lib/tailscale
       - TS_USERSPACE=false
       - TS_ACCEPT_DNS=false
-      - TS_EXTRA_ARGS=--accept-routes=false
+      - TS_EXTRA_ARGS=${TS_EXTRA_ARGS:---accept-routes=false}
       - TS_AUTHKEY=${TS_AUTHKEY}
     restart: unless-stopped
     labels:
