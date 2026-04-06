@@ -201,8 +201,8 @@ flowchart LR
 | `ops/vpn-leak-test.sh` | Verify qBittorrent uses Gluetun VPN |
 | `ops/backup-verify.sh` | Check backup health and paths |
 | `ops/container-health.sh` | Show container state and health |
-| `ops/add-all-proxy-dns-hosts.sh` | Bulk-create NPM proxy hosts |
-| `ops/pihole-dns-setup.sh` | Bulk-add Pi-hole DNS records |
+| `ops/add-all-proxy-dns-hosts.sh` | Bulk-create NPM proxy hosts (includes qBitrr) |
+| `ops/pihole-dns-setup.sh` | Bulk-add Pi-hole DNS records (includes qBitrr) |
 | `ops/fix-homeassistant-proxy.sh` | Configure HA trusted proxy settings |
 | `ops/fresh-install-reset.sh` | Destructive reset (keeps media/photos) |
 | `ops/safe-recreate-container.sh` | Recreate containers safely (auto-pauses deunhealth to avoid restart races) |

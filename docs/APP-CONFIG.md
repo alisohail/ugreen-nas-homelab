@@ -190,6 +190,36 @@ docker restart qbitrr
 
 8. Open qBitrr UI and confirm it can connect to qBittorrent and your *arr apps.
 
+9. Add DNS + reverse proxy entries so `https://<SUBDOMAIN_QBITRR>.<DOMAIN_NAME>` works.
+
+Manual method:
+- In Pi-hole Local DNS, create `CNAME`:
+   - `qbitrr.<DOMAIN_NAME>` -> `npm.<DOMAIN_NAME>`
+- In Nginx Proxy Manager, create Proxy Host:
+   - Domain Names: `qbitrr.<DOMAIN_NAME>`
+   - Forward Hostname/IP: `gluetun`
+   - Forward Port: `6969`
+   - Scheme: `http`
+   - Websockets: enabled
+
+Automated method (recommended):
+
+```bash
+bash scripts/ops/pihole-dns-setup.sh \
+   --nas-ip <NAS_IP> \
+   --pihole-password '<PIHOLE_PASSWORD>' \
+   --apply
+
+bash scripts/ops/add-all-proxy-dns-hosts.sh \
+   --dns-target <NAS_IP> \
+   --npm-email <NPM_EMAIL> \
+   --npm-password '<NPM_PASSWORD>' \
+   --npm-cert-id <CERT_ID> \
+   --apply
+```
+
+These scripts now include qBitrr automatically using `SUBDOMAIN_QBITRR` from `.env`.
+
 💡 Why these `localhost` values work:
 - qBitrr, qBittorrent, Sonarr, and Radarr all share Gluetun's network namespace in this stack.
 - That means they can reach each other over loopback addresses instead of cross-container DNS.

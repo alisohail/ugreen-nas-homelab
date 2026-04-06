@@ -209,6 +209,25 @@ compose_up_with_retries() {
   return 1
 }
 
+is_full_stack_restart() {
+  [ ${#STACKS[@]} -eq 3 ] || return 1
+
+  local has_media=false
+  local has_photo=false
+  local has_utility=false
+  local stack
+
+  for stack in "${STACKS[@]}"; do
+    case "$stack" in
+      media) has_media=true ;;
+      photo) has_photo=true ;;
+      utility) has_utility=true ;;
+    esac
+  done
+
+  [ "$has_media" = true ] && [ "$has_photo" = true ] && [ "$has_utility" = true ]
+}
+
 container_is_running() {
   local service_name="$1"
   local container_id
@@ -305,7 +324,13 @@ if [[ " ${STACKS[*]} " == *" media "* ]]; then
   wait_for_service_ready gluetun "${GLUETUN_WAIT_TIMEOUT:-180}"
 fi
 
-compose_up_with_retries "${FILES[@]}" up -d --remove-orphans
+  if is_full_stack_restart; then
+    compose_up_with_retries "${FILES[@]}" up -d --remove-orphans
+  else
+    # Do not remove orphans on partial stack restarts, or services from other
+    # stack files (photo/utility) can be torn down unintentionally.
+    compose_up_with_retries "${FILES[@]}" up -d
+  fi
 
 echo ""
 echo "=== Running containers ==="
