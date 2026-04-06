@@ -267,7 +267,7 @@ services:
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/jellyfin/config:/config
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/jellyfin/cache:/cache
-      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}/media:/data/media:ro
+      - ${HHD_VOLUME_ROOT}${MEDIA_ROOT}/media:/data/media
     labels:
       - deunhealth.restart.on.unhealthy=true
     restart: unless-stopped
