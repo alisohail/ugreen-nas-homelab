@@ -42,7 +42,9 @@ Host = "http://localhost"
 Port = 8085
 UserName = "CHANGE_ME_QBIT_USER"
 Password = "CHANGE_ME_QBIT_PASSWORD"
-ManagedCategories = ["tv", "movies"]
+# Keep empty when Arr instances manage categories (Radarr/Sonarr below).
+# Do not duplicate Arr categories here, or qBitrr will raise a category conflict.
+ManagedCategories = []
 
 [qBit.CategorySeeding]
 DownloadRateLimitPerTorrent = -1

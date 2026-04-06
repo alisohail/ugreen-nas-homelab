@@ -182,6 +182,9 @@ If you changed `SSD_VOLUME_ROOT` or `CONFIG_ROOT` in `.env`, use your resolved p
        - `[Sonarr-TV] URI` and `Category` (should match Sonarr + qB category)
        - `[Settings] CompletedDownloadFolder` (should stay `/completed_downloads` in this stack)
 6. Add your API keys from Sonarr/Radarr/Prowlarr as requested by qBitrr docs.
+    - Important category rule (prevents startup errors):
+       - If Sonarr/Radarr blocks are enabled, keep `[qBit] ManagedCategories = []`.
+       - Do not put `tv` or `movies` in `ManagedCategories` when those are already used by `[Sonarr-TV] Category` and `[Radarr-Movies] Category`.
 7. Save the config and restart the container:
 
 ```bash

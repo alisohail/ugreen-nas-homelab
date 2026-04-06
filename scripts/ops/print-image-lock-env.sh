@@ -19,6 +19,8 @@ declare -A IMAGE_VAR_BY_CONTAINER=(
   [seerr]=OVERSEERR_IMAGE_TAG
   [bazarr]=BAZARR_IMAGE_TAG
   [recyclarr]=RECYCLARR_IMAGE_TAG
+  [immich-server]=IMMICH_SERVER_IMAGE_TAG
+  [immich-machine-learning]=IMMICH_ML_IMAGE_TAG
   [immich-postgres]=IMMICH_POSTGRES_IMAGE_TAG
   [immich-redis]=IMMICH_REDIS_IMAGE_TAG
   [homeassistant]=HOMEASSISTANT_IMAGE_TAG
@@ -107,11 +109,4 @@ echo ""
       echo "${IMAGE_VAR_BY_CONTAINER[$container_name]}=$lock_value"
     fi
   done
-
-  if docker inspect immich-server >/dev/null 2>&1; then
-    immich_image="$(docker inspect --format '{{.Config.Image}}' immich-server)"
-    immich_image_id="$(docker inspect --format '{{.Image}}' immich-server)"
-    immich_lock_value="$(extract_lock_value "$immich_image" "$immich_image_id")"
-    echo "IMMICH_VERSION=$immich_lock_value"
-  fi
 } | sort

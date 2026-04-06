@@ -209,6 +209,27 @@ compose_up_with_retries() {
   return 1
 }
 
+validate_image_references() {
+  local -a compose_files=("$@")
+  local images image inspect_err
+
+  images="$(${BASE_CMD[@]} "${compose_files[@]}" config --images)"
+
+  while IFS= read -r image; do
+    [ -z "$image" ] && continue
+
+    if ! inspect_err="$(docker image inspect "$image" 2>&1 >/dev/null)"; then
+      if echo "$inspect_err" | grep -qi "invalid reference format"; then
+        echo "ERROR: invalid image reference in compose configuration: $image"
+        echo "       Fix the related image tag in .env before restarting."
+        return 1
+      fi
+    fi
+  done <<< "$images"
+
+  return 0
+}
+
 is_full_stack_restart() {
   [ ${#STACKS[@]} -eq 3 ] || return 1
 
@@ -309,6 +330,10 @@ for s in "${STACKS[@]}"; do
     utility) FILES+=(-f "$COMPOSE_DIR/utility.yml") ;;
   esac
 done
+
+echo ""
+echo "=== Preflight: validating image references ==="
+validate_image_references "${FILES[@]}"
 
 echo ""
 echo "=== Restarting: core ${STACKS[*]} ==="
