@@ -24,7 +24,6 @@ networks:
   # Immich service IPs are assigned directly on each service.
   internal:
     driver: bridge
-    internal: true
     ipam:
       config:
         - subnet: ${INTERNAL_SUBNET}

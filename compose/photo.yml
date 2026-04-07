@@ -131,7 +131,16 @@ services:
     networks:
       internal:
         ipv4_address: ${IMMICH_ML_INTERNAL_IP:-172.21.0.5}
+      proxy:
+        ipv4_address: ${IMMICH_ML_PROXY_IP:-172.20.0.9}
+    environment:
+      MACHINE_LEARNING_WORKERS: ${IMMICH_ML_WORKERS:-1}
+      MACHINE_LEARNING_REQUEST_THREADS: ${IMMICH_ML_REQUEST_THREADS:-1}
+      OMP_NUM_THREADS: ${IMMICH_ML_OMP_THREADS:-1}
+      MKL_NUM_THREADS: ${IMMICH_ML_MKL_THREADS:-1}
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/media/immich/cache:/cache
     restart: unless-stopped
     logging: *default-logging
+    dns:
+      - ${PIHOLE_PROXY_IP}
