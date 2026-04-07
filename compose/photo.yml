@@ -132,7 +132,7 @@ services:
       internal:
         ipv4_address: ${IMMICH_ML_INTERNAL_IP:-172.21.0.5}
       proxy:
-        ipv4_address: ${IMMICH_ML_PROXY_IP:-172.20.0.9}
+        ipv4_address: ${IMMICH_ML_PROXY_IP:-172.20.0.14}
     environment:
       MACHINE_LEARNING_WORKERS: ${IMMICH_ML_WORKERS:-1}
       MACHINE_LEARNING_REQUEST_THREADS: ${IMMICH_ML_REQUEST_THREADS:-1}
