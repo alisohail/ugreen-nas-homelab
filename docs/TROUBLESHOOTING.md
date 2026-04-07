@@ -15,7 +15,8 @@ Use this guide when something is broken and you need fast diagnosis and fixes.
 4. [App Proxy Issues](#4-app-proxy-issues)
 5. [App Connectivity Checks](#5-app-connectivity-checks)
 6. [Immich Redis Permission Error](#6-immich-redis-permission-error)
-7. [Last Resort Reset](#7-last-resort-reset)
+7. [Uptime Kuma DNS Issues](#7-uptime-kuma-dns-issues)
+8. [Last Resort Reset](#8-last-resort-reset)
 
 
 ---
@@ -241,7 +242,37 @@ bash scripts/ops/safe-recreate-container.sh immich-redis
 
 ---
 
-## 7. Last Resort Reset
+## 7. Uptime Kuma DNS Issues
+
+If Uptime Kuma reports DNS errors such as:
+
+- `getaddrinfo ENOTFOUND`
+- `getaddrinfo EAI_AGAIN`
+
+that usually means the container cannot reliably resolve your local app hostnames.
+
+In this stack, Uptime Kuma should use Docker DNS plus static host mappings for your homelab domains instead of repeatedly querying Pi-hole for every monitor check.
+
+▶️ Fix flow:
+
+1. Recreate Uptime Kuma after the compose DNS/host-mapping update.
+2. Confirm the failing hostname resolves inside the container.
+3. If it does not resolve, verify the hostname value itself is correct in the monitor.
+
+▶️ Useful checks:
+
+```bash
+cd /volume1/docker/docker-compose
+bash scripts/ops/safe-recreate-container.sh uptime-kuma
+docker exec uptime-kuma getent hosts <your-hostname>
+```
+
+If Pi-hole logs show rate-limiting for the Uptime Kuma container IP, that is a sign the old monitor resolution path was generating too many DNS requests.
+
+
+---
+
+## 8. Last Resort Reset
 
 ⚠️ Use this only when you want to wipe Docker app state and rebuild without deleting media/photos/backups.
 
