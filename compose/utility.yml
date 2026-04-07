@@ -83,8 +83,24 @@ services:
       proxy:
         ipv4_address: ${UPTIME_KUMA_PROXY_IP:-172.20.0.12}
     dns:
-      - ${PIHOLE_PROXY_IP}
       - 127.0.0.11
+    extra_hosts:
+      - "${SUBDOMAIN_NPM:-npm}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_JELLYFIN:-jellyfin}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_SONARR:-sonarr.download}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_RADARR:-radarr.download}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_PROWLARR:-prowlarr.download}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_QBITTORRENT:-qbittorrent.download}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_QBITRR:-qbitrr.download}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_SABNZBD:-sabnzbd.download}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_OVERSEERR:-overseerr}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_BAZARR:-bazarr.download}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_IMMICH:-immich}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_PORTAINER:-portainer}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_DUPLICATI:-duplicati}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_UPTIME:-uptime}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_HOMEASSISTANT:-ha}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_PIHOLE:-pihole}.${DOMAIN_NAME}:${PIHOLE_PROXY_IP}"
     volumes:
       - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/uptime-kuma:/app/data
     labels:
