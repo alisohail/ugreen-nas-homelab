@@ -109,6 +109,8 @@ services:
       DB_PASSWORD: '${IMMICH_DB_PASSWORD}'
       DB_DATABASE_NAME: '${IMMICH_DB_NAME}'
       REDIS_HOSTNAME: immich-redis
+      TRANSCODE_HW: vaapi
+      TRANSCODE_HW_DEVICE: /dev/dri/renderD128
     volumes:
       - ${HHD_VOLUME_ROOT}${PHOTOS_ROOT}/immich/upload:/usr/src/app/upload
       - ${HHD_VOLUME_ROOT}${PHOTOS_ROOT}:/photos
@@ -121,9 +123,6 @@ services:
       - /dev/dri:/dev/dri
     group_add:
       - "105"
-    environment:
-      - TRANSCODE_HW=vaapi
-      - TRANSCODE_HW_DEVICE=/dev/dri/renderD128
 
   # ---------------------------------------------------------------------------
   # Immich Machine Learning — OpenVINO-accelerated face/object recognition.
