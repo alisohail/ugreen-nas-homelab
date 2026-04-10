@@ -116,6 +116,14 @@ services:
     logging: *default-logging
     labels:
       - deunhealth.restart.on.unhealthy=true
+    # Enable Intel Quick Sync hardware transcoding
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "105"
+    environment:
+      - TRANSCODE_HW=vaapi
+      - TRANSCODE_HW_DEVICE=/dev/dri/renderD128
 
   # ---------------------------------------------------------------------------
   # Immich Machine Learning — OpenVINO-accelerated face/object recognition.
