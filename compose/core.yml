@@ -1,0 +1,138 @@
+###############################################################################
+# core.yml — Foundation services required by every stack.
+#
+# Includes: Pi-hole, Nginx Proxy Manager, Tailscale, Portainer, Deunhealth
+#
+# Always combine with base.yml:
+#   docker compose --env-file .env \
+#     -f compose/base.yml \
+#     -f compose/core.yml \
+#     up -d
+#
+# To add a new core service: append it to the services block below.
+###############################################################################
+
+# NOTE: YAML anchors are per-file. This anchor is local to core.yml.
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Pi-hole — LAN DNS server + ad blocker.
+  # Lives on both macvlan (real LAN IP for port 53) and proxy (so containers
+  # reach it directly by name without hairpinning through the LAN).
+  # ---------------------------------------------------------------------------
+  pihole:
+    image: pihole/pihole:${PIHOLE_IMAGE_TAG:-latest}
+    container_name: pihole
+    hostname: pihole
+    networks:
+      macvlan:
+        ipv4_address: ${PIHOLE_MACVLAN_IP}
+      proxy:    # dual-homed: containers use this path, LAN devices use macvlan
+        ipv4_address: ${PIHOLE_PROXY_IP}
+    environment:
+      - TZ=${TZ}
+      - PIHOLE_UID=${PUID}
+      - PIHOLE_GID=${PGID}
+      - WEBPASSWORD=${PIHOLE_PASSWORD}
+      - FTLCONF_webserver_api_password=${PIHOLE_PASSWORD}
+      - FTLCONF_dns_listeningMode=all
+      - FTLCONF_misc_etc_dnsmasq_d=true
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/pihole/etc-pihole:/etc/pihole
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
+    restart: unless-stopped
+    logging: *default-logging
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+
+  # ---------------------------------------------------------------------------
+  # Nginx Proxy Manager — HTTPS reverse proxy with Let's Encrypt (DNS-01).
+  # Static IP on proxy network so other containers can reliably reference it.
+  # ---------------------------------------------------------------------------
+  npm:
+    image: jc21/nginx-proxy-manager:${NPM_IMAGE_TAG:-latest}
+    container_name: npm
+    depends_on:
+      - pihole
+    networks:
+      proxy:
+        ipv4_address: ${NPM_VIRTUAL_IP}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "81:81"
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/npm/data:/data
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/npm/letsencrypt:/etc/letsencrypt
+    restart: unless-stopped
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Tailscale — Zero-config VPN for remote access (no port forwarding needed).
+  # Runs in host network mode so it can manage host routing tables.
+  # ---------------------------------------------------------------------------
+  tailscale:
+    image: 'tailscale/tailscale:${TAILSCALE_IMAGE_TAG:-latest}'
+    container_name: tailscale
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/tailscale/state:/var/lib/tailscale
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/tailscale/run:/var/run/tailscale
+    environment:
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=false
+      - TS_ACCEPT_DNS=false
+      - TS_EXTRA_ARGS=${TS_EXTRA_ARGS:---accept-routes=false}
+      - TS_AUTHKEY=${TS_AUTHKEY}
+    restart: unless-stopped
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Portainer — Docker management UI.
+  # ---------------------------------------------------------------------------
+  portainer:
+    image: 'portainer/portainer-ce:${PORTAINER_IMAGE_TAG:-latest}'
+    container_name: portainer
+    networks:
+      proxy:
+        ipv4_address: ${PORTAINER_PROXY_IP:-172.20.0.2}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/portainer:/data
+    restart: unless-stopped
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Deunhealth — Restarts unhealthy containers automatically.
+  # Only containers with label deunhealth.restart.on.unhealthy=true are managed.
+  # No network needed — communicates only via Docker socket.
+  # ---------------------------------------------------------------------------
+  deunhealth:
+    image: qmcgaw/deunhealth:${DEUNHEALTH_IMAGE_TAG:-v0.3.0}
+    container_name: deunhealth
+    network_mode: none
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - TZ=${TZ}
+    restart: unless-stopped
+    logging: *default-logging

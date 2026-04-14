@@ -1,0 +1,141 @@
+###############################################################################
+# utility.yml — Monitoring, backup, and home automation services.
+#
+# Includes: Home Assistant, Duplicati, Uptime Kuma, Diun
+#
+# Requires core.yml.
+# Combine with base.yml + core.yml:
+#   docker compose --env-file .env \
+#     -f compose/base.yml \
+#     -f compose/core.yml \
+#     -f compose/utility.yml \
+#     up -d
+#
+# To add a new utility service: append it to the services block below
+# and attach it to the proxy network unless it needs host networking.
+###############################################################################
+
+# NOTE: YAML anchors are per-file. This anchor is local to utility.yml.
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Home Assistant — Home automation hub.
+  # Runs in host network mode so it can discover devices via mDNS/Zeroconf
+  # and communicate directly with LAN devices without Docker NAT.
+  # Access via http://<NAS-IP>:8123 (not via container name).
+  # In NPM, use the NAS LAN IP as the forward host, not the container name.
+  # ---------------------------------------------------------------------------
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:${HOMEASSISTANT_IMAGE_TAG:-stable}
+    container_name: homeassistant
+    network_mode: host
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/homeassistant:/config
+      - /etc/localtime:/etc/localtime:ro
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Duplicati — Encrypted cloud backup for config directories and data.
+  # Host volume roots are mounted directly so Duplicati can browse and write
+  # to NAS paths when you choose a local destination.
+  # ---------------------------------------------------------------------------
+  duplicati:
+    image: lscr.io/linuxserver/duplicati:${DUPLICATI_IMAGE_TAG:-latest}
+    container_name: duplicati
+    hostname: ${DUPLICATI_HOSTNAME:-nas_backup}
+    user: "0:0"
+    networks:
+      proxy:
+        ipv4_address: ${DUPLICATI_PROXY_IP:-172.20.0.9}
+    environment:
+      # Run as root to avoid NAS ACL mismatches on local backup destinations.
+      - PUID=0
+      - PGID=0
+      - SETTINGS_ENCRYPTION_KEY=${DUPLICATI_SETTINGS_ENCRYPTION_KEY}
+      - ENABLE_HTTPS=false
+    # WebSocket is enabled by default for the HTML5 web interface
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/duplicati:/config
+      - ${HHD_VOLUME_ROOT}${BACKUP_ROOT}:/backups
+      - ${SSD_VOLUME_ROOT}:${SSD_VOLUME_ROOT}
+      - ${HHD_VOLUME_ROOT}:${HHD_VOLUME_ROOT}
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Uptime Kuma — Service monitoring dashboard with alerting.
+  # ---------------------------------------------------------------------------
+  uptime-kuma:
+    image: louislam/uptime-kuma:${UPTIME_KUMA_IMAGE_TAG:-latest}
+    container_name: uptime-kuma
+    networks:
+      proxy:
+        ipv4_address: ${UPTIME_KUMA_PROXY_IP:-172.20.0.12}
+    dns:
+      - 127.0.0.11
+    extra_hosts:
+      - "${SUBDOMAIN_NPM:-npm}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_JELLYFIN:-jellyfin}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_SONARR:-sonarr.download}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_RADARR:-radarr.download}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_PROWLARR:-prowlarr.download}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_QBITTORRENT:-qbittorrent.download}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_QBITRR:-qbitrr.download}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_SABNZBD:-sabnzbd.download}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_OVERSEERR:-overseerr}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_BAZARR:-bazarr.download}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_IMMICH:-immich}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_PORTAINER:-portainer}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_DUPLICATI:-duplicati}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_UPTIME:-uptime}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_HOMEASSISTANT:-ha}.${DOMAIN_NAME}:${NPM_VIRTUAL_IP}"
+      - "${SUBDOMAIN_PIHOLE:-pihole}.${DOMAIN_NAME}:${PIHOLE_PROXY_IP}"
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/uptime-kuma:/app/data
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ---------------------------------------------------------------------------
+  # Diun — Docker image update notifier.
+  # Watches Docker containers and sends email notifications for new image tags.
+  # ---------------------------------------------------------------------------
+  diun:
+    image: crazymax/diun:${DIUN_IMAGE_TAG:-latest}
+    container_name: diun
+    command: serve
+    networks:
+      proxy:
+        ipv4_address: ${DIUN_PROXY_IP:-172.20.0.13}
+    environment:
+      - TZ=${TZ}
+      - DIUN_WATCH_SCHEDULE=${DIUN_WATCH_SCHEDULE:-0 0 * * 0}
+      - DIUN_PROVIDERS_DOCKER=true
+      - DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true
+      - DIUN_PROVIDERS_DOCKER_WATCHSTOPPED=true
+      - DIUN_NOTIF_MAIL_HOST=${DIUN_NOTIF_MAIL_HOST}
+      - DIUN_NOTIF_MAIL_PORT=${DIUN_NOTIF_MAIL_PORT:-587}
+      - DIUN_NOTIF_MAIL_FROM=${DIUN_NOTIF_MAIL_FROM}
+      - DIUN_NOTIF_MAIL_TO=${DIUN_NOTIF_MAIL_TO}
+      - DIUN_NOTIF_MAIL_USERNAME=${DIUN_NOTIF_MAIL_USERNAME:-}
+      - DIUN_NOTIF_MAIL_PASSWORD=${DIUN_NOTIF_MAIL_PASSWORD:-}
+      - DIUN_NOTIF_MAIL_TEMPLATETITLE=${DIUN_NOTIF_MAIL_TEMPLATETITLE:-}
+    volumes:
+      - ${SSD_VOLUME_ROOT}${CONFIG_ROOT}/diun:/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+    restart: unless-stopped
+    logging: *default-logging

@@ -1,0 +1,223 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" role="img" aria-labelledby="title desc">
+  <title id="title">UGREEN NAS Container Overview</title>
+  <desc id="desc">All Docker containers in the homelab stack grouped by compose file: Core, Media, Photo, and Utility.</desc>
+
+  <defs>
+    <style>
+      .bg       { fill: #f4f7fb; }
+      .card     { fill: #ffffff; stroke: #d7deea; stroke-width: 2; }
+      .title    { font-family: Arial, sans-serif; font-size: 30px; font-weight: 700; fill: #1f2937; }
+      .sub      { font-family: Arial, sans-serif; font-size: 16px; fill: #4b5563; }
+      .catTitle { font-family: Arial, sans-serif; font-size: 19px; font-weight: 700; }
+      .catFile  { font-family: Arial, sans-serif; font-size: 13px; }
+      .pill     { rx: 12; ry: 12; }
+      .svcName  { font-family: Arial, sans-serif; font-size: 14px; font-weight: 600; }
+      .svcDesc  { font-family: Arial, sans-serif; font-size: 12px; fill: #64748b; }
+      .legend   { font-family: Arial, sans-serif; font-size: 13px; fill: #475569; }
+
+      /* category colour themes */
+      .coreBox  { fill: #f0fdf4; stroke: #16a34a; stroke-width: 2; }
+      .corePill { fill: #dcfce7; stroke: #16a34a; stroke-width: 1.5; }
+      .coreTxt  { fill: #15803d; }
+
+      .mediaBox  { fill: #faf5ff; stroke: #7c3aed; stroke-width: 2; }
+      .mediaPill { fill: #ede9fe; stroke: #7c3aed; stroke-width: 1.5; }
+      .mediaTxt  { fill: #6d28d9; }
+
+      .photoBox  { fill: #eff6ff; stroke: #2563eb; stroke-width: 2; }
+      .photoPill { fill: #dbeafe; stroke: #2563eb; stroke-width: 1.5; }
+      .photoTxt  { fill: #1d4ed8; }
+
+      .utilBox  { fill: #fff7ed; stroke: #ea580c; stroke-width: 2; }
+      .utilPill { fill: #fed7aa; stroke: #ea580c; stroke-width: 1.5; }
+      .utilTxt  { fill: #c2410c; }
+
+      .containerName { fill: #1e293b; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect class="bg" x="0" y="0" width="1400" height="900"/>
+
+  <!-- Page header -->
+  <text class="title" x="40" y="52">UGREEN NAS — Container Overview</text>
+  <text class="sub"   x="40" y="80">All 21 Docker containers grouped by compose stack file.</text>
+
+  <!-- Outer card -->
+  <rect class="card" x="26" y="100" width="1348" height="776" rx="18" ry="18"/>
+
+  <!-- ═══════════════════════════════════════════════
+       CORE  (top-left)
+       ═══════════════════════════════════════════════ -->
+  <rect class="coreBox" x="52" y="124" width="620" height="330" rx="14" ry="14"/>
+  <!-- emoji + title -->
+  <text class="catTitle coreTxt" x="80" y="160">🧱  Core Infrastructure</text>
+  <text class="catFile  coreTxt" x="80" y="180">compose/core.yml</text>
+
+  <!-- Pi-hole -->
+  <rect class="corePill pill" x="80"  y="196" width="260" height="50"/>
+  <text class="svcName containerName" x="100" y="218">Pi-hole</text>
+  <text class="svcDesc" x="100" y="235">DNS server + Ad blocking</text>
+
+  <!-- Nginx Proxy Manager -->
+  <rect class="corePill pill" x="356" y="196" width="290" height="50"/>
+  <text class="svcName containerName" x="376" y="218">Nginx Proxy Manager</text>
+  <text class="svcDesc" x="376" y="235">HTTPS reverse proxy</text>
+
+  <!-- Tailscale -->
+  <rect class="corePill pill" x="80"  y="258" width="200" height="50"/>
+  <text class="svcName containerName" x="100" y="280">Tailscale</text>
+  <text class="svcDesc" x="100" y="297">Remote VPN access</text>
+
+  <!-- Portainer -->
+  <rect class="corePill pill" x="296" y="258" width="200" height="50"/>
+  <text class="svcName containerName" x="316" y="280">Portainer</text>
+  <text class="svcDesc" x="316" y="297">Docker UI dashboard</text>
+
+  <!-- Deunhealth -->
+  <rect class="corePill pill" x="80"  y="320" width="200" height="50"/>
+  <text class="svcName containerName" x="100" y="342">Deunhealth</text>
+  <text class="svcDesc" x="100" y="359">Auto-restart unhealthy</text>
+
+  <!-- count badge -->
+  <rect fill="#16a34a" x="584" y="124" width="80" height="26" rx="13" ry="13"/>
+  <text font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#ffffff" x="596" y="141">5 containers</text>
+
+  <!-- ═══════════════════════════════════════════════
+       PHOTO  (top-right)
+       ═══════════════════════════════════════════════ -->
+  <rect class="photoBox" x="692" y="124" width="654" height="330" rx="14" ry="14"/>
+  <text class="catTitle photoTxt" x="720" y="160">📷  Photo Library</text>
+  <text class="catFile  photoTxt" x="720" y="180">compose/photo.yml</text>
+
+  <!-- Immich Server -->
+  <rect class="photoPill pill" x="720" y="196" width="270" height="50"/>
+  <text class="svcName containerName" x="740" y="218">Immich Server</text>
+  <text class="svcDesc" x="740" y="235">Photo library &amp; API</text>
+
+  <!-- Immich ML -->
+  <rect class="photoPill pill" x="1006" y="196" width="310" height="50"/>
+  <text class="svcName containerName" x="1026" y="218">Immich Machine Learning</text>
+  <text class="svcDesc" x="1026" y="235">AI tagging &amp; face detection</text>
+
+  <!-- Immich Postgres -->
+  <rect class="photoPill pill" x="720" y="258" width="270" height="50"/>
+  <text class="svcName containerName" x="740" y="280">Immich Postgres</text>
+  <text class="svcDesc" x="740" y="297">Database (pgvecto.rs)</text>
+
+  <!-- Immich Redis -->
+  <rect class="photoPill pill" x="1006" y="258" width="270" height="50"/>
+  <text class="svcName containerName" x="1026" y="280">Immich Redis</text>
+  <text class="svcDesc" x="1026" y="297">Cache &amp; job queue</text>
+
+  <!-- count badge -->
+  <rect fill="#2563eb" x="1258" y="124" width="80" height="26" rx="13" ry="13"/>
+  <text font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#ffffff" x="1270" y="141">4 containers</text>
+
+  <!-- ═══════════════════════════════════════════════
+       MEDIA  (bottom-left)
+       ═══════════════════════════════════════════════ -->
+  <rect class="mediaBox" x="52" y="474" width="620" height="376" rx="14" ry="14"/>
+  <text class="catTitle mediaTxt" x="80" y="510">🎬  Media Management</text>
+  <text class="catFile  mediaTxt" x="80" y="530">compose/media.yml</text>
+
+  <!-- Gluetun -->
+  <rect class="mediaPill pill" x="80"  y="546" width="200" height="50"/>
+  <text class="svcName containerName" x="100" y="568">Gluetun</text>
+  <text class="svcDesc" x="100" y="585">VPN sidecar gateway</text>
+
+  <!-- qBittorrent -->
+  <rect class="mediaPill pill" x="296" y="546" width="200" height="50"/>
+  <text class="svcName containerName" x="316" y="568">qBittorrent</text>
+  <text class="svcDesc" x="316" y="585">Torrent client</text>
+
+  <!-- SABnzbd -->
+  <rect class="mediaPill pill" x="80"  y="608" width="200" height="50"/>
+  <text class="svcName containerName" x="100" y="630">SABnzbd</text>
+  <text class="svcDesc" x="100" y="647">Usenet downloader</text>
+
+  <!-- Prowlarr -->
+  <rect class="mediaPill pill" x="296" y="608" width="200" height="50"/>
+  <text class="svcName containerName" x="316" y="630">Prowlarr</text>
+  <text class="svcDesc" x="316" y="647">Indexer manager</text>
+
+  <!-- Sonarr -->
+  <rect class="mediaPill pill" x="80"  y="670" width="200" height="50"/>
+  <text class="svcName containerName" x="100" y="692">Sonarr</text>
+  <text class="svcDesc" x="100" y="709">TV show automation</text>
+
+  <!-- Radarr -->
+  <rect class="mediaPill pill" x="296" y="670" width="200" height="50"/>
+  <text class="svcName containerName" x="316" y="692">Radarr</text>
+  <text class="svcDesc" x="316" y="709">Movie automation</text>
+
+  <!-- Bazarr -->
+  <rect class="mediaPill pill" x="80"  y="732" width="200" height="50"/>
+  <text class="svcName containerName" x="100" y="754">Bazarr</text>
+  <text class="svcDesc" x="100" y="771">Subtitle manager</text>
+
+  <!-- Jellyfin -->
+  <rect class="mediaPill pill" x="296" y="732" width="200" height="50"/>
+  <text class="svcName containerName" x="316" y="754">Jellyfin</text>
+  <text class="svcDesc" x="316" y="771">Media server</text>
+
+  <!-- Seerr -->
+  <rect class="mediaPill pill" x="80"  y="794" width="200" height="50"/>
+  <text class="svcName containerName" x="100" y="816">Seerr</text>
+  <text class="svcDesc" x="100" y="833">Request manager</text>
+
+  <!-- qBitrr -->
+  <rect class="mediaPill pill" x="296" y="794" width="200" height="50"/>
+  <text class="svcName containerName" x="316" y="816">qBitrr</text>
+  <text class="svcDesc" x="316" y="833">Auto-grab manager</text>
+
+  <!-- Recyclarr -->
+  <rect class="mediaPill pill" x="504" y="546" width="140" height="50"/>
+  <text class="svcName containerName" x="524" y="568">Recyclarr</text>
+  <text class="svcDesc" x="524" y="585">Quality profiles</text>
+
+  <!-- Byparr -->
+  <rect class="mediaPill pill" x="504" y="608" width="140" height="50"/>
+  <text class="svcName containerName" x="524" y="630">Byparr</text>
+  <text class="svcDesc" x="524" y="647">Captcha solver</text>
+
+  <!-- count badge -->
+  <rect fill="#7c3aed" x="584" y="474" width="80" height="26" rx="13" ry="13"/>
+  <text font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#ffffff" x="591" y="491">12 containers</text>
+
+  <!-- ═══════════════════════════════════════════════
+       UTILITY  (bottom-right)
+       ═══════════════════════════════════════════════ -->
+  <rect class="utilBox" x="692" y="474" width="654" height="376" rx="14" ry="14"/>
+  <text class="catTitle utilTxt" x="720" y="510">🛠️  Monitoring &amp; Utility</text>
+  <text class="catFile  utilTxt" x="720" y="530">compose/utility.yml</text>
+
+  <!-- Home Assistant -->
+  <rect class="utilPill pill" x="720" y="546" width="270" height="50"/>
+  <text class="svcName containerName" x="740" y="568">Home Assistant</text>
+  <text class="svcDesc" x="740" y="585">Smart home automation</text>
+
+  <!-- Duplicati -->
+  <rect class="utilPill pill" x="1006" y="546" width="270" height="50"/>
+  <text class="svcName containerName" x="1026" y="568">Duplicati</text>
+  <text class="svcDesc" x="1026" y="585">Encrypted cloud backup</text>
+
+  <!-- Uptime Kuma -->
+  <rect class="utilPill pill" x="720" y="608" width="270" height="50"/>
+  <text class="svcName containerName" x="740" y="630">Uptime Kuma</text>
+  <text class="svcDesc" x="740" y="647">Service monitoring</text>
+
+  <!-- Diun -->
+  <rect class="utilPill pill" x="1006" y="608" width="270" height="50"/>
+  <text class="svcName containerName" x="1026" y="630">Diun</text>
+  <text class="svcDesc" x="1026" y="647">Image update alerts</text>
+
+  <!-- count badge -->
+  <rect fill="#ea580c" x="1258" y="474" width="80" height="26" rx="13" ry="13"/>
+  <text font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#ffffff" x="1270" y="491">4 containers</text>
+
+  <!-- ═══════════════════════════════════════════════
+       Footer legend
+       ═══════════════════════════════════════════════ -->
+  <text class="legend" x="52" y="868">Total: 21 containers across 4 compose stacks.  All traffic is routed through the Core layer (NPM + Pi-hole).  Media downloads tunnel through Gluetun VPN.  Photo internals stay on an isolated network.</text>
+</svg>

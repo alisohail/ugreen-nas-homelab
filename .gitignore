@@ -1,0 +1,31 @@
+# Secrets — never commit real credentials
+.env
+.secrets.env
+
+.env.bak*
+.secrets.env.back*
+
+# Safety guard: if runtime data is accidentally created inside the repo,
+# do not track it.
+config/
+data/
+.script-venvs/
+
+# Runtime logs
+*.log
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Editor artefacts
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

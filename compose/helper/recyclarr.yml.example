@@ -1,0 +1,30 @@
+# Recyclarr basic config example for this stack.
+# Copy this file to your live Recyclarr config path:
+#   /volume1/docker/config/media/recyclarr/recyclarr.yml
+#
+# Replace the API keys before running sync.
+# This example uses Recyclarr v8+ guide-backed profiles (no legacy include templates).
+
+# yaml-language-server: $schema=https://schemas.recyclarr.dev/v8/config-schema.json
+
+radarr:
+  remux-web-1080p:
+    base_url: http://gluetun:7878
+    api_key: REPLACE_WITH_RADARR_API_KEY
+    quality_definition:
+      type: movie
+    quality_profiles:
+      - trash_id: 9ca12ea80aa55ef916e3751f4b874151 # Remux + WEB 1080p
+        reset_unmatched_scores:
+          enabled: true
+
+sonarr:
+  web-1080p:
+    base_url: http://gluetun:8989
+    api_key: REPLACE_WITH_SONARR_API_KEY
+    quality_definition:
+      type: series
+    quality_profiles:
+      - trash_id: 72dae194fc92bf828f32cde7744e51a1 # WEB-1080p
+        reset_unmatched_scores:
+          enabled: true
