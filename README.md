@@ -1,7 +1,7 @@
 # UGREEN NAS Homelab
 
-![Status](https://img.shields.io/badge/status-hardening_in_progress-blue)
-![Platform](https://img.shields.io/badge/platform-UGREEN%20UGOS-orange)
+![Status](https://img.shields.io/badge/status-ready-green)
+![Platform](https://img.shields.io/badge/platform-Platform%20Tested-orange)
 ![Docker](https://img.shields.io/badge/runtime-Docker%20Compose-2496ED)
 
 ## Disclaimer
@@ -156,45 +156,7 @@ flowchart LR
 
 🗃️ All containers grouped by stack category:
 
-```mermaid
-graph TB
-    subgraph CORE["🧱 Core — compose/core.yml"]
-        pihole["Pi-hole\n(DNS + Ad Block)"]
-        npm["Nginx Proxy Manager\n(Reverse Proxy)"]
-        tailscale["Tailscale\n(Remote VPN)"]
-        portainer["Portainer\n(Docker UI)"]
-        deunhealth["Deunhealth\n(Auto-restart Unhealthy)"]
-    end
-
-    subgraph MEDIA["🎬 Media — compose/media.yml"]
-        gluetun["Gluetun\n(VPN Sidecar)"]
-        qbittorrent["qBittorrent\n(Torrent)"]
-        qbitrr["qBitrr\n(Auto-grab)"]
-        sabnzbd["SABnzbd\n(Usenet)"]
-        prowlarr["Prowlarr\n(Indexer)"]
-        byparr["Byparr\n(Captcha Solver)"]
-        sonarr["Sonarr\n(TV Shows)"]
-        radarr["Radarr\n(Movies)"]
-        bazarr["Bazarr\n(Subtitles)"]
-        jellyfin["Jellyfin\n(Media Server)"]
-        seerr["Seerr\n(Request Manager)"]
-        recyclarr["Recyclarr\n(Quality Profiles)"]
-    end
-
-    subgraph PHOTO["📷 Photo — compose/photo.yml"]
-        immich_server["Immich Server\n(Photo Library)"]
-        immich_postgres["Immich Postgres\n(Database)"]
-        immich_redis["Immich Redis\n(Cache)"]
-        immich_ml["Immich Machine Learning\n(AI Tagging)"]
-    end
-
-    subgraph UTILITY["🛠️ Utility — compose/utility.yml"]
-        homeassistant["Home Assistant\n(Automation)"]
-        duplicati["Duplicati\n(Backup)"]
-        uptime_kuma["Uptime Kuma\n(Monitoring)"]
-        diun["Diun\n(Image Update Alerts)"]
-    end
-```
+![UGREEN NAS Container Overview](docs/container-overview.svg)
 
 ---
 
