@@ -1,8 +1,7 @@
 # UGREEN NAS Homelab
 
-![Status](https://img.shields.io/badge/status-ready-green)
-![Platform](https://img.shields.io/badge/platform-Platform%20Tested-orange)
-![Docker](https://img.shields.io/badge/runtime-Docker%20Compose-2496ED)
+![Status](https://img.shields.io/badge/Status-Ready-green)
+![Tested On](https://img.shields.io/badge/Tested%20On-UGREEN%20DXP4800%20Plus-orange)
 
 ## Disclaimer
 
@@ -46,6 +45,7 @@ Use Preview first when available, then run Apply only after confirming output lo
 5. [Stack Overview](#5-stack-overview)
 6. [Included Helper Scripts](#6-included-helper-scripts)
 7. [Docker Image Safety](#7-docker-image-safety)
+8. [Star History](#8-star-history)
 
 
 ---
@@ -242,3 +242,14 @@ Paste the output into `.env` to prevent unintended upgrades.
 
 📖 **Full workflow:** See [UPDATE-STRATEGY.md](docs/UPDATE-STRATEGY.md) for both updates and extension changes
 
+---
+
+## 8. Star History
+
+<a href="https://star-history.com/#alisohail/ugreen-nas-homelab&Date">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=alisohail/ugreen-nas-homelab&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=alisohail/ugreen-nas-homelab&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=alisohail/ugreen-nas-homelab&type=Date" />
+ </picture>
+</a>
