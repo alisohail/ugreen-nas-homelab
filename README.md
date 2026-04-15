@@ -247,9 +247,5 @@ Paste the output into `.env` to prevent unintended upgrades.
 ## 8. Star History
 
 <a href="https://star-history.com/#alisohail/ugreen-nas-homelab&Date">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=alisohail/ugreen-nas-homelab&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=alisohail/ugreen-nas-homelab&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=alisohail/ugreen-nas-homelab&type=Date" />
- </picture>
+  <img src="https://api.star-history.com/svg?repos=alisohail/ugreen-nas-homelab&type=Date&theme=dark#gh-dark-mode-only" />
 </a>
