@@ -111,6 +111,7 @@ env_key_for_container() {
     immich-postgres) echo "IMMICH_POSTGRES_IMAGE_TAG" ;;
     immich-redis) echo "IMMICH_REDIS_IMAGE_TAG" ;;
     immich-server) echo "IMMICH_VERSION" ;;
+    immich-machine-learning) echo "IMMICH_ML_IMAGE_TAG" ;;
     homeassistant) echo "HOMEASSISTANT_IMAGE_TAG" ;;
     duplicati) echo "DUPLICATI_IMAGE_TAG" ;;
     uptime-kuma) echo "UPTIME_KUMA_IMAGE_TAG" ;;
@@ -148,7 +149,7 @@ require_file "$ENV_FILE"
 ENV_KEY="$(env_key_for_container "$CONTAINER_NAME")"
 if [ -z "$ENV_KEY" ]; then
   echo "ERROR: unsupported container '$CONTAINER_NAME'"
-  echo "Supported containers: pihole npm tailscale portainer deunhealth gluetun qbittorrent sabnzbd prowlarr byparr flaresolverr sonarr radarr jellyfin seerr bazarr recyclarr immich-postgres immich-redis immich-server homeassistant duplicati uptime-kuma diun"
+  echo "Supported containers: pihole npm tailscale portainer deunhealth gluetun qbittorrent sabnzbd prowlarr byparr flaresolverr sonarr radarr jellyfin seerr bazarr recyclarr immich-postgres immich-redis immich-server immich-machine-learning homeassistant duplicati uptime-kuma diun"
   exit 1
 fi
 
