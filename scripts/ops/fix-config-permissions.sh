@@ -101,11 +101,13 @@ ensure_dir_with_owner() {
     run_cmd mkdir -p "$path"
   fi
 
-  run_cmd chown -R "${uid}:${gid}" "$path"
+  run_cmd chown -R "${uid}:${gid}" "$path" || true
 
   if command -v find >/dev/null 2>&1; then
     run_cmd find "$path" -type d -exec chmod 755 {} +
-    run_cmd find "$path" -type f -exec chmod 644 {} +
+    # Exclude sensitive files from chmod 644 to preserve secure permissions (e.g., 600)
+    # Add more exclusions here if new sensitive files are added in the future
+    run_cmd find "$path" -type f ! -name 'wg0.conf' ! -name '*.key' ! -name '*.pem' ! -name 'tailscaled.state' ! -name 'qBittorrent.conf' ! -name 'config.xml' ! -name 'recyclarr.yml' ! -name 'sabnzbd.ini' ! -name 'configuration.yaml' ! -name 'system.xml' -exec chmod 644 {} +
   fi
 }
 
@@ -119,13 +121,13 @@ log "=== Normalizing config/media permissions ==="
 ensure_dir_with_owner "${CONFIG_BASE}/pihole/etc-pihole" "$PUID" "$PGID"
 ensure_dir_with_owner "${CONFIG_BASE}/pihole/etc-dnsmasq.d" "$PUID" "$PGID"
 ensure_dir_with_owner "${CONFIG_BASE}/npm/data" "$PUID" "$PGID"
-ensure_dir_with_owner "${CONFIG_BASE}/npm/letsencrypt" "$PUID" "$PGID"
-ensure_dir_with_owner "${CONFIG_BASE}/tailscale/state" "$PUID" "$PGID"
-ensure_dir_with_owner "${CONFIG_BASE}/tailscale/run" "$PUID" "$PGID"
+ensure_dir_with_owner "${CONFIG_BASE}/npm/letsencrypt" 0 0
+ensure_dir_with_owner "${CONFIG_BASE}/tailscale/state" 0 0
+ensure_dir_with_owner "${CONFIG_BASE}/tailscale/run" 0 0
 ensure_dir_with_owner "${CONFIG_BASE}/portainer" "$PUID" "$PGID"
 
 # Media stack config paths
-ensure_dir_with_owner "${CONFIG_BASE}/media/gluetun" "$PUID" "$PGID"
+ensure_dir_with_owner "${CONFIG_BASE}/media/gluetun" 0 0
 ensure_dir_with_owner "${CONFIG_BASE}/media/qbittorrent" "$PUID" "$PGID"
 ensure_dir_with_owner "${CONFIG_BASE}/media/sabnzbd" "$PUID" "$PGID"
 ensure_dir_with_owner "${CONFIG_BASE}/media/prowlarr" "$PUID" "$PGID"
